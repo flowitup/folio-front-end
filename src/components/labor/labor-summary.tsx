@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
 import { personInitials } from "@/lib/utils/person-color";
-import { Calendar, ChevronRight, ChevronDown, Loader2, X } from "lucide-react";
+import { Calendar, ChevronRight, ChevronDown, Loader2, StickyNote, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MonthPickerPopover } from "@/components/ui/month-picker";
 import type {
@@ -16,7 +16,7 @@ import type {
   MonthlySummaryRow,
   Worker,
 } from "@/types/labor";
-import { formatEUR } from "@/lib/api/labor";
+import { fetchLaborPaymentNotes, formatEUR } from "@/lib/api/labor";
 import { LaborExportDialog } from "@/components/labor/labor-export-dialog";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 import { resolveDefaultRoleI18nKey } from "@/lib/utils/default-role-names";
@@ -135,6 +135,21 @@ function MiniBar({
   );
 }
 
+/** Read-only payment note shown under a worker's name (edited on the Payments tab). */
+function PaymentNoteText({ note, testId }: { note: string; testId: string }) {
+  return (
+    <p
+      className="mt-0.5 flex max-w-[260px] items-start gap-1 text-[11.5px] font-normal"
+      style={{ color: "var(--muted)" }}
+      title={note}
+      data-testid={testId}
+    >
+      <StickyNote size={11} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+      <span className="line-clamp-2 min-w-0 whitespace-pre-line">{note}</span>
+    </p>
+  );
+}
+
 export function LaborSummary({
   projectId,
   summary,
@@ -150,6 +165,26 @@ export function LaborSummary({
   const tRole = useTranslations("labor.role.defaults");
   const locale = useLocale();
   const [exportOpen, setExportOpen] = useState(false);
+  // Payment notes written on the Payments tab (one per worker per month),
+  // keyed "YYYY-MM|workerId" and shown read-only next to each worker row.
+  const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        // No month → every note on the project, so one fetch covers both views.
+        const list = await fetchLaborPaymentNotes(projectId, "");
+        if (!cancelled) {
+          setPaymentNotes(Object.fromEntries(list.map((n) => [`${n.month}|${n.worker_id}`, n.note])));
+        }
+      } catch {
+        // Notes are secondary to the totals: a failed load just hides them.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [projectId]);
   // Year filter — null = "All years". Only meaningful when month filter
   // is unset (we're in the all-history monthly-rollup view).
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
@@ -765,6 +800,12 @@ export function LaborSummary({
                                   style={{ color: "var(--ink-2)", lineHeight: 1.2 }}
                                 >
                                   {w.worker_name}
+                                  {paymentNotes[`${ym}|${w.worker_id}`] && (
+                                    <PaymentNoteText
+                                      note={paymentNotes[`${ym}|${w.worker_id}`]}
+                                      testId={`summary-payment-note-${ym}-${w.worker_id}`}
+                                    />
+                                  )}
                                 </div>
                               </div>
                             </td>
@@ -931,7 +972,15 @@ export function LaborSummary({
                       <td>
                         <div className="flex items-center gap-3">
                           <div className="avatar">{initials}</div>
-                          <span>{row.worker_name}</span>
+                          <div className="min-w-0">
+                            <span>{row.worker_name}</span>
+                            {paymentNotes[`${month}|${row.worker_id}`] && (
+                              <PaymentNoteText
+                                note={paymentNotes[`${month}|${row.worker_id}`]}
+                                testId={`summary-payment-note-${month}-${row.worker_id}`}
+                              />
+                            )}
+                          </div>
                         </div>
                       </td>
                       <td style={{ color: "var(--muted)" }}>{roleName ?? "—"}</td>

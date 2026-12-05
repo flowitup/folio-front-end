@@ -135,18 +135,26 @@ function MiniBar({
   );
 }
 
-/** Read-only payment note shown under a worker's name (edited on the Payments tab). */
+/** Read-only payment note shown under a worker's name (edited on the Payments tab).
+ *  Clamped to two lines; tapping it expands the full text (touch has no tooltip). */
 function PaymentNoteText({ note, testId }: { note: string; testId: string }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <p
-      className="mt-0.5 flex max-w-[260px] items-start gap-1 text-[11.5px] font-normal"
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        setExpanded((v) => !v);
+      }}
+      aria-expanded={expanded}
+      className="mt-0.5 flex max-w-[260px] items-start gap-1 text-left text-[11.5px] font-normal"
       style={{ color: "var(--muted)" }}
       title={note}
       data-testid={testId}
     >
       <StickyNote size={11} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-      <span className="line-clamp-2 min-w-0 whitespace-pre-line">{note}</span>
-    </p>
+      <span className={`min-w-0 whitespace-pre-line break-words ${expanded ? "" : "line-clamp-2"}`}>{note}</span>
+    </button>
   );
 }
 

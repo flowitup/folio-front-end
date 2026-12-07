@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
@@ -786,13 +786,6 @@ export function LaborSummary({
                                   style={{ color: "var(--ink-2)", lineHeight: 1.2 }}
                                 >
                                   {w.worker_name}
-                                  {paymentNotes[`${ym}|${w.worker_id}`] && (
-                                    <PaymentNote
-                                      className="mt-1.5"
-                                      note={paymentNotes[`${ym}|${w.worker_id}`]}
-                                      testId={`summary-payment-note-${ym}-${w.worker_id}`}
-                                    />
-                                  )}
                                 </div>
                               </div>
                             </td>
@@ -848,6 +841,22 @@ export function LaborSummary({
                             </td>
                           </tr>,
                         );
+                        const subNote = paymentNotes[`${ym}|${w.worker_id}`];
+                        if (subNote) {
+                          // Own full-width row so the note never lives in the narrow name column.
+                          rows.push(
+                            <tr key={`note-${ym}-${w.worker_id}`} style={{ background: "rgba(0,0,0,.015)" }}>
+                              <td />
+                              <td colSpan={6} style={{ border: "none", paddingTop: 0, paddingBottom: 8, paddingLeft: 16 }}>
+                                <PaymentNote
+                                  note={subNote}
+                                  testId={`summary-payment-note-${ym}-${w.worker_id}`}
+                                  className="max-w-[480px]"
+                                />
+                              </td>
+                            </tr>,
+                          );
+                        }
                       }
                     }
                     return rows;
@@ -954,21 +963,14 @@ export function LaborSummary({
                   // minus Paid — never recompute the cost side.
                   const rowPaid = paidByWorkerId.get(row.worker_id) ?? 0;
                   const rowBalance = row.total_cost - rowPaid;
+                  const rowNote = paymentNotes[`${month}|${row.worker_id}`];
                   return (
-                    <tr key={row.worker_id}>
+                    <Fragment key={row.worker_id}>
+                    <tr>
                       <td>
                         <div className="flex items-center gap-3">
                           <div className="avatar">{initials}</div>
-                          <div className="min-w-0">
-                            <span>{row.worker_name}</span>
-                            {paymentNotes[`${month}|${row.worker_id}`] && (
-                              <PaymentNote
-                                      className="mt-1.5"
-                                note={paymentNotes[`${month}|${row.worker_id}`]}
-                                testId={`summary-payment-note-${month}-${row.worker_id}`}
-                              />
-                            )}
-                          </div>
+                          <span>{row.worker_name}</span>
                         </div>
                       </td>
                       <td style={{ color: "var(--muted)" }}>{roleName ?? "—"}</td>
@@ -1014,6 +1016,18 @@ export function LaborSummary({
                         )}
                       </td>
                     </tr>
+                    {rowNote && (
+                      <tr>
+                        <td colSpan={7} style={{ borderTop: "none", paddingTop: 0 }}>
+                          <PaymentNote
+                            note={rowNote}
+                            testId={`summary-payment-note-${month}-${row.worker_id}`}
+                            className="max-w-[480px]"
+                          />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
               </tbody>

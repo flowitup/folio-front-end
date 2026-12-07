@@ -100,6 +100,9 @@ const poste = (): ChiffragePoste => ({
   name: "Windows",
   note: null,
   position: 0,
+  status: "todo",
+  progress_note: null,
+  progress_at: null,
   articles: [
     article("a1", "Item one", 1000, [
       quote("q1", "a1", "A", 10, 12, "Coulissant 1800×2200 VR Somfy radio, remise 42 %"),

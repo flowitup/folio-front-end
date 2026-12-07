@@ -97,6 +97,22 @@ export function ChiffrageTotals({ tree }: { tree: ChiffrageTree }) {
             <p className="text-lg font-medium tabular-nums">{money(tree.total_ttc)}</p>
             <p className="text-xs text-muted-foreground">{t("includingTax")}</p>
           </div>
+          <div
+            className="grid h-28 w-28 shrink-0 place-items-center rounded-full"
+            style={{
+              background: `conic-gradient(${gap > 0 ? "#d92d3a" : "var(--primary)"} ${Math.min(100, percent)}%, var(--muted) 0)`,
+            }}
+            role="img"
+            aria-label={t("dashSpentOf", { percent })}
+            data-testid="budget-ring"
+          >
+            <div className="grid h-[5.5rem] w-[5.5rem] place-items-center rounded-full bg-card text-center leading-tight">
+              <span>
+                <b className="block text-xl font-extrabold tabular-nums">{percent}%</b>
+                <span className="text-[11px] text-muted-foreground">{t("actualShort")}</span>
+              </span>
+            </div>
+          </div>
         </div>
         {tree.purchased_count > 0 ? (
           <div className="mt-4 space-y-2" data-testid="actual-summary">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
 import { personInitials } from "@/lib/utils/person-color";
-import { Calendar, ChevronRight, ChevronDown, Loader2, StickyNote, X } from "lucide-react";
+import { Calendar, ChevronRight, ChevronDown, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MonthPickerPopover } from "@/components/ui/month-picker";
 import type {
@@ -16,6 +16,7 @@ import type {
   MonthlySummaryRow,
   Worker,
 } from "@/types/labor";
+import { PaymentNote } from "@/components/labor/payment-note";
 import { fetchLaborPaymentNotes, formatEUR } from "@/lib/api/labor";
 import { LaborExportDialog } from "@/components/labor/labor-export-dialog";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
@@ -132,29 +133,6 @@ function MiniBar({
       <rect x="0" y="0" width={width} height={height} rx={height / 2} fill="var(--line)" />
       <rect x="0" y="0" width={w} height={height} rx={height / 2} fill={color} />
     </svg>
-  );
-}
-
-/** Read-only payment note shown under a worker's name (edited on the Payments tab).
- *  Clamped to two lines; tapping it expands the full text (touch has no tooltip). */
-function PaymentNoteText({ note, testId }: { note: string; testId: string }) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        setExpanded((v) => !v);
-      }}
-      aria-expanded={expanded}
-      className="mt-0.5 flex max-w-[260px] items-start gap-1 text-left text-[11.5px] font-normal"
-      style={{ color: "var(--muted)" }}
-      title={note}
-      data-testid={testId}
-    >
-      <StickyNote size={11} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-      <span className={`min-w-0 whitespace-pre-line break-words ${expanded ? "" : "line-clamp-2"}`}>{note}</span>
-    </button>
   );
 }
 
@@ -809,7 +787,8 @@ export function LaborSummary({
                                 >
                                   {w.worker_name}
                                   {paymentNotes[`${ym}|${w.worker_id}`] && (
-                                    <PaymentNoteText
+                                    <PaymentNote
+                                      className="mt-1.5"
                                       note={paymentNotes[`${ym}|${w.worker_id}`]}
                                       testId={`summary-payment-note-${ym}-${w.worker_id}`}
                                     />
@@ -983,7 +962,8 @@ export function LaborSummary({
                           <div className="min-w-0">
                             <span>{row.worker_name}</span>
                             {paymentNotes[`${month}|${row.worker_id}`] && (
-                              <PaymentNoteText
+                              <PaymentNote
+                                      className="mt-1.5"
                                 note={paymentNotes[`${month}|${row.worker_id}`]}
                                 testId={`summary-payment-note-${month}-${row.worker_id}`}
                               />

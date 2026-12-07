@@ -245,3 +245,53 @@ describe("pickDefaultMonth", () => {
     expect(pickDefaultMonth({ rows: [] }, { months: [] }, now)).toBe("2026-07");
   });
 });
+
+// ── each month stands alone ─────────────────────────────────────
+
+describe("mergeWorkerPaymentRows (no carry-over)", () => {
+  // W2 earned 99,99 € in September, was paid 250 € that month, and earned
+  // 149,99 € in October: she is owed nothing in October.
+  const monthly: LaborMonthlySummaryResponse = {
+    rows: [
+      {
+        year: 2026,
+        month: 10,
+        total_days: 1.5,
+        total_cost: 149.99,
+        workers: [{ worker_id: "w2", worker_name: "W2", days_worked: 1.5, total_cost: 149.99 }],
+      },
+      {
+        year: 2026,
+        month: 9,
+        total_days: 2,
+        total_cost: 199.99,
+        workers: [
+          { worker_id: "w2", worker_name: "W2", days_worked: 1, total_cost: 99.99 },
+          { worker_id: "w1", worker_name: "W1", days_worked: 1, total_cost: 100 },
+        ],
+      },
+    ],
+  };
+  const payments: LaborPaymentsSummaryResponse = {
+    months: [
+      makeBucket({ year: 2026, month: 9, total_paid: 250, workers: [{ worker_id: "w2", worker_name: "W2", paid: 250, invoice_count: 1 }] }),
+      makeBucket({ year: null, month: null, total_paid: 40, workers: [{ worker_id: "w1", worker_name: "W1", paid: 40, invoice_count: 1 }] }),
+    ],
+  };
+
+  it("does not carry an earlier overpayment into the next month", () => {
+    // W2 was paid 250 € for 99,99 € of September work: October still owes in full.
+    const summary = makeSummary([summaryRow({ worker_id: "w2", worker_name: "W2", total_cost: 149.99, days_worked: 1.5 })]);
+    const [row] = mergeWorkerPaymentRows(summary, null);
+    expect(row.balance).toBeCloseTo(149.99, 2);
+    expect(row.status).toBe("unpaid");
+  });
+
+  it("carries the bonus breakdown from the summary row", () => {
+    const summary = makeSummary([
+      summaryRow({ worker_id: "w3", total_cost: 250, banked_hours: 12, bonus_full_days: 1, bonus_half_days: 1, bonus_cost: 150 }),
+    ]);
+    const [row] = mergeWorkerPaymentRows(summary, null);
+    expect(row).toMatchObject({ bonus_cost: 150, bonus_days: 1.5, banked_hours: 12 });
+  });
+});

@@ -13,14 +13,16 @@
  * one of the shops.
  */
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useConfirmDialog } from "@/components/chiffrage/use-confirm-dialog";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -31,7 +33,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { DoorOpen, Plus, Store } from "lucide-react";
+import { DoorOpen, LayoutTemplate, Plus, Store } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ArticleRow } from "@/components/chiffrage/article-row";
@@ -39,9 +41,22 @@ import { ArticleFormDialog } from "@/components/chiffrage/article-form-dialog";
 import { ChiffrageTotals } from "@/components/chiffrage/chiffrage-totals";
 import { PosteCard } from "@/components/chiffrage/poste-card";
 import { RoomHeading } from "@/components/chiffrage/room-heading";
+import { GroupHeading } from "@/components/chiffrage/group-heading";
+import { ListToolbar } from "@/components/chiffrage/list-toolbar";
+import {
+  NO_FILTER,
+  groupStats,
+  isFiltering,
+  matchesFilter,
+  noteGroup,
+  orderByGroup,
+  type ListFilter,
+} from "@/components/chiffrage/list-filter";
 import { ArticleImageDialog } from "@/components/chiffrage/article-image-dialog";
 import { SectionCompareDialog } from "@/components/chiffrage/section-compare-dialog";
 import { PosteFormDialog } from "@/components/chiffrage/poste-form-dialog";
+import { PosteTemplatesDialog } from "@/components/chiffrage/poste-templates-dialog";
+import { ShoppingList } from "@/components/chiffrage/shopping-list";
 import { RoomsDialog } from "@/components/chiffrage/rooms-dialog";
 import { SortableItem } from "@/components/chiffrage/sortable-item";
 import { StoreFormDialog } from "@/components/chiffrage/store-form-dialog";
@@ -60,6 +75,7 @@ import {
   deleteArticleImageAction,
   createQuoteAction,
   createUnitAction,
+  deleteUnitAction,
   deleteArticleAction,
   deletePosteAction,
   deleteRoomAction,
@@ -80,6 +96,7 @@ import {
   updateQuoteAction,
 } from "./_actions/chiffrage-actions";
 import type {
+  ArticlePayload,
   ChiffrageArticle,
   ChiffragePoste,
   ChiffrageQuote,
@@ -109,12 +126,35 @@ export function ChiffragePageClient({
   loadFailed = false,
 }: Props) {
   const t = useTranslations("chiffrage");
+  const { ask, dialog: confirmDialog } = useConfirmDialog();
   const router = useRouter();
   const [tree, setTree] = useState(initialTree);
   const [units, setUnits] = useState(initialUnits);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  // Postes collapsed by the reader; empty by default so sections open as before.
+  // Postes and "[Group]" sub-groups folded by the reader, remembered per
+  // project in this browser so a long chiffrage reopens the way it was left.
   const [collapsedPostes, setCollapsedPostes] = useState<Set<string>>(new Set());
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState<ListFilter>(NO_FILTER);
+  const foldKey = `folio.chiffrage.fold.${projectId}`;
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(foldKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { postes?: string[]; groups?: string[] };
+      setCollapsedPostes(new Set(saved.postes ?? []));
+      setCollapsedGroups(new Set(saved.groups ?? []));
+    } catch {
+      // storage blocked or corrupt: start unfolded
+    }
+  }, [foldKey]);
+  const saveFold = (postes: Set<string>, groups: Set<string>) => {
+    try {
+      window.localStorage.setItem(foldKey, JSON.stringify({ postes: [...postes], groups: [...groups] }));
+    } catch {
+      // storage blocked: the folding lasts for this visit only
+    }
+  };
   // The section whose head-to-head shop comparison modal is open, if any.
   const [compareDialog, setCompareDialog] = useState<{
     open: boolean;
@@ -147,6 +187,9 @@ export function ChiffragePageClient({
     articleId: string | null;
     quote: ChiffrageQuote | null;
   }>({ open: false, articleId: null, quote: null });
+  const [view, setView] = useState<"budget" | "shopping">("budget");
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [busyArticleIds, setBusyArticleIds] = useState<Set<string>>(new Set());
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [storesOpen, setStoresOpen] = useState(false);
   const [storeForm, setStoreForm] = useState<{
@@ -157,7 +200,11 @@ export function ChiffragePageClient({
   // dnd-kit's distance constraint is what keeps a click on a row button from
   // being swallowed as the start of a drag.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // Mouse and touch separately (as on the planning board): PointerSensor
+    // never started on a phone, the browser took the gesture for scrolling.
+    // A short press picks a row up on touch, so a plain swipe still scrolls.
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -177,13 +224,34 @@ export function ChiffragePageClient({
       return next;
     });
 
-  const toggleCollapse = (posteId: string) =>
-    setCollapsedPostes((prev) => {
-      const next = new Set(prev);
-      if (next.has(posteId)) next.delete(posteId);
-      else next.add(posteId);
-      return next;
-    });
+  const toggleCollapse = (posteId: string) => {
+    const next = new Set(collapsedPostes);
+    if (next.has(posteId)) next.delete(posteId);
+    else next.add(posteId);
+    setCollapsedPostes(next);
+    saveFold(next, collapsedGroups);
+  };
+
+  const toggleGroup = (key: string) => {
+    const next = new Set(collapsedGroups);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setCollapsedGroups(next);
+    saveFold(collapsedPostes, next);
+  };
+
+  const filtering = isFiltering(filter);
+  const allArticles = tree.postes.flatMap((p) => p.articles);
+  const shownCount = filtering ? allArticles.filter((a) => matchesFilter(a, filter)).length : allArticles.length;
+
+  /** Fold every section (or open them all, with their sub-groups). */
+  const foldAll = (fold: boolean) => {
+    const postes = fold ? new Set(tree.postes.map((p) => p.id)) : new Set<string>();
+    const groups = new Set<string>();
+    setCollapsedPostes(postes);
+    setCollapsedGroups(groups);
+    saveFold(postes, groups);
+  };
 
   /** Run a mutation, surface its error, and re-sync from server truth. */
   const mutate = useCallback(
@@ -211,26 +279,110 @@ export function ChiffragePageClient({
    * declared order and unassigned items come last, matching how the backend
    * orders room_subtotals — the two must agree or the headings would show one
    * room's figure above another room's items.
+   *
+   * Inside a room, articles whose note starts with "[Group]" are gathered
+   * under a foldable group heading. The room heading is left out when no
+   * article of the section has a room ("Unassigned" over everything says
+   * nothing). While a search or status filter is on, only matching lines show
+   * and every fold is opened.
    */
   const byRoom = (poste: ChiffragePoste) => {
     const rank = new Map(tree.rooms.map((r, i) => [r.id, i]));
-    const sorted = [...poste.articles].sort((a, b) => {
+    const byPosition = [...poste.articles].sort((a, b) => {
       const ra = a.room_id === null ? Number.MAX_SAFE_INTEGER : (rank.get(a.room_id) ?? rank.size);
       const rb = b.room_id === null ? Number.MAX_SAFE_INTEGER : (rank.get(b.room_id) ?? rank.size);
       return ra === rb ? a.position - b.position : ra - rb;
     });
-    const rows: Array<
-      { kind: "heading"; key: string; roomId: string | null } | { kind: "article"; article: ChiffrageArticle }
-    > = [];
-    let current: string | null | undefined = undefined;
-    for (const article of sorted) {
-      if (article.room_id !== current) {
-        current = article.room_id;
-        rows.push({ kind: "heading", key: `h-${current ?? "none"}`, roomId: current });
-      }
-      rows.push({ kind: "article", article });
+    const runs: { roomId: string | null; articles: ChiffrageArticle[] }[] = [];
+    for (const a of byPosition) {
+      const last = runs[runs.length - 1];
+      if (last && last.roomId === a.room_id) last.articles.push(a);
+      else runs.push({ roomId: a.room_id, articles: [a] });
     }
-    return { sorted, rows };
+    const showRooms = poste.articles.some((a) => a.room_id !== null);
+    type Row =
+      | { kind: "heading"; key: string; roomId: string | null }
+      | {
+          kind: "group";
+          key: string;
+          name: string;
+          collapsed: boolean;
+          stats: ReturnType<typeof groupStats>;
+        }
+      | { kind: "article"; article: ChiffrageArticle };
+    const rows: Row[] = [];
+    const sorted: ChiffrageArticle[] = [];
+    for (const run of runs) {
+      const ordered = orderByGroup(run.articles);
+      const visible = filtering ? ordered.filter((a) => matchesFilter(a, filter)) : ordered;
+      if (visible.length === 0) continue;
+      if (showRooms) rows.push({ kind: "heading", key: `h-${run.roomId ?? "none"}`, roomId: run.roomId });
+      let current: string | null = null;
+      let collapsed = false;
+      for (const article of ordered) {
+        const group = noteGroup(article.note).group;
+        if (group !== current) {
+          current = group;
+          collapsed = false;
+          if (group !== null) {
+            const key = `${poste.id}|${run.roomId ?? ""}|${group}`;
+            const members = ordered.filter((a) => noteGroup(a.note).group === group);
+            if (!filtering || members.some((a) => matchesFilter(a, filter))) {
+              collapsed = !filtering && collapsedGroups.has(key);
+              rows.push({ kind: "group", key, name: group, collapsed, stats: groupStats(members) });
+            }
+          }
+        }
+        if (collapsed) continue;
+        if (filtering && !matchesFilter(article, filter)) continue;
+        rows.push({ kind: "article", article });
+        sorted.push(article);
+      }
+    }
+    return { sorted, rows, shown: sorted.length };
+  };
+
+  /** Tick or untick an article as bought; a new tick starts at the planned quantity. */
+  const savePurchase = async (article: ChiffrageArticle, payload: ArticlePayload) => {
+    setBusyArticleIds((prev) => new Set(prev).add(article.id));
+    try {
+      const res = await updateArticleAction(projectId, article.id, payload);
+      if (!res.ok) toast.error(res.error);
+      else await refresh();
+    } catch {
+      toast.error(t("actionFailed"));
+    } finally {
+      setBusyArticleIds((prev) => {
+        const next = new Set(prev);
+        next.delete(article.id);
+        return next;
+      });
+    }
+  };
+
+  const togglePurchased = (article: ChiffrageArticle, purchased: boolean) =>
+    savePurchase(article, { purchased });
+
+  const createFromTemplates = async (names: string[]) => {
+    setSubmitting(true);
+    try {
+      let failed = false;
+      // One at a time so the sections keep the order they were ticked in.
+      for (const name of names) {
+        const res = await createPosteAction(projectId, { name });
+        if (!res.ok) {
+          toast.error(res.error);
+          failed = true;
+          break;
+        }
+      }
+      await refresh();
+      if (!failed) setTemplatesOpen(false);
+    } catch {
+      toast.error(t("actionFailed"));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const addStore = async (name: string): Promise<ChiffrageStore | null> => {
@@ -263,6 +415,17 @@ export function ChiffragePageClient({
     }
     setUnits((prev) => [...prev, res.data]);
     return res.data;
+  };
+
+  const removeUnit = async (unit: ChiffrageUnit): Promise<boolean> => {
+    if (!unit.id) return false;
+    const res = await deleteUnitAction(projectId, unit.id);
+    if (!res.ok) {
+      toast.error(res.error);
+      return false;
+    }
+    setUnits((prev) => prev.filter((u) => u.id !== unit.id));
+    return true;
   };
 
   /**
@@ -379,6 +542,14 @@ export function ChiffragePageClient({
             </Button>
             <Button
               type="button"
+              variant="outline"
+              onClick={() => setTemplatesOpen(true)}
+            >
+              <LayoutTemplate className="mr-1 h-4 w-4" />
+              {t("templates")}
+            </Button>
+            <Button
+              type="button"
               onClick={() => setPosteDialog({ open: true, poste: null })}
             >
               <Plus className="mr-1 h-4 w-4" />
@@ -400,7 +571,63 @@ export function ChiffragePageClient({
         <ChiffrageTotals tree={tree} />
       )}
 
-      {loadFailed ? null : tree.postes.length === 0 ? (
+      {loadFailed ? null : (
+        <div className="inline-flex rounded-md border p-0.5 print:hidden" role="tablist">
+          {(["budget", "shopping"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              className={`rounded px-3 py-1 text-sm ${
+                view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              }`}
+              onClick={() => setView(v)}
+            >
+              {t(v === "budget" ? "viewBudget" : "viewShopping")}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!loadFailed && tree.postes.length > 0 ? (
+        <ListToolbar
+          filter={filter}
+          onChange={setFilter}
+          shown={shownCount}
+          total={allArticles.length}
+          onCollapseAll={() => foldAll(true)}
+          onExpandAll={() => foldAll(false)}
+        />
+      ) : null}
+
+      {/* Say why the page cannot be edited, and who can change that. */}
+      {!canManage && !loadFailed ? (
+        <p className="text-sm text-muted-foreground" data-testid="chiffrage-read-only">
+          {t("readOnlyHint")}
+        </p>
+      ) : null}
+
+      {loadFailed ? null : view === "shopping" && tree.postes.length > 0 ? (
+        <ShoppingList
+          tree={tree}
+          projectId={projectId}
+          filter={filter}
+          collapsedPostes={collapsedPostes}
+          onToggleCollapse={toggleCollapse}
+          collapsedGroups={collapsedGroups}
+          onToggleGroup={toggleGroup}
+          imageVersion={imageVersion}
+          canManage={canManage}
+          busyIds={busyArticleIds}
+          onTogglePurchased={togglePurchased}
+          onSetQuantities={(article, change) => savePurchase(article, change)}
+        />
+      ) : filtering && shownCount === 0 && tree.postes.length > 0 ? (
+        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground" data-testid="no-match">
+          {t("noMatch")}
+        </p>
+      ) : tree.postes.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center">
           <p className="font-medium">{t("emptyTitle")}</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -418,23 +645,31 @@ export function ChiffragePageClient({
             strategy={verticalListSortingStrategy}
           >
             <div className="space-y-4">
-              {tree.postes.map((poste) => (
-                <SortableItem key={poste.id} id={poste.id}>
+              {tree.postes.map((poste) => {
+                const layout = byRoom(poste);
+                // A filter hides the sections it leaves empty.
+                if (filtering && layout.shown === 0) return null;
+                return (
+                <SortableItem
+                  key={poste.id}
+                  id={poste.id}
+                  handleLabel={t("moveItem", { name: poste.name })}
+                >
                   {(handle) => (
                     <PosteCard
                       poste={poste}
                       canManage={canManage}
-                      dragHandle={canManage ? handle : undefined}
-                      collapsed={collapsedPostes.has(poste.id)}
+                      dragHandle={canManage && !filtering ? handle : undefined}
+                      collapsed={!filtering && collapsedPostes.has(poste.id)}
                       onToggleCollapse={() => toggleCollapse(poste.id)}
                       canCompare={hasComparablePrices(poste)}
                       onCompare={() =>
                         setCompareDialog({ open: true, poste })
                       }
                       onEdit={() => setPosteDialog({ open: true, poste })}
-                      onDelete={() => {
+                      onDelete={async () => {
                         if (
-                          confirm(t("confirmDeletePoste", { name: poste.name }))
+                          await ask(t("confirmDeletePoste", { name: poste.name }))
                         ) {
                           void mutate(() =>
                             deletePosteAction(projectId, poste.id),
@@ -455,11 +690,21 @@ export function ChiffragePageClient({
                         onDragEnd={(e) => void onDragEndArticles(poste, e)}
                       >
                         <SortableContext
-                          items={byRoom(poste).sorted.map((a) => a.id)}
+                          items={layout.sorted.map((a) => a.id)}
                           strategy={verticalListSortingStrategy}
                         >
-                          {byRoom(poste).rows.map((row) =>
-                            row.kind === "heading" ? (
+                          {layout.rows.map((row) =>
+                            row.kind === "group" ? (
+                              <GroupHeading
+                                key={row.key}
+                                name={row.name}
+                                count={row.stats.count}
+                                bought={row.stats.bought}
+                                amount={row.stats.ht}
+                                collapsed={row.collapsed}
+                                onToggle={() => toggleGroup(row.key)}
+                              />
+                            ) : row.kind === "heading" ? (
                               <RoomHeading
                                 key={row.key}
                                 name={
@@ -471,7 +716,11 @@ export function ChiffragePageClient({
                                 )}
                               />
                             ) : (
-                            <SortableItem key={row.article.id} id={row.article.id}>
+                            <SortableItem
+                              key={row.article.id}
+                              id={row.article.id}
+                              handleLabel={t("moveItem", { name: row.article.name })}
+                            >
                               {(articleHandle) => {
                                 const article = row.article;
                                 return (
@@ -485,7 +734,7 @@ export function ChiffragePageClient({
                                   expanded={expanded.has(article.id)}
                                   busyQuoteId={busyQuoteId}
                                   dragHandle={
-                                    canManage ? articleHandle : undefined
+                                    canManage && !filtering ? articleHandle : undefined
                                   }
                                   onToggle={() => toggle(article.id)}
                                   onEdit={() =>
@@ -495,9 +744,9 @@ export function ChiffragePageClient({
                                       article,
                                     })
                                   }
-                                  onDelete={() => {
+                                  onDelete={async () => {
                                     if (
-                                      confirm(
+                                      await ask(
                                         t("confirmDeleteArticle", {
                                           name: article.name,
                                         }),
@@ -548,8 +797,8 @@ export function ChiffragePageClient({
                                       quote: q,
                                     })
                                   }
-                                  onDeleteQuote={(q) => {
-                                    if (confirm(t("confirmDeleteQuote"))) {
+                                  onDeleteQuote={async (q) => {
+                                    if (await ask(t("confirmDeleteQuote"))) {
                                       void mutate(() =>
                                         deleteQuoteAction(projectId, q.id),
                                       );
@@ -566,7 +815,8 @@ export function ChiffragePageClient({
                     </PosteCard>
                   )}
                 </SortableItem>
-              ))}
+                );
+              })}
             </div>
           </SortableContext>
         </DndContext>
@@ -630,6 +880,16 @@ export function ChiffragePageClient({
         />
       ) : null}
 
+      {templatesOpen ? (
+        <PosteTemplatesDialog
+          open
+          existingNames={tree.postes.map((p) => p.name)}
+          submitting={submitting}
+          onOpenChange={setTemplatesOpen}
+          onSubmit={createFromTemplates}
+        />
+      ) : null}
+
       {posteDialog.open ? (
         <PosteFormDialog
           open
@@ -685,6 +945,7 @@ export function ChiffragePageClient({
           onOpenChange={(open) => setArticleDialog((p) => ({ ...p, open }))}
           rooms={tree.rooms}
           onCreateUnit={addUnit}
+          onDeleteUnit={removeUnit}
           onCreateRoom={addRoom}
           onSubmit={async (values) => {
             const ok = await mutate(() =>
@@ -730,6 +991,7 @@ export function ChiffragePageClient({
           }}
         />
       ) : null}
+      {confirmDialog}
     </div>
   );
 }

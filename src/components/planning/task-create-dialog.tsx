@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -12,6 +12,7 @@ import { TaskForm } from "@/components/planning/task-form";
 import { toast } from "sonner";
 import { createTask } from "@/lib/api/task-api";
 import { taskErrorKey } from "@/lib/planning/task-error";
+import { useConfirm } from "@/hooks/use-confirm";
 import type { CreateTaskPayload, TaskAssignee, TaskStatus } from "@/types/task";
 
 interface TaskCreateDialogProps {
@@ -42,12 +43,35 @@ export function TaskCreateDialog({
   onCreated,
 }: TaskCreateDialogProps) {
   const t = useTranslations("planning");
+  const tConfirm = useTranslations("settings.confirmDialog");
+  const { ask, dialog: confirmDialog } = useConfirm();
   const [saving, setSaving] = useState(false);
+  // Whether anything was typed (reported by TaskForm): Escape, the backdrop
+  // and Cancel then ask before throwing it away, as the task drawer does.
+  const dirtyRef = useRef(false);
+  const onDirtyChange = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
+
+  const requestOpenChange = async (next: boolean) => {
+    if (!next && dirtyRef.current) {
+      const discard = await ask({
+        title: t("discardChanges"),
+        confirmLabel: tConfirm("discard"),
+        cancelLabel: tConfirm("keepEditing"),
+        destructive: true,
+      });
+      if (!discard) return;
+    }
+    if (!next) dirtyRef.current = false;
+    onOpenChange(next);
+  };
 
   const handleSubmit = async (payload: CreateTaskPayload) => {
     setSaving(true);
     try {
-      await createTask(projectId, { ...payload, status: defaultStatus });
+      await createTask(projectId, { ...payload, status: payload.status ?? defaultStatus });
+      dirtyRef.current = false;
       onCreated();
       onOpenChange(false);
     } catch (err) {
@@ -59,7 +83,7 @@ export function TaskCreateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => void requestOpenChange(next)}>
       {/* The title says it all; no description (silences Radix's warning). */}
       <DialogContent className="max-w-md" aria-describedby={undefined}>
         <DialogHeader>
@@ -68,14 +92,17 @@ export function TaskCreateDialog({
         <TaskForm
           // Remount when the prefilled due date changes so the form re-seeds
           // (week view reuses the same dialog instance across different days).
-          key={defaultDueDate ?? "none"}
+          key={`${defaultDueDate ?? "none"}:${defaultStatus}`}
           defaultDueDate={defaultDueDate}
+          defaultStatus={defaultStatus}
           assignees={assignees}
           isSaving={saving}
           onSubmit={handleSubmit}
-          onCancel={() => onOpenChange(false)}
+          onCancel={() => void requestOpenChange(false)}
+          onDirtyChange={onDirtyChange}
         />
       </DialogContent>
+      {confirmDialog}
     </Dialog>
   );
 }

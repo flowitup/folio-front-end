@@ -6,7 +6,8 @@
  *
  * Read-only and compact: number, kind, recipient, status, issue date and
  * total TTC, each row linking to the document's own billing page where it is
- * edited, previewed or sent. Loads in the browser so the page shows a spinner
+ * edited, previewed or sent. "New quote" / "New invoice" open the billing form
+ * already linked to this project (?project_id=), and come back here. Loads in the browser so the page shows a spinner
  * while the list arrives and offers a retry when it fails.
  *
  * Mount it with `key={projectId}`: a new project starts from a fresh loading
@@ -15,24 +16,32 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { FileText, Loader2, RotateCcw } from "lucide-react";
+import { FileText, Loader2, Plus, RotateCcw } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BillingStatusBadge } from "@/components/billing/billing-status-badge";
+import { projectBackQuery } from "@/lib/billing/back-target";
 import { ApiError } from "@/lib/api/http";
 import { fetchProjectBillingDocuments } from "@/lib/api/billing/project-billing-documents";
 import { kindToSegment } from "@/lib/billing/url-helpers";
+import { billingStatusLabel } from "@/lib/billing/status-label";
 import { formatDate, formatEUR } from "@/lib/utils/formatters";
-import type { ProjectBillingDocumentSummary } from "@/types/billing";
+import type { BillingDocumentKind, ProjectBillingDocumentSummary } from "@/types/billing";
 
 type LoadState =
   | { status: "loading" }
   | { status: "error"; reason: "load" | "forbidden" }
   | { status: "ready"; documents: ProjectBillingDocumentSummary[] };
 
-function documentHref(doc: ProjectBillingDocumentSummary): string {
-  return `/billing/${kindToSegment(doc.kind)}/${doc.id}`;
+// The document's back arrow returns to this tab, not the company-wide list.
+function documentHrefFor(doc: ProjectBillingDocumentSummary, projectId: string): string {
+  return `/billing/${kindToSegment(doc.kind)}/${doc.id}?${projectBackQuery(projectId)}`;
+}
+
+/** The billing form for a new document of this kind, linked to the project. */
+export function newDocumentHref(kind: BillingDocumentKind, projectId: string): string {
+  return `/billing/${kindToSegment(kind)}/new?project_id=${encodeURIComponent(projectId)}&${projectBackQuery(projectId)}`;
 }
 
 interface ProjectBillingPanelProps {
@@ -44,6 +53,7 @@ export function ProjectBillingPanel({ projectId }: ProjectBillingPanelProps) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   // Bumped by "Try again" to re-run the fetch effect.
   const [attempt, setAttempt] = useState(0);
+  const documentHref = (doc: ProjectBillingDocumentSummary) => documentHrefFor(doc, projectId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -66,10 +76,21 @@ export function ProjectBillingPanel({ projectId }: ProjectBillingPanelProps) {
 
   const kindLabel = (doc: ProjectBillingDocumentSummary) => t(`project.kind.${doc.kind}`);
   const statusLabel = (doc: ProjectBillingDocumentSummary) =>
-    t(`${doc.kind}.status.${doc.status}`);
+    billingStatusLabel(t, doc.kind, doc.status);
 
   return (
     <div className="fade-up space-y-6 px-4 pb-12 lg:px-8">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {(["devis", "facture"] as const).map((kind) => (
+          <Button key={kind} asChild variant={kind === "facture" ? "default" : "outline"} size="sm">
+            <Link prefetch={false} href={newDocumentHref(kind, projectId)}>
+              <Plus size={14} aria-hidden="true" />
+              {t(`${kind}.list.new`)}
+            </Link>
+          </Button>
+        ))}
+      </div>
+
       {state.status === "loading" && (
         <div
           role="status"
@@ -177,7 +198,7 @@ export function ProjectBillingPanel({ projectId }: ProjectBillingPanelProps) {
                           prefetch={false}
                           href={documentHref(doc)}
                           className="underline-offset-2 hover:underline"
-                          style={{ color: "var(--accent)" }}
+                          style={{ color: "var(--accent-ink)" }}
                         >
                           {doc.document_number}
                         </Link>

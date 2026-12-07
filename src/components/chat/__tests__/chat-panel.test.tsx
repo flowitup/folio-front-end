@@ -9,10 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
-  useLocale: () => "en",
 }));
 
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const mockUseAuth = vi.fn();
 vi.mock("@/context/AuthContext", () => ({
@@ -29,15 +28,15 @@ vi.mock("@/context/ChatContext", () => ({
   useChat: () => mockUseChat(),
 }));
 
-const mockUseAssistantFeature = vi.fn();
-vi.mock("@/hooks/use-chat-feature", () => ({
-  useAssistantFeature: () => mockUseAssistantFeature(),
-}));
-
 const listChatMessages = vi.fn();
 const markChatChannelRead = vi.fn();
 const sendChatMessage = vi.fn();
-const submitAssistantAction = vi.fn();
+const setChatReaction = vi.fn();
+const clearChatReaction = vi.fn();
+const reportChatMessage = vi.fn();
+const blockChatUser = vi.fn();
+const unblockChatUser = vi.fn();
+const listBlockedChatUsers = vi.fn();
 vi.mock("@/lib/api/chat-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api/chat-client")>("@/lib/api/chat-client");
   return {
@@ -45,12 +44,19 @@ vi.mock("@/lib/api/chat-client", async () => {
     listChatMessages: (...args: unknown[]) => listChatMessages(...args),
     markChatChannelRead: (...args: unknown[]) => markChatChannelRead(...args),
     sendChatMessage: (...args: unknown[]) => sendChatMessage(...args),
-    submitAssistantAction: (...args: unknown[]) => submitAssistantAction(...args),
+    setChatReaction: (...args: unknown[]) => setChatReaction(...args),
+    clearChatReaction: (...args: unknown[]) => clearChatReaction(...args),
+    reportChatMessage: (...args: unknown[]) => reportChatMessage(...args),
+    blockChatUser: (...args: unknown[]) => blockChatUser(...args),
+    unblockChatUser: (...args: unknown[]) => unblockChatUser(...args),
+    listBlockedChatUsers: (...args: unknown[]) => listBlockedChatUsers(...args),
     fetchChatAttachmentBlob: vi.fn(),
   };
 });
 
 import { ChatPanel } from "@/components/chat/chat-panel";
+import { ChatApiError } from "@/lib/api/chat-client";
+import { REACTION_EMOJIS } from "@/lib/chat/reactions";
 
 const channels = [
   { key: "company:c1", kind: "company", id: "c1", name: "Chung", member_count: 5, unread_count: 3, last_message_at: null },
@@ -58,6 +64,12 @@ const channels = [
 ];
 
 const refreshChannels = vi.fn().mockResolvedValue(undefined);
+const drafts = new Map<string, string>();
+const getDraft = (key: string) => drafts.get(key) ?? "";
+const setDraft = (key: string, text: string) => {
+  if (text) drafts.set(key, text);
+  else drafts.delete(key);
+};
 
 function setChat(overrides: Partial<ReturnType<typeof mockUseChat>> = {}) {
   mockUseChat.mockReturnValue({
@@ -67,15 +79,17 @@ function setChat(overrides: Partial<ReturnType<typeof mockUseChat>> = {}) {
     channelsError: false,
     unread: 3,
     refreshChannels,
+    getDraft,
+    setDraft,
     ...overrides,
   });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  drafts.clear();
   mockUseAuth.mockReturnValue({ user: { id: "me", email: "me@example.com", permissions: [] } });
   mockUseProject.mockReturnValue({ selectedProjectId: "p1" });
-  mockUseAssistantFeature.mockReturnValue(true);
   listChatMessages.mockResolvedValue({
     items: [
       { id: "m1", channel_key: "project:p1", sender_id: "alice", sender_name: "Alice", body: "Bonjour", attachment: null, created_at: "2026-09-08T08:00:00Z", mine: false },
@@ -83,6 +97,10 @@ beforeEach(() => {
     members: [{ id: "alice", name: "Alice", last_read_at: null }],
   });
   markChatChannelRead.mockResolvedValue(undefined);
+  listBlockedChatUsers.mockResolvedValue([]);
+  reportChatMessage.mockResolvedValue(undefined);
+  blockChatUser.mockResolvedValue(undefined);
+  unblockChatUser.mockResolvedValue(undefined);
   sendChatMessage.mockResolvedValue({ id: "m2" });
   Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, value: 100 });
 });
@@ -102,47 +120,6 @@ describe("ChatPanel", () => {
     expect(screen.getByTestId("chat-channel-project:p1")).toHaveAttribute("aria-selected", "true");
   });
 
-  it("labels an admin channel with the Admin kind", async () => {
-    setChat({
-      channels: [
-        ...channels,
-        { key: "admin:c1", kind: "admin", id: "c1", name: "Chung", member_count: 2, unread_count: 0, last_message_at: null },
-      ],
-    });
-    render(<ChatPanel layout="split" />);
-    await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
-    expect(screen.getByTestId("chat-channel-admin:c1")).toHaveTextContent("chat.kind.admin");
-  });
-
-  it("labels the admin channel chip with a lock icon instead of the company's plain name (stacked layout)", async () => {
-    setChat({
-      channels: [
-        ...channels,
-        { key: "admin:c1", kind: "admin", id: "c1", name: "Chung", member_count: 2, unread_count: 0, last_message_at: null },
-      ],
-    });
-    render(<ChatPanel />);
-    await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
-    const chip = screen.getByTestId("chat-chip-admin:c1");
-    expect(chip).toHaveTextContent("chat.kind.admin");
-    expect(chip).not.toHaveTextContent("Chung");
-    expect(screen.getByTestId("chat-chip-admin:c1-lock")).toBeInTheDocument();
-  });
-
-  it("shows the lock icon, the Admin label and the confidentiality subtitle in the thread header for the admin channel", async () => {
-    setChat({
-      channels: [
-        { key: "admin:c1", kind: "admin", id: "c1", name: "Chung", member_count: 2, unread_count: 0, last_message_at: null },
-      ],
-    });
-    render(<ChatPanel initialChannelKey="admin:c1" />);
-    await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
-    expect(screen.getByTestId("chat-thread-admin-lock")).toBeInTheDocument();
-    expect(screen.getByTestId("chat-thread-admin-label")).toHaveTextContent("chat.kind.admin");
-    expect(screen.getByTestId("chat-thread-header")).toHaveTextContent("chat.adminSubtitle");
-    expect(screen.getByTestId("chat-thread-header")).not.toHaveTextContent("chat.membersCount");
-  });
-
   it("honours a deep-linked channel and switches channels on click", async () => {
     setChat();
     render(<ChatPanel initialChannelKey="company:c1" layout="split" />);
@@ -152,6 +129,20 @@ describe("ChatPanel", () => {
     fireEvent.click(screen.getByTestId("chat-channel-project:p1"));
     await waitFor(() => expect(listChatMessages).toHaveBeenLastCalledWith("project:p1", {}, expect.anything()));
     await waitFor(() => expect(markChatChannelRead).toHaveBeenCalledWith("project:p1"));
+  });
+
+  it("follows a new requested channel while open and refetches a list that lacks it", async () => {
+    setChat();
+    const { rerender } = render(<ChatPanel initialChannelKey="company:c1" layout="split" />);
+    await waitFor(() => expect(screen.getByTestId("chat-title")).toHaveTextContent("Chung"));
+
+    rerender(<ChatPanel initialChannelKey="project:p1" layout="split" />);
+    await waitFor(() => expect(screen.getByTestId("chat-title")).toHaveTextContent("Villa Bleue"));
+
+    // A channel newer than the polled list: ask for a fresh list at once.
+    refreshChannels.mockClear();
+    rerender(<ChatPanel initialChannelKey="project:new" layout="split" />);
+    await waitFor(() => expect(refreshChannels).toHaveBeenCalled());
   });
 
   it("sends a text message on Enter, then refreshes the thread and the channel list", async () => {
@@ -167,7 +158,7 @@ describe("ChatPanel", () => {
     });
 
     await waitFor(() =>
-      expect(sendChatMessage).toHaveBeenCalledWith("project:p1", { body: "On arrive", file: null, lang: "en" })
+      expect(sendChatMessage).toHaveBeenCalledWith("project:p1", { body: "On arrive", file: null })
     );
     await waitFor(() => expect(listChatMessages.mock.calls.length).toBeGreaterThan(callsBefore));
     expect(refreshChannels).toHaveBeenCalled();
@@ -204,12 +195,48 @@ describe("ChatPanel", () => {
     expect(markChatChannelRead).toHaveBeenCalledTimes(1);
   });
 
-  it("renders channel chips instead of the list in the stacked (compact) layout", async () => {
+  it("opens the thread with a back arrow instead of the list in the stacked (compact) layout", async () => {
     setChat();
     render(<ChatPanel />);
     await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
     expect(screen.queryByTestId("chat-channel-list")).toBeNull();
-    expect(screen.getByTestId("chat-chip-project:p1")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("chat-back")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("chat-back"));
+    expect(screen.getByTestId("chat-list-screen")).toBeInTheDocument();
+    expect(screen.getByTestId("chat-channel-list")).toBeInTheDocument();
+  });
+
+  it("pages back past the newest 100 messages and says where the history starts", async () => {
+    setChat();
+    const page = Array.from({ length: 100 }, (_, i) => ({
+      id: `n${i}`, channel_key: "project:p1", sender_id: "alice", sender_name: "Alice", body: `Msg ${i}`,
+      attachment: null, created_at: new Date(Date.UTC(2026, 8, 8, 8, i)).toISOString(), mine: false,
+    }));
+    listChatMessages.mockImplementation((_key: string, opts: { before?: string }) =>
+      Promise.resolve(
+        opts?.before
+          ? { items: [{ ...page[0], id: "old1", body: "Plus ancien", created_at: "2026-09-01T08:00:00.000Z" }], members: [] }
+          : { items: page, members: [{ id: "alice", name: "Alice", last_read_at: null }] }
+      )
+    );
+    render(<ChatPanel layout="split" />);
+    fireEvent.click(await screen.findByTestId("chat-load-older"));
+    await waitFor(() => expect(screen.getByText("Plus ancien")).toBeInTheDocument());
+    expect(listChatMessages).toHaveBeenCalledWith("project:p1", { limit: 50, before: page[0].created_at });
+    expect(screen.getByText("Msg 99")).toBeInTheDocument();
+    // Fewer than a page came back: the start of the conversation is reached.
+    expect(screen.queryByTestId("chat-load-older")).toBeNull();
+    expect(screen.getByTestId("chat-history-start")).toBeInTheDocument();
+  });
+
+  it("drops a channel the viewer lost access to instead of retrying it forever", async () => {
+    const { toast } = await import("sonner");
+    setChat();
+    listChatMessages.mockRejectedValue(new ChatApiError(403, { error: "Forbidden" }));
+    render(<ChatPanel layout="split" />);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("chat.noLongerAvailable"));
+    await waitFor(() => expect(screen.queryByTestId("chat-channel-project:p1")).toBeNull());
+    expect(markChatChannelRead).not.toHaveBeenCalledWith("project:p1");
   });
 
   it("offers a retry when the channel list cannot be loaded", () => {
@@ -231,125 +258,150 @@ describe("ChatPanel", () => {
     render(<ChatPanel />);
     expect(screen.getByTestId("chat-no-channels")).toBeInTheDocument();
   });
-});
 
-describe("ChatPanel assistant choice actions", () => {
-  const choiceMessage = (payload: Record<string, unknown> = {}) => ({
-    id: "choice-1",
-    channel_key: "project:p1",
-    sender_id: null,
-    sender_name: "Folio",
-    sender_type: "assistant" as const,
-    content_type: "choice" as const,
-    body: "Log today for Alice? 1. Yes 2. No",
-    payload: {
-      prompt: "Log today for Alice?",
-      options: [
-        { label: "Yes", action: "confirm_bulk_attendance", payload: { worker_ids: ["w1"] } },
-        { label: "No", action: "cancel_bulk_attendance", payload: {} },
-      ],
-      answered: null,
-      addressed_to: "me",
-      ...payload,
-    },
-    attachment: null,
-    created_at: "2026-09-08T08:00:00Z",
-    mine: false,
-  });
+  describe("reactions", () => {
+    const [THUMBS, HEART] = REACTION_EMOJIS;
+    const chipTexts = () => screen.queryAllByTestId("chat-reaction-chip").map((c) => c.textContent);
 
-  it("sends the exact request body the backend expects for the tapped option", async () => {
-    setChat();
-    listChatMessages.mockResolvedValue({ items: [choiceMessage()], members: [] });
-    submitAssistantAction.mockResolvedValue({ accepted: true });
-    render(<ChatPanel layout="split" />);
-    await waitFor(() =>
-      expect(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance")).toBeInTheDocument()
-    );
-    fireEvent.click(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance"));
-    await waitFor(() =>
-      expect(submitAssistantAction).toHaveBeenCalledWith({
-        action: "confirm_bulk_attendance",
-        payload: { worker_ids: ["w1"] },
-        reply_to_id: "choice-1",
-      })
-    );
-  });
+    async function pick(index: number) {
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-message-bubble"));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getAllByTestId("chat-reaction-pick")[index]);
+      });
+    }
 
-  it("disables the option so a second click before the first settles sends only once", async () => {
-    setChat();
-    listChatMessages.mockResolvedValue({ items: [choiceMessage()], members: [] });
-    let resolveAction: ((value: { accepted: boolean }) => void) | undefined;
-    submitAssistantAction.mockReturnValue(
-      new Promise((resolve) => {
-        resolveAction = resolve;
-      })
-    );
-    render(<ChatPanel layout="split" />);
-    await waitFor(() =>
-      expect(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance")).toBeInTheDocument()
-    );
-    const button = screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance");
-    fireEvent.click(button);
-    fireEvent.click(button);
-    await act(async () => {
-      resolveAction?.({ accepted: true });
+    it("shows the reaction at once, then keeps the server's list for that message", async () => {
+      let resolve: (value: unknown) => void = () => {};
+      setChatReaction.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
+
+      await pick(0);
+      expect(setChatReaction).toHaveBeenCalledWith("m1", THUMBS);
+      expect(chipTexts()).toEqual([`${THUMBS}1`]);
+      expect(screen.getByTestId("chat-reaction-chip")).toHaveAttribute("aria-pressed", "true");
+
+      await act(async () => {
+        resolve([
+          { user_id: "me", emoji: THUMBS, created_at: "2026-09-08T09:00:00Z" },
+          { user_id: "alice", emoji: THUMBS, created_at: "2026-09-08T09:01:00Z" },
+        ]);
+      });
+      expect(chipTexts()).toEqual([`${THUMBS}2`]);
     });
-    expect(submitAssistantAction).toHaveBeenCalledTimes(1);
+
+    it("removes the viewer's reaction when the same chip is clicked", async () => {
+      listChatMessages.mockResolvedValue({
+        items: [
+          { id: "m1", channel_key: "project:p1", sender_id: "alice", sender_name: "Alice", body: "Bonjour", attachment: null, created_at: "2026-09-08T08:00:00Z", mine: false, reactions: [{ user_id: "me", emoji: HEART, created_at: "2026-09-08T08:05:00Z" }] },
+        ],
+        members: [{ id: "alice", name: "Alice", last_read_at: null }],
+      });
+      clearChatReaction.mockResolvedValueOnce([]);
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(chipTexts()).toEqual([`${HEART}1`]));
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-reaction-chip"));
+      });
+      expect(clearChatReaction).toHaveBeenCalledWith("m1");
+      expect(setChatReaction).not.toHaveBeenCalled();
+      expect(chipTexts()).toEqual([]);
+    });
+
+    it("toasts and refetches the thread when saving a reaction fails", async () => {
+      const { toast } = await import("sonner");
+      const { ChatApiError } = await import("@/lib/api/chat-client");
+      setChatReaction.mockRejectedValueOnce(new ChatApiError(500, null));
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
+      const callsBefore = listChatMessages.mock.calls.length;
+
+      await pick(1);
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("chat.errors.reactFailed"));
+      await waitFor(() => expect(listChatMessages.mock.calls.length).toBeGreaterThan(callsBefore));
+      // The refetched thread (no reactions on the server) replaces the optimistic chip.
+      await waitFor(() => expect(chipTexts()).toEqual([]));
+    });
   });
 
-  it("rolls back the optimistic answer, refetches and toasts a retryable message on a 503", async () => {
-    const { toast } = await import("sonner");
-    const { ChatApiError } = await import("@/lib/api/chat-client");
-    setChat();
-    listChatMessages.mockResolvedValueOnce({ items: [choiceMessage()], members: [] });
-    submitAssistantAction.mockRejectedValueOnce(new ChatApiError(503, { error: "AssistantUnavailable" }));
-    // The server resets the choice to unanswered on a 503, so the refetch after the
-    // failure sees it still open — the rollback plus refetch should leave it answerable.
-    listChatMessages.mockResolvedValueOnce({ items: [choiceMessage()], members: [] });
-    render(<ChatPanel layout="split" />);
-    await waitFor(() =>
-      expect(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance")).toBeInTheDocument()
-    );
-    fireEvent.click(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("chat.assistant.actionQueueUnavailable"));
-    const button = screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance");
-    expect(button).toBeInTheDocument();
-    expect(button).not.toBeDisabled();
-  });
+  describe("report and block", () => {
+    async function openDetails() {
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-message-bubble"));
+      });
+    }
 
-  it("toasts distinct copy for a 403 (not addressed) and a 409 (already answered)", async () => {
-    const { toast } = await import("sonner");
-    const { ChatApiError } = await import("@/lib/api/chat-client");
-    setChat();
-    listChatMessages.mockResolvedValue({ items: [choiceMessage()], members: [] });
-    submitAssistantAction.mockRejectedValueOnce(new ChatApiError(403, { error: "NotAddressed" }));
-    render(<ChatPanel layout="split" />);
-    await waitFor(() =>
-      expect(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance")).toBeInTheDocument()
-    );
-    fireEvent.click(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("chat.assistant.actionNotAddressed"));
+    it("reports someone else's message after a confirmation", async () => {
+      const { toast } = await import("sonner");
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
+      await openDetails();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-report"));
+      });
+      expect(reportChatMessage).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-moderation-confirm-button"));
+      });
+      expect(reportChatMessage).toHaveBeenCalledWith("m1");
+      expect(toast.success).toHaveBeenCalledWith("chat.moderation.reported");
+    });
 
-    submitAssistantAction.mockRejectedValueOnce(new ChatApiError(409, { error: "AlreadyAnswered" }));
-    fireEvent.click(screen.getByTestId("chat-assistant-choice-option-confirm_bulk_attendance"));
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("chat.assistant.actionAlreadyAnswered"));
-  });
+    it("blocks the sender, then refreshes the thread and the blocked list", async () => {
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(screen.getByText("Bonjour")).toBeInTheDocument());
+      const messagesBefore = listChatMessages.mock.calls.length;
+      listBlockedChatUsers.mockResolvedValue([{ id: "alice", name: "Alice" }]);
+      await openDetails();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-block"));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-moderation-confirm-button"));
+      });
+      expect(blockChatUser).toHaveBeenCalledWith("alice");
+      await waitFor(() => expect(listChatMessages.mock.calls.length).toBeGreaterThan(messagesBefore));
+      await waitFor(() => expect(screen.getByTestId("chat-blocked-open")).toBeInTheDocument());
+    });
 
-  it("hides the choice buttons for anyone the choice was not addressed to", async () => {
-    mockUseAuth.mockReturnValue({ user: { id: "someone-else", email: "x@example.com", permissions: [] } });
-    setChat();
-    listChatMessages.mockResolvedValue({ items: [choiceMessage()], members: [] });
-    render(<ChatPanel layout="split" />);
-    await waitFor(() => expect(screen.getByTestId("chat-assistant-choice-readonly")).toBeInTheDocument());
-    expect(screen.queryByTestId("chat-assistant-choice-buttons")).not.toBeInTheDocument();
-  });
+    it("lists blocked people and unblocks one", async () => {
+      listBlockedChatUsers.mockResolvedValue([{ id: "alice", name: "Alice" }]);
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(screen.getByTestId("chat-blocked-open")).toBeInTheDocument());
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-blocked-open"));
+      });
+      listBlockedChatUsers.mockResolvedValue([]);
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("chat-unblock-alice"));
+      });
+      expect(unblockChatUser).toHaveBeenCalledWith("alice");
+      await waitFor(() => expect(screen.queryByTestId("chat-blocked-open")).not.toBeInTheDocument());
+    });
 
-  it("hides the choice buttons when the assistant feature is off", async () => {
-    mockUseAssistantFeature.mockReturnValue(false);
-    setChat();
-    listChatMessages.mockResolvedValue({ items: [choiceMessage()], members: [] });
-    render(<ChatPanel layout="split" />);
-    await waitFor(() => expect(screen.getByTestId("chat-assistant-choice-readonly")).toBeInTheDocument());
-    expect(screen.queryByTestId("chat-assistant-choice-buttons")).not.toBeInTheDocument();
+    it("offers no report or block on the viewer's own messages", async () => {
+      listChatMessages.mockResolvedValue({
+        items: [
+          { id: "m9", channel_key: "project:p1", sender_id: "me", sender_name: "Me", sender_type: "user", body: "Salut", attachment: null, created_at: "2026-09-08T08:00:00Z", mine: true },
+        ],
+        members: [],
+      });
+      setChat();
+      render(<ChatPanel />);
+      await waitFor(() => expect(screen.getByText("Salut")).toBeInTheDocument());
+      await openDetails();
+      expect(screen.getByTestId("chat-message-details")).toBeInTheDocument();
+      expect(screen.queryByTestId("chat-report")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("chat-block")).not.toBeInTheDocument();
+    });
   });
 });

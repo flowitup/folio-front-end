@@ -14,6 +14,7 @@ import {
   computeSpentTotal,
   buildMonthlySpendSeries,
   computeMonthDelta,
+  computeMonthToDateDelta,
   computeBudgetMetrics,
   computePendingRefunds,
   computeBankOutstanding,
@@ -32,7 +33,13 @@ import { BankReleaseChart } from "@/components/project/bank-release-chart";
 import Link from "next/link";
 import { ArrowRight, Building2, Clock, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { can, canCreateProject } from "@/lib/auth/permissions";
+import { can, canCreateProject, isCompanyAdmin } from "@/lib/auth/permissions";
+import { parisDayKey } from "@/lib/utils/paris-day";
+import { CompanyOverview } from "@/components/dashboard/company-overview";
+import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/overview-scope-toggle";
+
+/** Remembers the Project / Company switch per browser. */
+const SCOPE_KEY = "folio.overview.scope";
 
 const MONTHS_BACK = 6;
 
@@ -70,12 +77,72 @@ const EMPTY_TYPE_BUCKETS: TypeMonthlyBucket[] = EXPENSE_TYPES.map((type) => ({
 }));
 
 export default function DashboardPage() {
-  const { selectedProject, isLoading: projectsLoading, error: projectsError, refetch: refetchProjects } = useProject();
+  const {
+    selectedProject,
+    projects: allProjects,
+    selectProject,
+    isLoading: projectsLoading,
+    error: projectsError,
+    refetch: refetchProjects,
+  } = useProject();
   const { user } = useAuth();
   const locale = useLocale();
   const t = useTranslations("dashboard");
   const tProjects = useTranslations("projects");
   const projectId = selectedProject?.id;
+
+  // Project / Company switch. The stored choice is read after mount, so the
+  // server render (always "project") and the first client paint agree:
+  // undefined = not read yet, null = nothing stored.
+  const [scopePref, setScopePref] = useState<OverviewScope | null | undefined>(undefined);
+  const [companyId, setCompanyId] = useState<string | null>(null);
+  useEffect(() => {
+    let stored: OverviewScope | null = null;
+    try {
+      const raw = window.localStorage.getItem(SCOPE_KEY);
+      if (raw === "company" || raw === "project") stored = raw;
+    } catch {
+      // storage blocked: no remembered choice
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only preference, read after mount to avoid an SSR mismatch
+    setScopePref(stored);
+  }, []);
+  const setScope = (s: OverviewScope) => {
+    setScopePref(s);
+    try {
+      window.localStorage.setItem(SCOPE_KEY, s);
+    } catch {
+      // storage blocked: the choice lasts for this visit only
+    }
+  };
+  const projectList = useMemo(() => allProjects ?? [], [allProjects]);
+  // Company figures are for company admins only: a member's view of them is
+  // all zeros ("all wages paid") while the company still owes wages.
+  const companies = useMemo(() => {
+    const ids = Array.from(new Set(projectList.map((p) => p.company_id).filter((c): c is string => !!c)));
+    return ids
+      .filter((id) => isCompanyAdmin(user?.companies, id, user?.permissions))
+      .map((id) => ({ id, name: user?.companies?.find((c) => c.id === id)?.legal_name ?? "" }));
+  }, [projectList, user?.companies, user?.permissions]);
+  // The company shown: the one picked, else the selected project's, else the first.
+  const activeCompanyId =
+    (companyId && companies.some((c) => c.id === companyId) ? companyId : null) ??
+    (selectedProject?.company_id && companies.some((c) => c.id === selectedProject.company_id)
+      ? selectedProject.company_id
+      : null) ??
+    companies[0]?.id ??
+    null;
+  const companyProjects = useMemo(
+    () => projectList.filter((p) => p.company_id === activeCompanyId),
+    [projectList, activeCompanyId],
+  );
+  // Worth a switch only when there is more than one project to add up, and
+  // only for an admin of the company shown.
+  const canSeeCompany = projectList.length > 1 && activeCompanyId !== null;
+  // An admin with several projects opens on the company view until they pick;
+  // a stored "company" without the right falls back to the project view.
+  const scope: OverviewScope =
+    scopePref === undefined || !canSeeCompany ? "project" : (scopePref ?? "company");
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [meta, setMeta] = useState<OverviewMeta>(EMPTY_META);
@@ -96,8 +163,12 @@ export default function DashboardPage() {
   // identical to the server output (both render the date-free empty state).
   const [referenceDate, setReferenceDate] = useState<Date | null>(null);
   useEffect(() => {
+    // The Paris calendar day, as a local date: "this month" is the business's
+    // month, not the device's (a phone set to Vietnam time showed November
+    // on the evening of 31 October).
+    const [y, m, d] = parisDayKey().split("-").map(Number);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional client-only value: must render after mount to avoid SSR clock mismatch
-    setReferenceDate(new Date());
+    setReferenceDate(new Date(y, m - 1, d));
   }, []);
 
   useEffect(() => {
@@ -169,19 +240,16 @@ export default function DashboardPage() {
       referenceDate ? buildMonthlySpendSeries(activeInvoices, MONTHS_BACK, referenceDate) : EMPTY_MONTHLY_SERIES,
     [activeInvoices, referenceDate]
   );
-  const monthDelta = useMemo(
-    () => (monthlySeries.length > 0 ? computeMonthDelta(monthlySeries) : EMPTY_MONTH_DELTA),
-    [monthlySeries]
-  );
+  const monthDelta = useMemo(() => {
+    if (monthlySeries.length === 0 || !referenceDate) return EMPTY_MONTH_DELTA;
+    // While the month runs, compare the same days of both months.
+    const { deltaPct, toDay } = computeMonthToDateDelta(activeInvoices, referenceDate);
+    return { ...computeMonthDelta(monthlySeries), deltaPct, toDay };
+  }, [monthlySeries, activeInvoices, referenceDate]);
+  // Remaining = credit (or funds released without one) minus the total expenses.
   const budgetMetrics = useMemo(
-    () =>
-      computeBudgetMetrics(
-        selectedProject?.budget,
-        spentTotal,
-        activeMeta.fundsReleasedTotal,
-        selectedProject?.spent_by_credits
-      ),
-    [selectedProject?.budget, spentTotal, activeMeta.fundsReleasedTotal, selectedProject?.spent_by_credits]
+    () => computeBudgetMetrics(selectedProject?.budget, spentTotal, activeMeta.fundsReleasedTotal),
+    [selectedProject?.budget, spentTotal, activeMeta.fundsReleasedTotal]
   );
   const pendingRefunds = useMemo(() => computePendingRefunds(activeInvoices), [activeInvoices]);
   const bankOutstanding = useMemo(() => computeBankOutstanding(activeInvoices), [activeInvoices]);
@@ -239,6 +307,8 @@ export default function DashboardPage() {
   // so point to creating one (or, without that right, say one is coming).
   if (!projectsLoading && !selectedProject) {
     const canCreate = canCreateProject(user?.permissions, user?.companies);
+    // Name the company just joined, so the wait is not a mystery.
+    const company = user?.companies?.find((c) => c.is_primary) ?? user?.companies?.[0];
     return (
       <div className="fade-up px-4 pb-12 lg:px-8">
         <div
@@ -258,6 +328,11 @@ export default function DashboardPage() {
           <p className="mt-1 max-w-sm text-[13px]" style={{ color: "var(--muted)" }}>
             {canCreate ? tProjects("getStarted") : tProjects("waitingForAssignment.description")}
           </p>
+          {!canCreate && company && (
+            <p className="mt-2 max-w-sm text-[13px] font-medium" data-testid="overview-waiting-company">
+              {tProjects("waitingForAssignment.company", { company: company.legal_name })}
+            </p>
+          )}
           {canCreate && (
             <Link href={`/${locale}/projects?new=1`} className="btn btn-primary mt-4">
               <Plus size={14} />
@@ -269,8 +344,29 @@ export default function DashboardPage() {
     );
   }
 
+  if (scope === "company") {
+    return (
+      <CompanyOverview
+        projects={companyProjects}
+        companies={companies}
+        companyId={activeCompanyId}
+        onCompanyChange={setCompanyId}
+        onScopeChange={setScope}
+        onOpenProject={(id) => {
+          selectProject(id);
+          setScope("project");
+        }}
+      />
+    );
+  }
+
   return (
     <div className="fade-up space-y-5 px-4 pb-12 lg:px-8">
+      {canSeeCompany && (
+        <div className="flex justify-end">
+          <OverviewScopeToggle scope="project" onChange={setScope} />
+        </div>
+      )}
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
@@ -290,6 +386,8 @@ export default function DashboardPage() {
           loading={showLoading}
           canViewBudget={canViewBudget}
           settingsHref={projectSettingsHref}
+          expensesHref={viewExpenseHref}
+          refundableHref={projectId ? `/${locale}/billing/refundable-invoices?project=${projectId}` : null}
         />
       )}
 
@@ -300,6 +398,8 @@ export default function DashboardPage() {
           invoices={activeInvoices}
           settingsHref={projectSettingsHref}
           loading={showLoading}
+          expensesHref={viewExpenseHref}
+          customerPaidHref={projectId ? `/${locale}/projects/${projectId}/billing` : null}
         />
       )}
 

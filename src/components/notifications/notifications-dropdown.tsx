@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * NotificationsDropdown — popover content for the notifications bell.
- * Shows skeleton on first load, empty state when nothing is due, otherwise the
- * attendance-to-validate section (managers) followed by note reminders.
+ * NotificationsDropdown — popover content for the notifications bell ("Notifications").
+ * Shows skeleton on first load, empty state when nothing is new, otherwise the
+ * attendance-to-validate section (managers), note reminders, the activity feed and
+ * new company members.
  */
 
 import { BellOff } from "lucide-react";
@@ -11,7 +12,13 @@ import { useTranslations } from "next-intl";
 import { AttendancePendingRow } from "@/components/notifications/attendance-pending-row";
 import { NotificationRow } from "@/components/notifications/notification-row";
 import { CompanyEventRow } from "@/components/notifications/company-event-row";
-import type { AttendancePending, CompanyEvent, DueNotification } from "@/lib/api/notifications";
+import { ActivityEventRow } from "@/components/notifications/activity-event-row";
+import type {
+  ActivityEvent,
+  AttendancePending,
+  CompanyEvent,
+  DueNotification,
+} from "@/lib/api/notifications";
 
 interface NotificationsDropdownProps {
   items: DueNotification[];
@@ -19,8 +26,14 @@ interface NotificationsDropdownProps {
   attendance?: AttendancePending[];
   /** Members who joined a company the caller admins without a project assignment yet. */
   companyEvents?: CompanyEvent[];
+  /** Chat, task, billing and membership activity, newest first. Defaults to none. */
+  events?: ActivityEvent[];
   isLoading: boolean;
   onDismiss: (noteId: string) => void;
+  onOpenEvent?: (item: ActivityEvent) => void;
+  onMarkAllRead?: () => void;
+  /** Unread activity on the server, which may exceed the loaded page. Defaults to the page's. */
+  unreadEvents?: number;
   onValidate?: (item: AttendancePending) => void;
   onReject?: (item: AttendancePending) => void;
   /** Entry ids whose validate/reject request is in flight (buttons disabled). */
@@ -64,15 +77,21 @@ export function NotificationsDropdown({
   items,
   attendance = [],
   companyEvents = [],
+  events = [],
   isLoading,
   onDismiss,
+  onOpenEvent,
+  onMarkAllRead,
+  unreadEvents,
   onValidate,
   onReject,
   settlingIds,
   onClickRow,
 }: NotificationsDropdownProps) {
   const t = useTranslations("notifications");
-  const isEmpty = items.length === 0 && attendance.length === 0 && companyEvents.length === 0;
+  const isEmpty =
+    items.length === 0 && attendance.length === 0 && companyEvents.length === 0 && events.length === 0;
+  const hasUnreadEvents = (unreadEvents ?? 0) > 0 || events.some((e) => !e.read);
   return (
     <div className="flex flex-col">
       {/* Header */}
@@ -81,7 +100,7 @@ export function NotificationsDropdown({
         style={{ borderColor: "var(--border)" }}
       >
         <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-          {t("title")}
+          {t("panelTitle")}
         </p>
       </div>
 
@@ -122,12 +141,39 @@ export function NotificationsDropdown({
             )}
             {items.length > 0 && (
               <section aria-label={t("title")}>
-                {attendance.length > 0 && <SectionLabel>{t("title")}</SectionLabel>}
+                {(attendance.length > 0 || events.length > 0 || companyEvents.length > 0) && (
+                  <SectionLabel>{t("title")}</SectionLabel>
+                )}
                 {items.map((item) => (
                   <NotificationRow
                     key={item.note.id}
                     item={item}
                     onDismiss={onDismiss}
+                    onNavigate={onClickRow}
+                  />
+                ))}
+              </section>
+            )}
+            {events.length > 0 && (
+              <section aria-label={t("activity.title")}>
+                <div className="flex items-center justify-between pr-2">
+                  <SectionLabel>{t("activity.title")}</SectionLabel>
+                  {hasUnreadEvents && onMarkAllRead && (
+                    <button
+                      type="button"
+                      onClick={onMarkAllRead}
+                      className="text-[11px] underline-offset-2 hover:underline"
+                      style={{ color: "var(--muted-foreground)" }}
+                    >
+                      {t("activity.markAllRead")}
+                    </button>
+                  )}
+                </div>
+                {events.map((event) => (
+                  <ActivityEventRow
+                    key={event.id}
+                    item={event}
+                    onOpen={onOpenEvent ?? (() => {})}
                     onNavigate={onClickRow}
                   />
                 ))}

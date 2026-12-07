@@ -24,6 +24,10 @@ export interface WorkerPaymentRow {
   balance: number;
   invoice_count: number;
   status: PaymentStatus;
+  /** Share of `owed` earned by banked hours, and the bonus days/hours behind it. */
+  bonus_cost: number;
+  bonus_days: number;
+  banked_hours: number;
 }
 
 // Rounding tolerance for balance comparisons — labor summary and payment
@@ -60,6 +64,9 @@ export function mergeWorkerPaymentRows(
       balance: r.total_cost,
       invoice_count: 0,
       status: statusForBalance(0, r.total_cost),
+      bonus_cost: r.bonus_cost ?? 0,
+      bonus_days: (r.bonus_full_days ?? 0) + (r.bonus_half_days ?? 0) * 0.5,
+      banked_hours: r.banked_hours ?? 0,
     });
   }
 
@@ -75,6 +82,9 @@ export function mergeWorkerPaymentRows(
       balance: owed - w.paid,
       invoice_count: w.invoice_count,
       status: statusForBalance(w.paid, owed),
+      bonus_cost: existing?.bonus_cost ?? 0,
+      bonus_days: existing?.bonus_days ?? 0,
+      banked_hours: existing?.banked_hours ?? 0,
     });
   }
 
@@ -94,16 +104,6 @@ export function findMonthBucket(
   const m = Number(match[2]);
   return (
     paymentsSummary.months.find((b) => b.year === year && b.month === m) ??
-    null
-  );
-}
-
-/** The special "no service_month" bucket, or null if absent. */
-export function findNoMonthBucket(
-  paymentsSummary: LaborPaymentsSummaryResponse | null,
-): LaborPaymentsMonthBucket | null {
-  return (
-    paymentsSummary?.months.find((b) => b.year === null && b.month === null) ??
     null
   );
 }

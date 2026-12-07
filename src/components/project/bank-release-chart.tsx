@@ -3,10 +3,13 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate, formatEURWhole } from "@/lib/utils/formatters";
+import { formatDate, formatEURExact } from "@/lib/utils/formatters";
 import { useDataTip } from "@/components/invoices/data-tip";
+import { useChartLink } from "@/components/dashboard/use-chart-link";
+import { expenseListHref } from "@/lib/invoices/expense-filters";
 import {
   computeBankReleaseMetrics,
+  computeCustomerPayments,
   buildDrawSeries,
 } from "@/lib/dashboard/bank-release-metrics";
 import type { Invoice } from "@/types/invoice";
@@ -26,6 +29,11 @@ import type { Invoice } from "@/types/invoice";
  * client-side from the same project's `released_funds` rows, so the track can
  * differ marginally from the meta only if a release row is missing from the
  * fetched list.
+ *
+ * A facture marked paid also lands as a `released_funds` row (tagged with
+ * `source_billing_document_id`) and inside `funds_released_total`. That is the
+ * customer's money, not the bank's: it is taken out of the draws and of the
+ * released figure, and shown on its own line under the card.
  */
 interface BankReleaseChartProps {
   /** Project credit total (crédit immobilier). Null/0 → prompt to set it. */
@@ -38,6 +46,10 @@ interface BankReleaseChartProps {
   settingsHref?: string | null;
   /** True while the invoices fetch hasn't settled — figures aren't real yet. */
   loading?: boolean;
+  /** The project's expense list: each draw opens its release there. */
+  expensesHref?: string | null;
+  /** The project's factures: the "paid by customers" line opens them. Null: plain text. */
+  customerPaidHref?: string | null;
 }
 
 const PLACEHOLDER = "—";
@@ -52,14 +64,24 @@ export function BankReleaseChart({
   invoices,
   settingsHref,
   loading = false,
+  expensesHref = null,
+  customerPaidHref = null,
 }: BankReleaseChartProps) {
   const t = useTranslations("projects.bankRelease");
+  const tCard = useTranslations("dashboard.bankRelease");
   const locale = useLocale();
-  const { onMouseMove, onMouseLeave, overlay } = useDataTip();
+  const { tipHandlers, overlay } = useDataTip();
+  const chartLink = useChartLink();
+  const releaseHref = (id: string) =>
+    expensesHref ? `${expensesHref}${expensesHref.includes("?") ? "&" : "?"}invoice=${encodeURIComponent(id)}` : null;
 
-  const metrics = computeBankReleaseMetrics(credit, releasedTotal);
   // Memoized: the data-tip hook re-renders the card on every mousemove.
   const series = useMemo(() => buildDrawSeries(invoices), [invoices]);
+  const customer = useMemo(() => computeCustomerPayments(invoices), [invoices]);
+  // Released = the backend's released total. Customer payments from paid
+  // factures count as released funds too (owner's call, 2026-11-24).
+  const bankReleased = Math.max(0, Math.round(releasedTotal * 100) / 100);
+  const metrics = computeBankReleaseMetrics(credit, bankReleased);
   const { monthYear, pctFmt } = useMemo(
     () => ({
       monthYear: new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }),
@@ -85,8 +107,7 @@ export function BankReleaseChart({
   return (
     <div
       className="folio-card p-6"
-      onMouseMove={onMouseMove}
-      onMouseLeave={onMouseLeave}
+      {...tipHandlers}
       data-testid="bank-release-chart"
     >
       <div className="flex items-center justify-between gap-3">
@@ -116,25 +137,34 @@ export function BankReleaseChart({
               }}
               data-testid="bank-release-remaining"
             >
-              {fig(formatEURWhole(Math.abs(metrics.remaining)))}
+              {fig(formatEURExact(Math.abs(metrics.remaining)))}
             </span>
             <span className="text-[13px]" style={{ color: "var(--muted)" }}>
               {/* Over-drawn, the figure is the overrun: "remaining of" would
                   contradict the "Over-drawn by" label above it. */}
-              {t.rich(overDrawn && !loading ? "headlineMetaOver" : "headlineMeta", {
-                credit: fig(formatEURWhole(metrics.credit)),
-                pct: fig(pctFmt.format(metrics.pct / 100)),
-                c: (chunks) => (
-                  <span className="num" style={{ color: "var(--ink-2)" }}>
-                    {chunks}
-                  </span>
-                ),
-                p: (chunks) => (
-                  <span className="num" style={{ color: "var(--accent-ink)" }}>
-                    {chunks}
-                  </span>
-                ),
-              })}
+              {!loading && series.draws.length === 0 && !overDrawn
+                ? tCard.rich("headlineNoDraws", {
+                    credit: formatEURExact(metrics.credit),
+                    c: (chunks) => (
+                      <span className="num" style={{ color: "var(--ink-2)" }}>
+                        {chunks}
+                      </span>
+                    ),
+                  })
+                : t.rich(overDrawn && !loading ? "headlineMetaOver" : "headlineMeta", {
+                    credit: fig(formatEURExact(metrics.credit)),
+                    pct: fig(pctFmt.format(metrics.pct / 100)),
+                    c: (chunks) => (
+                      <span className="num" style={{ color: "var(--ink-2)" }}>
+                        {chunks}
+                      </span>
+                    ),
+                    p: (chunks) => (
+                      <span className="num" style={{ color: "var(--accent-ink)" }}>
+                        {chunks}
+                      </span>
+                    ),
+                  })}
             </span>
           </div>
 
@@ -149,18 +179,25 @@ export function BankReleaseChart({
                   <span
                     key={draw.id}
                     className="flex-none"
-                    data-tip={`${draw.number} · ${formatDate(draw.date)}|${formatEURWhole(
+                    data-tip={`${draw.number} · ${formatDate(draw.date)}|${formatEURExact(
                       draw.amount
                     )}`}
-                    // The tip is hover-only; screen readers read each draw.
+                    data-testid={`bank-release-draw-${draw.id}`}
+                    // Screen readers read each draw; it opens that release.
                     role="img"
-                    aria-label={`${draw.number} · ${formatDate(draw.date)} · ${formatEURWhole(draw.amount)}`}
+                    aria-label={`${draw.number} · ${formatDate(draw.date)} · ${formatEURExact(draw.amount)}`}
+                    {...chartLink(
+                      releaseHref(draw.id),
+                      `${draw.number} · ${formatDate(draw.date)} · ${formatEURExact(draw.amount)}`
+                    )}
                     // Each segment gives back its 2px flex gap so the hatched
                     // tail keeps its exact remaining share — otherwise the
                     // shrinkable tail absorbs all N gaps and vanishes while
                     // the headline still shows money left at the bank.
                     style={{
+                      // A small draw keeps a visible, tappable sliver.
                       width: `calc(${segmentPct(draw.amount)}% - 2px)`,
+                      minWidth: 6,
                       background: i % 2 === 1 ? SEGMENT_ALT : "var(--ink-2)",
                     }}
                   />
@@ -174,7 +211,7 @@ export function BankReleaseChart({
                       className="num whitespace-nowrap text-[11px] font-semibold"
                       style={{ color: "var(--accent-ink)" }}
                     >
-                      {t("leftLabel", { amount: formatEURWhole(metrics.remaining) })}
+                      {t("leftLabel", { amount: formatEURExact(metrics.remaining) })}
                     </span>
                   </span>
                 ) : null}
@@ -183,9 +220,15 @@ export function BankReleaseChart({
                 className="mt-1.5 flex justify-between gap-3 text-[10.5px]"
                 style={{ color: "var(--muted)" }}
               >
-                <span>
+                <span
+                  {...chartLink(
+                    expensesHref ? expenseListHref(expensesHref, { type: "released_funds" }) : null,
+                    t.markup("segmentHint", { amount: formatEURExact(series.totalDrawn), a: (chunks) => chunks })
+                  )}
+                  data-testid="bank-release-drawn"
+                >
                   {t.rich("segmentHint", {
-                    amount: formatEURWhole(series.totalDrawn),
+                    amount: formatEURExact(series.totalDrawn),
                     a: (chunks) => (
                       <span className="num" style={{ color: "var(--ink-2)" }}>
                         {chunks}
@@ -195,7 +238,7 @@ export function BankReleaseChart({
                 </span>
                 <span>
                   {t.rich("creditLabel", {
-                    amount: formatEURWhole(metrics.credit),
+                    amount: formatEURExact(metrics.credit),
                     a: (chunks) => (
                       <span className="num" style={{ color: "var(--ink-2)" }}>
                         {chunks}
@@ -221,7 +264,7 @@ export function BankReleaseChart({
             <Link
               href={settingsHref}
               className="mt-1.5 inline-block underline"
-              style={{ color: "var(--accent)" }}
+              style={{ color: "var(--accent-ink)" }}
             >
               {t("openSettings")}
             </Link>
@@ -234,6 +277,19 @@ export function BankReleaseChart({
       {!loading && series.draws.length === 0 ? (
         <div className="mt-4 text-[11.5px]" style={{ color: "var(--muted)" }}>
           {t("noReleases")}
+        </div>
+      ) : null}
+
+      {/* Info line: how much of the released funds came from customer factures. */}
+      {!loading && customer.count > 0 ? (
+        <div className="mt-3 text-[12.5px]" style={{ color: "var(--ink-2)" }} data-testid="bank-release-customer-paid">
+          {customerPaidHref ? (
+            <Link href={customerPaidHref} className="hover:underline">
+              {tCard("customerPaid", { amount: formatEURExact(customer.total), count: customer.count })}
+            </Link>
+          ) : (
+            tCard("customerPaid", { amount: formatEURExact(customer.total), count: customer.count })
+          )}
         </div>
       ) : null}
 
@@ -252,7 +308,7 @@ export function BankReleaseChart({
               {t("largestDraw")}
             </div>
             <div className="mt-[3px] text-[14px] font-medium">
-              <span className="num">{formatEURWhole(series.largest.amount)}</span>{" "}
+              <span className="num">{formatEURExact(series.largest.amount)}</span>{" "}
               <span className="text-[11px]" style={{ color: "var(--muted)" }}>
                 {monthYear.format(monthDate(series.largest.date))}
               </span>
@@ -266,7 +322,7 @@ export function BankReleaseChart({
               {t("lastDraw")}
             </div>
             <div className="mt-[3px] text-[14px] font-medium">
-              <span className="num">{formatEURWhole(series.last.amount)}</span>{" "}
+              <span className="num">{formatEURExact(series.last.amount)}</span>{" "}
               <span className="text-[11px]" style={{ color: "var(--muted)" }}>
                 {formatDate(series.last.date)}
               </span>

@@ -3,6 +3,7 @@
 import { type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { appInstallUrl } from "./app-install-url";
 import { CodeBoxes, CODE_LENGTH } from "./CodeBoxes";
 import { FrenchPhoneInput } from "./FrenchPhoneInput";
 import type { PhoneLoginFlow } from "./use-phone-login-flow";
@@ -15,6 +16,8 @@ interface PhoneLoginFormProps {
 export function PhoneLoginForm({ flow }: PhoneLoginFormProps) {
   const t = useTranslations("auth");
   const isCodeStep = flow.step === "code";
+  // Not an error: the code already sent to this number is the one to type.
+  const isNotice = flow.errorKey === "codeRecentlySent";
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -46,17 +49,29 @@ export function PhoneLoginForm({ flow }: PhoneLoginFormProps) {
         <div
           data-testid="login-error"
           id="login-error"
-          role="alert"
+          role={isNotice ? "status" : "alert"}
           className="flex items-start gap-2 rounded-[10px] p-3 text-[12.5px]"
-          style={{
-            background: "var(--negative-tint)",
-            color: "#8a3924",
-            border: "1px solid #e6c0ad",
-          }}
+          style={
+            isNotice
+              ? { background: "var(--paper-2)", color: "var(--ink)", border: "1px solid var(--border)" }
+              : { background: "var(--negative-tint)", color: "#8a3924", border: "1px solid #e6c0ad" }
+          }
         >
           <AlertCircle size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
           <span>{t(flow.errorKey, flow.errorValues)}</span>
         </div>
+      )}
+
+      {isCodeStep && flow.codeRefused && (
+        // Said to everyone whose code is refused, so it reveals nothing — but a number a
+        // company added by phone has no account yet, and its owner learns where to make one.
+        <p
+          data-testid="login-no-account-hint"
+          className="-mt-2 text-[13px] leading-[1.5]"
+          style={{ color: "var(--ink)" }}
+        >
+          {t("codeRefusedNoAccount")} <InstallLink />
+        </p>
       )}
 
       {isCodeStep ? <CodeStepFields flow={flow} /> : <PhoneStepFields flow={flow} />}
@@ -112,18 +127,56 @@ export function PhoneLoginForm({ flow }: PhoneLoginFormProps) {
             {flow.codeExpired ? t("codeExpired") : t("codeExpires", { minutes: flow.expiresInMinutes })}
           </span>
         </div>
+      ) : null}
+
+      {isCodeStep ? (
+        // Said to everyone, whether or not the number has an account, so it
+        // gives nothing away — but someone who gets no SMS learns why.
+        <p data-testid="login-code-help" className="text-[12px] leading-[1.5]" style={{ color: "var(--muted)" }}>
+          {t("codeHelp")}
+        </p>
       ) : (
-        <div className="text-center text-[12px]" style={{ color: "var(--muted)" }}>
-          {flow.waitingOnSameNumber ? (
-            <span data-testid="login-code-already-sent">
+        <>
+          {flow.waitingOnSameNumber && (
+            <div
+              data-testid="login-code-already-sent"
+              className="text-center text-[12px]"
+              style={{ color: "var(--muted)" }}
+            >
               {t("codeAlreadySent", { seconds: flow.cooldown })}
-            </span>
-          ) : (
-            t("contactAdmin")
+            </div>
           )}
-        </div>
+          {/* Accounts are only made in the mobile app: a number nobody signed up with would
+              otherwise wait here for an SMS that never comes. */}
+          <p
+            data-testid="login-no-account"
+            className="rounded-[10px] p-3 text-[13.5px] leading-[1.5]"
+            style={{ background: "var(--paper-2)", color: "var(--ink)", border: "1px solid var(--border)" }}
+          >
+            {t("noAccountUseMobileApp")} <InstallLink />
+          </p>
+        </>
       )}
     </form>
+  );
+}
+
+/** The mobile app's install page, when the deployment has one. */
+function InstallLink() {
+  const t = useTranslations("auth");
+  const url = appInstallUrl();
+  if (!url) return null;
+  return (
+    <a
+      data-testid="login-install-app"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-medium underline"
+      style={{ color: "var(--ink)" }}
+    >
+      {t("installMobileApp")}
+    </a>
   );
 }
 
@@ -160,7 +213,13 @@ function CodeStepFields({ flow }: { flow: PhoneLoginFlow }) {
         value={flow.code}
         onChange={flow.setCode}
         onComplete={(code) => void flow.verify(code)}
-        state={flow.verified ? "verified" : flow.errorKey ? "error" : "idle"}
+        state={
+          flow.verified
+            ? "verified"
+            : flow.errorKey && flow.errorKey !== "codeRecentlySent"
+              ? "error"
+              : "idle"
+        }
         disabled={flow.isVerifying || flow.verified}
         label={t("codeLabel")}
         positionLabel={(position) => t("codeDigit", { position, total: CODE_LENGTH })}

@@ -57,7 +57,7 @@ export function timeOf(iso: string): string {
 
 /**
  * Whether a message shows the sender header (first of a run from one sender, never mine).
- * A `null` sender_id (assistant messages) groups with other `null`-sender messages, same as
+ * A `null` sender_id (legacy non-member senders) groups with other `null`-sender messages, same as
  * any other shared id.
  */
 export function showsSender<T extends { sender_id: string | null; mine: boolean }>(
@@ -68,4 +68,17 @@ export function showsSender<T extends { sender_id: string | null; mine: boolean 
   if (current.mine) return false;
   const previous = messages[index - 1];
   return !previous || previous.sender_id !== current.sender_id;
+}
+
+/**
+ * Whether a message is the last of a run from one sender (its avatar and time sit here,
+ * Messenger style). The next message from someone else, or the end of the day, closes the run.
+ */
+export function endsRun<T extends { sender_id: string | null; mine: boolean }>(
+  messages: T[],
+  index: number
+): boolean {
+  const current = messages[index];
+  const next = messages[index + 1];
+  return !next || next.mine !== current.mine || next.sender_id !== current.sender_id;
 }

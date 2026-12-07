@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Printer, Pencil, Trash2, Lock } from "lucide-react";
@@ -31,6 +31,9 @@ import { RefundSourceIndicator } from "@/components/invoices/refund-source-indic
 import { TruncatedStamp } from "@/components/invoices/truncated-stamp";
 import type { Invoice, UpdateInvoicePayload, InvoiceType } from "@/types/invoice";
 import { ledgerTypeOf } from "@/lib/invoices/group-invoices-by-month";
+import { isClientPayment } from "@/lib/invoices/client-payment";
+import { expenseDeleteQuestion } from "@/lib/invoices/delete-confirm";
+import { useConfirm } from "@/hooks/use-confirm";
 
 const TYPE_BADGE_CLASS: Record<InvoiceType, string> = {
   released_funds: "stamp",
@@ -90,10 +93,16 @@ export function InvoiceDetailContent({
 }: InvoiceDetailContentProps) {
   const t = useTranslations("invoices");
   const tBuiltins = useTranslations("paymentMethods.builtins");
+  const { ask, dialog: confirmDialog } = useConfirm();
   const locale = useLocale();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refusal is shown above the (long) edit form: bring it into view.
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [error]);
   const [isAttributing, setIsAttributing] = useState(false);
   // Refunded = locked by the API (only the highlight stays editable).
   const isRefunded = invoice.refundable_status === "refunded";
@@ -127,7 +136,8 @@ export function InvoiceDetailContent({
           t("errorWorkerLinkNotAllowed"),
           t("errorWorkerNotInProject"),
           t("errorPaymentMethodInactive"),
-          invoiceValidationMessages(t)
+          invoiceValidationMessages(t),
+          { forbidden: t("errorForbiddenSave"), fallback: t("errorSaveFailed") }
         )
       );
     } finally {
@@ -136,7 +146,7 @@ export function InvoiceDetailContent({
   };
 
   const handleDelete = async () => {
-    if (!confirm(t("deleteConfirm"))) return;
+    if (!(await ask(expenseDeleteQuestion(t, invoice)))) return;
     try {
       await deleteInvoice(invoice.project_id, invoice.id);
       onDeleted();
@@ -168,6 +178,7 @@ export function InvoiceDetailContent({
 
   return (
     <div className="space-y-3">
+      {confirmDialog}
       {/* Action bar — wraps on phones: the row sits inside overflow-hidden
           wrappers (expand animation, mobile card), so anything that overflowed
           was clipped and Edit/Delete became unreachable. */}
@@ -177,7 +188,7 @@ export function InvoiceDetailContent({
             {invoice.invoice_number}
           </h2>
           <span className={TYPE_BADGE_CLASS[ledgerTypeOf(invoice)]}>
-            {t(`types.${ledgerTypeOf(invoice)}`)}
+            {isClientPayment(invoice) ? t("clientPaid") : t(`types.${ledgerTypeOf(invoice)}`)}
           </span>
           {invoice.type === "released_funds" && invoice.is_cash_advance && (
             <span
@@ -253,7 +264,7 @@ export function InvoiceDetailContent({
       )}
 
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" ref={errorRef}>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -265,6 +276,7 @@ export function InvoiceDetailContent({
           companyId={companyId}
           projectId={invoice.project_id}
           editingInvoiceId={invoice.id}
+          locale={locale}
           paymentMethodLabel={invoice.payment_method_label ?? null}
           initialValues={{
             type: invoice.type,

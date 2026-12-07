@@ -13,7 +13,10 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { fetchLaborSummary, fetchLaborMonthlySummary, fetchLaborPaymentsSummary } from "@/lib/api/labor";
 import { fetchInvoicesWithMeta, updateInvoice } from "@/lib/api/invoice-api";
-import type { LaborSummaryResponse, LaborPaymentsSummaryResponse } from "@/types/labor";
+import type {
+  LaborSummaryResponse,
+  LaborPaymentsSummaryResponse,
+} from "@/types/labor";
 import type { Invoice } from "@/types/invoice";
 import {
   mergeWorkerPaymentRows,
@@ -117,7 +120,9 @@ export function useLaborPaymentsData(
           fetchLaborMonthlySummary(projectId),
           isShared ? Promise.resolve(mountPaymentsSummaryRef.current) : loadPaymentsSummary(),
         ]);
-        if (!cancelled) setMonth(pickDefaultMonth(monthly, payments));
+        if (!cancelled) {
+          setMonth(pickDefaultMonth(monthly, payments));
+        }
       } catch {
         if (!cancelled) setError(t("loadFailed"));
       } finally {
@@ -154,7 +159,10 @@ export function useLaborPaymentsData(
   }, [month, loadMonthData, t]);
 
   const bucket = useMemo(() => findMonthBucket(paymentsSummary, month), [paymentsSummary, month]);
-  const rows = useMemo(() => mergeWorkerPaymentRows(laborSummary, bucket), [laborSummary, bucket]);
+  const rows = useMemo(
+    () => mergeWorkerPaymentRows(laborSummary, bucket),
+    [laborSummary, bucket],
+  );
   // Balance is settled worker by worker (the back end's labor_unpaid rule,
   // same as monthSettlement): one worker's overpayment never shrinks what
   // another is still owed, so overpayments are totalled separately.
@@ -188,9 +196,10 @@ export function useLaborPaymentsData(
     }
   }
 
-  async function handleAssignMonth(invoiceId: string) {
+  /** Stamps a service month ("YYYY-MM", default: the viewed month) on a payment. */
+  async function handleAssignMonth(invoiceId: string, targetMonth: string = month) {
     try {
-      await updateInvoice(projectId, invoiceId, { service_month: `${month}-01` });
+      await updateInvoice(projectId, invoiceId, { service_month: `${targetMonth}-01` });
       toast.success(t("assignedToast"));
       bump();
       await Promise.all([loadMonthData(month), loadNoMonthInvoices(), loadPaymentsSummary()]);

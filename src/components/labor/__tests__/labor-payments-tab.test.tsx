@@ -18,14 +18,26 @@ import { LaborPaymentsTab } from "../labor-payments-tab";
 import type { Worker } from "@/types/labor";
 import type { WorkerPaymentRow } from "../labor-payments-tab-state";
 
-vi.mock("next-intl", () => ({
-  useTranslations: (ns?: string) => (key: string, params?: Record<string, unknown>) => {
-    const full = ns ? `${ns}.${key}` : key;
-    if (!params) return full;
-    return Object.entries(params).reduce((acc, [k, v]) => acc.replace(`{${k}}`, String(v)), full);
-  },
-  useLocale: () => "en",
-}));
+vi.mock("next-intl", () => {
+  // Stable translator per namespace, as next-intl's own: the data hooks list
+  // `t` in effect dependencies, so a new function on every render re-runs
+  // their fetches in a loop.
+  const translators = new Map<string, (key: string, params?: Record<string, unknown>) => string>();
+  return {
+    useTranslations: (ns?: string) => {
+      const name = ns ?? "";
+      if (!translators.has(name)) {
+        translators.set(name, (key: string, params?: Record<string, unknown>) => {
+          const full = ns ? `${ns}.${key}` : key;
+          if (!params) return full;
+          return Object.entries(params).reduce((acc, [k, v]) => acc.replace(`{${k}}`, String(v)), full);
+        });
+      }
+      return translators.get(name)!;
+    },
+    useLocale: () => "en",
+  };
+});
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -76,7 +88,7 @@ vi.mock("../unassigned-labor-invoices", () => ({
     testId: string;
     invoices: { id: string }[];
     onAssignWorker: (invoiceId: string, workerId: string) => void;
-    onAssignMonth?: (invoiceId: string) => void;
+    onAssignMonth?: (invoiceId: string, month: string) => void;
   }) => (
     <div data-testid={testId}>
       {invoices.map((inv) => (
@@ -85,7 +97,7 @@ vi.mock("../unassigned-labor-invoices", () => ({
             assign-worker-{inv.id}
           </button>
           {onAssignMonth && (
-            <button type="button" onClick={() => onAssignMonth(inv.id)}>
+            <button type="button" onClick={() => onAssignMonth(inv.id, "2026-10")}>
               assign-month-{inv.id}
             </button>
           )}
@@ -104,13 +116,20 @@ vi.mock("../record-labor-payment-dialog", () => ({
     open,
     worker,
     month,
+    balanceFor,
   }: {
     open: boolean;
     worker: Worker | null;
     month: string;
+    balanceFor?: (id: string) => number | undefined;
   }) =>
     open ? (
-      <div data-testid="record-dialog" data-worker-id={worker?.id ?? ""} data-month={month} />
+      <div
+        data-testid="record-dialog"
+        data-worker-id={worker?.id ?? ""}
+        data-month={month}
+        data-balance={worker ? String(balanceFor?.(worker.id)) : ""}
+      />
     ) : null,
 }));
 
@@ -208,6 +227,8 @@ describe("LaborPaymentsTab — record payment dialog wiring", () => {
 
     const dialog = await screen.findByTestId("record-dialog");
     expect(dialog).toHaveAttribute("data-worker-id", "w1");
+    // The month's balance for that worker (500 owed − 300 paid) prefills the amount.
+    expect(dialog).toHaveAttribute("data-balance", "200");
   });
 });
 
@@ -252,13 +273,13 @@ describe("LaborPaymentsTab — quick-assign payloads", () => {
     );
   });
 
-  it("the no-month 'assign to this month' button PUTs service_month only", async () => {
+  it("the no-month 'assign to a month' button PUTs the month it was given (not the viewed one), service_month only", async () => {
     render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
 
     fireEvent.click(await screen.findByText("assign-month-inv-nomonth"));
 
     await waitFor(() =>
-      expect(mockUpdateInvoice).toHaveBeenCalledWith("p1", "inv-nomonth", { service_month: "2026-07-01" }),
+      expect(mockUpdateInvoice).toHaveBeenCalledWith("p1", "inv-nomonth", { service_month: "2026-10-01" }),
     );
   });
 });

@@ -85,6 +85,10 @@ const article = (
   effective_source: quotes.length > 0 ? "cheapest" : "none",
   total_ht: 0,
   total_ttc: 0,
+  purchased: false,
+  purchased_quantity: null,
+  returned_quantity: null,
+  actual_ttc: null,
 });
 
 const ALPHA = store("A", "Alpha");
@@ -127,6 +131,8 @@ const poste = (): ChiffragePoste => ({
   room_subtotals: [],
   subtotal_ht: 15,
   subtotal_ttc: 18,
+  actual_ttc: 0,
+  purchased_count: 0,
 });
 
 const renderDialog = (showDifferencesDefault?: boolean) =>
@@ -163,6 +169,20 @@ describe("SectionCompareDialog", () => {
     expect(within(cards[0]).getByTestId("cheapest-basket")).toBeInTheDocument();
     expect(cards[1].textContent).toContain("comparePricedOf(1|2)");
     expect(cards[1].textContent).toContain("compareMissingItems(1)");
+  });
+
+  it("calls two complete baskets at the same cent a tie, not one of them the cheapest", () => {
+    const tied = poste();
+    tied.store_baskets = tied.store_baskets.map((b) => ({
+      ...b,
+      basket_ht: 134.88,
+      priced_article_count: 2,
+      missing_article_ids: [],
+      covers_all: true,
+    }));
+    render(<SectionCompareDialog open poste={tied} stores={[ALPHA, BRAVO]} onOpenChange={() => {}} />);
+    expect(screen.queryByTestId("cheapest-basket")).toBeNull();
+    expect(screen.getAllByTestId("tied-basket")).toHaveLength(2);
   });
 
   it("says 'no quote' where a shop has no price, never a zero", () => {

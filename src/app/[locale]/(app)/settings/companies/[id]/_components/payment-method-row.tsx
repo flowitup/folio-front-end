@@ -4,7 +4,8 @@
  * PaymentMethodRow — single row in the payment methods list.
  *
  * Supports inline label editing, isCompanyPayment/isPersonalPayment toggles
- * (for all methods) and delete action (disabled for built-ins). The two
+ * (for all methods, worded as the purses: "Company purse" / "Personal purse")
+ * and delete action (disabled for built-ins). The two
  * toggles are mutually exclusive (radio-like): checking one clears the other
  * locally, and save always sends both flags so the effective state on the
  * server is explicit. The delete confirmation dialog is managed by the
@@ -15,10 +16,12 @@ import { useRef, useState } from "react";
 import { Loader2, Pencil, Trash2, Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { DisabledReason } from "@/components/ui/disabled-reason";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { localizeMethodLabel } from "@/lib/payment-methods/localize-method-label";
 import type { PaymentMethod } from "@/lib/api/payment-methods-api";
+import { useConfirm } from "@/hooks/use-confirm";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -56,6 +59,7 @@ export function PaymentMethodRow({
   const [editIsPersonalPayment, setEditIsPersonalPayment] = useState(method.isPersonalPayment);
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
+  const { ask, dialog: confirmDialog } = useConfirm();
 
   function startEdit() {
     setEditValue(method.label);
@@ -98,6 +102,18 @@ export function PaymentMethodRow({
       setIsEditing(false);
       return;
     }
+    // Changing the purse re-files every past expense paid with this method:
+    // say how many before doing it.
+    if (
+      (companyPaymentChanged || personalPaymentChanged) &&
+      method.usageCount > 0 &&
+      !(await ask({
+        title: t("confirmPurseChange", { count: method.usageCount }),
+        cancelLabel: t("cancel"),
+      }))
+    ) {
+      return;
+    }
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -124,6 +140,7 @@ export function PaymentMethodRow({
 
   return (
     <li className="flex items-center gap-2 py-2 border-b last:border-b-0" style={{ borderColor: "var(--line)" }}>
+      {confirmDialog}
       {/* Label / inline edit */}
       <div className="flex-1 min-w-0">
         {isEditing ? (
@@ -147,7 +164,7 @@ export function PaymentMethodRow({
                 disabled={isSaving}
                 className="h-3.5 w-3.5 cursor-pointer"
               />
-              {t("paidByCompany")}
+              {t("purseCompany")}
             </label>
             <label className="flex items-center gap-2 text-[12px] cursor-pointer select-none">
               <input
@@ -158,7 +175,7 @@ export function PaymentMethodRow({
                 disabled={isSaving}
                 className="h-3.5 w-3.5 cursor-pointer"
               />
-              {t("personalPayment")}
+              {t("pursePersonal")}
             </label>
           </div>
         ) : (
@@ -170,12 +187,12 @@ export function PaymentMethodRow({
       <div className="flex items-center gap-1.5 shrink-0">
         {method.isCompanyPayment && !isEditing && (
           <Badge variant="secondary" className="text-[11px] px-1.5 py-0">
-            {t("paidByCompany")}
+            {t("purseCompany")}
           </Badge>
         )}
         {method.isPersonalPayment && !isEditing && (
           <Badge variant="secondary" className="text-[11px] px-1.5 py-0">
-            {t("personalPayment")}
+            {t("pursePersonal")}
           </Badge>
         )}
         {method.isBuiltin && (
@@ -233,18 +250,19 @@ export function PaymentMethodRow({
             >
               <Pencil size={13} />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={() => onDeleteRequest(method)}
-              disabled={rowDisabled || method.isBuiltin}
-              aria-label={t("deleteLabelAria", { name: displayLabel })}
-              title={method.isBuiltin ? t("errors.builtin_protected") : undefined}
-            >
-              <Trash2 size={13} />
-            </Button>
+            <DisabledReason reason={method.isBuiltin ? t("errors.builtin_protected") : undefined}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => onDeleteRequest(method)}
+                disabled={rowDisabled || method.isBuiltin}
+                aria-label={t("deleteLabelAria", { name: displayLabel })}
+              >
+                <Trash2 size={13} />
+              </Button>
+            </DisabledReason>
           </>
         )}
       </div>

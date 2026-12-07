@@ -4,7 +4,8 @@
  * NotificationsBell — entry component for the notifications system.
  * Wraps shadcn Popover around a bell button with badge.
  * Polls via useNotificationsPoll; optimistic dismiss / validate / reject with rollback on error.
- * Badge = note reminders + attendance entries awaiting this user's validation.
+ * Badge = note reminders + attendance awaiting this user's validation + new members waiting
+ * for a project + unread activity (the server's count, the events page being capped).
  */
 
 import { useState, useCallback } from "react";
@@ -14,14 +15,16 @@ import { useTranslations } from "next-intl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { NotificationsDropdown } from "@/components/notifications/notifications-dropdown";
 import { useNotificationsPoll } from "@/components/notifications/use-notifications-poll";
-import { dismissNotificationAction } from "@/components/notifications/actions";
+import { dismissNotificationAction, markActivityReadAction } from "@/components/notifications/actions";
 import {
   approveAttendanceChange,
   rejectAttendance,
   rejectAttendanceChange,
   validateAttendance,
 } from "@/lib/api/labor";
+import { rateLimitErrorMessage } from "@/lib/api/rate-limit";
 import type {
+  ActivityEvent,
   AttendancePending,
   CompanyEvent,
   DueNotification,
@@ -36,9 +39,13 @@ function getBadgeLabel(count: number): string | null {
 
 export function NotificationsBell() {
   const t = useTranslations("notifications");
+  const tCommon = useTranslations("common");
   const [items, setItems] = useState<DueNotification[]>([]);
   const [attendance, setAttendance] = useState<AttendancePending[]>([]);
   const [companyEvents, setCompanyEvents] = useState<CompanyEvent[]>([]);
+  const [events, setEvents] = useState<ActivityEvent[]>([]);
+  // Unread activity beyond the loaded page (the feed returns at most 50 entries).
+  const [unreadBeyondPage, setUnreadBeyondPage] = useState(0);
   // Entry ids with a validate/reject request in flight — their buttons are disabled
   // so a double-click cannot fire twice (a second reject would 404 and toast an error).
   const [settlingIds, setSettlingIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -51,6 +58,10 @@ export function NotificationsBell() {
       setItems(feed.items);
       setAttendance(feed.attendance);
       setCompanyEvents(feed.companyEvents ?? []);
+      const page = feed.events ?? [];
+      setEvents(page);
+      const pageUnread = page.filter((e) => !e.read).length;
+      setUnreadBeyondPage(Math.max(0, (feed.eventsUnread ?? pageUnread) - pageUnread));
     }
     setHasLoaded(true);
   }, []);
@@ -77,6 +88,35 @@ export function NotificationsBell() {
     [items, t]
   );
 
+  // Reading is optimistic: the entry turns read at once and goes back to unread if the call fails.
+  const markRead = useCallback(
+    async (ids: string[] | undefined) => {
+      const target = ids ? new Set(ids) : null;
+      const changed = events.filter((e) => !e.read && (!target || target.has(e.id))).map((e) => e.id);
+      if (changed.length === 0 && (ids || unreadBeyondPage === 0)) return;
+      const changedSet = new Set(changed);
+      setEvents((current) => current.map((e) => (changedSet.has(e.id) ? { ...e, read: true } : e)));
+      // "Mark all read" reads the entries beyond the loaded page too.
+      const beyond = unreadBeyondPage;
+      if (!ids) setUnreadBeyondPage(0);
+      const result = await markActivityReadAction(ids);
+      if (!result.success) {
+        setEvents((current) => current.map((e) => (changedSet.has(e.id) ? { ...e, read: false } : e)));
+        if (!ids) setUnreadBeyondPage(beyond);
+      }
+    },
+    [events, unreadBeyondPage]
+  );
+
+  const handleOpenEvent = useCallback(
+    (event: ActivityEvent) => {
+      if (!event.read) void markRead([event.id]);
+    },
+    [markRead]
+  );
+
+  const handleMarkAllRead = useCallback(() => void markRead(undefined), [markRead]);
+
   // Validate / reject share the same optimistic-remove + rollback shape. Both the
   // removal and the restore are functional updates so a poll tick landing mid-flight
   // (with, say, a new submission) is never clobbered by a stale snapshot.
@@ -100,11 +140,11 @@ export function NotificationsBell() {
       try {
         await action(item.project_id, item.entry_id);
         toast.success(t(successKey, { worker: item.worker_name }));
-      } catch {
+      } catch (err) {
         setAttendance((current) =>
           current.some((a) => a.entry_id === item.entry_id) ? current : [item, ...current]
         );
-        toast.error(t(errorKey));
+        toast.error(rateLimitErrorMessage(err, tCommon) ?? t(errorKey));
       } finally {
         setSettlingIds((current) => {
           const next = new Set(current);
@@ -113,7 +153,7 @@ export function NotificationsBell() {
         });
       }
     },
-    [t]
+    [t, tCommon]
   );
 
   // A change request on a validated day goes through the change routes: validating
@@ -134,9 +174,9 @@ export function NotificationsBell() {
     [settleAttendance]
   );
 
-  // company_events deliberately excluded from the badge count — matches the
-  // backend's own "count" field semantics (see notifications routes.py).
-  const badge = getBadgeLabel(items.length + attendance.length);
+  // Same total as the server's `count`: new members waiting for a project count too.
+  const unreadEvents = events.filter((e) => !e.read).length + unreadBeyondPage;
+  const badge = getBadgeLabel(items.length + attendance.length + companyEvents.length + unreadEvents);
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -170,6 +210,10 @@ export function NotificationsBell() {
           items={items}
           attendance={attendance}
           companyEvents={companyEvents}
+          events={events}
+          onOpenEvent={handleOpenEvent}
+          onMarkAllRead={handleMarkAllRead}
+          unreadEvents={unreadEvents}
           isLoading={!hasLoaded}
           onDismiss={handleDismiss}
           onValidate={handleValidate}

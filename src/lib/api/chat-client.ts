@@ -9,32 +9,35 @@
  * the 1 MB action body cap). Mirrors `project-photo-blob.ts`: retry once after a 401
  * by refreshing the access cookie.
  *
- * Contract (backend `app/api/v1/chat/routes.py`, assistant actions in
- * `app/api/v1/assistant/routes.py`):
- *   GET  /features                              → { chat: boolean, assistant: boolean }
+ * Contract (backend `app/api/v1/chat/routes.py`):
+ *   GET  /features                              → { chat: boolean }
  *   GET  /chat/channels                         → { items: ChatChannel[] }
- *   GET  /chat/channels/<key>/messages?limit=N  → { items: ChatMessage[] (oldest first), members }
+ *   GET  /chat/channels/<key>/messages?limit=N[&before=ISO] → { items: ChatMessage[] (oldest first), members }
  *   POST /chat/channels/<key>/messages          → 201 ChatMessage (JSON {body} or multipart body+file)
  *   POST /chat/channels/<key>/read              → 204
  *   GET  /chat/messages/<id>/attachment         → image bytes
- *   POST /assistant/actions                     → 202 { accepted: boolean } (tapped choice option)
+ *   PUT  /chat/messages/<id>/reaction           → { reactions } (body {emoji}; one per member)
+ *   DELETE /chat/messages/<id>/reaction         → { reactions } (idempotent)
+ *   POST /chat/messages/<id>/report             → 204 (body {reason?}; 400 on one's own message)
+ *   GET  /chat/reports?company_id=<id>          → { items: ChatReport[] } (company admins)
+ *   POST /chat/reports/<id>/resolve             → 204 (body {action: "dismiss" | "delete_message"})
  */
 
 import { getCsrfHeader } from "@/lib/api/http";
 import { refreshAccessTokenViaCookie } from "@/lib/api/refresh";
 import { env } from "@/lib/config/env";
+import { requestBellRefresh } from "@/lib/notifications/bell-refresh";
 
 // ---- Types (snake_case, as sent by the backend) ----
 
 export interface ChatFeatures {
   chat: boolean;
-  assistant: boolean;
 }
 
-export type ChatChannelKind = "company" | "project" | "admin";
+export type ChatChannelKind = "company" | "project";
 
 export interface ChatChannel {
-  /** `company:<uuid>`, `project:<uuid>` or `admin:<company_uuid>` (company admins only). */
+  /** `company:<uuid>` or `project:<uuid>`. */
   key: string;
   kind: ChatChannelKind;
   id: string;
@@ -51,29 +54,36 @@ export interface ChatAttachment {
   size_bytes: number;
 }
 
+export interface ChatReaction {
+  user_id: string;
+  emoji: string;
+  created_at: string;
+  /** The reactor's name, sent also for someone no longer in the channel (older servers omit it). */
+  user_name?: string | null;
+}
+
+/** Set when a name is a server placeholder the apps translate ("Deleted account", "Unnamed member"). */
+export type ChatAccountState = "deleted" | "unnamed";
+
 export interface ChatMessage {
   id: string;
   channel_key: string;
-  /** `null` for an assistant reply (the assistant is not a channel member). */
+  /** `null` for a legacy non-member sender (e.g. old assistant messages). */
   sender_id: string | null;
   sender_name: string;
-  /** Present once the backend ships assistant messages; absent means "user" for older data. */
+  /** Legacy data may carry non-user senders; the web renders them as plain text messages. */
   sender_type?: "user" | "assistant" | "system";
-  /** Web only renders `text`; other kinds still show `body`/`attachment` as a plain fallback. */
+  /** Web renders every kind as plain text: `text`, and legacy kinds still show `body`/`attachment` as a plain fallback. */
   content_type?: "text" | "photo" | "card" | "choice" | "job_status";
   payload?: Record<string, unknown> | null;
   reply_to_id?: string | null;
-  /**
-   * Whether this message addressed the assistant (`@folio` in the body, or a reply to one of
-   * its messages) — the trigger the backend dispatches on. Absent on older data; treat as
-   * `false` (the web never reads this to change layout today, only to keep the wire type
-   * accurate for the audit page and future mobile-parity work).
-   */
-  mentions_assistant?: boolean;
   body: string | null;
   attachment: ChatAttachment | null;
   created_at: string;
   mine: boolean;
+  /** One entry per reacting member. Always sent by the backend; optional so older payloads still type. */
+  reactions?: ChatReaction[];
+  sender_state?: ChatAccountState | null;
 }
 
 export interface ChatMember {
@@ -81,6 +91,7 @@ export interface ChatMember {
   name: string;
   /** Read marker of the member (null until they open the channel); drives "seen" avatars. */
   last_read_at?: string | null;
+  state?: ChatAccountState | null;
 }
 
 export interface ChatMessagePage {
@@ -127,6 +138,10 @@ export function playableAttachmentType(served: string): string {
 export const CHAT_MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 /** Newest messages loaded per thread (backend caps at 200). */
 export const CHAT_PAGE_SIZE = 100;
+/** Older messages fetched per "load earlier" step. */
+export const CHAT_OLDER_PAGE_SIZE = 50;
+/** Backend `SendMessageBody.body` max length. */
+export const CHAT_MAX_BODY_LENGTH = 4000;
 
 export class ChatApiError extends Error {
   constructor(
@@ -142,7 +157,7 @@ export class ChatApiError extends Error {
 
 async function chatFetch(
   path: string,
-  init: RequestInit & { method: "GET" | "POST" },
+  init: RequestInit & { method: "GET" | "POST" | "PUT" | "DELETE" },
   signal?: AbortSignal
 ): Promise<Response> {
   const url = `${env.apiBaseUrl}${path}`;
@@ -188,15 +203,19 @@ export async function listChatChannels(signal?: AbortSignal): Promise<ChatChanne
   return page.items;
 }
 
-/** Newest `limit` messages of a channel (oldest first) plus its members. */
+/**
+ * Newest `limit` messages of a channel (oldest first) plus its members; with `before` (a
+ * message's `created_at`), the `limit` messages just older than it — how a thread pages back.
+ */
 export function listChatMessages(
   channelKey: string,
-  opts: { limit?: number } = {},
+  opts: { limit?: number; before?: string } = {},
   signal?: AbortSignal
 ): Promise<ChatMessagePage> {
-  const limit = opts.limit ?? CHAT_PAGE_SIZE;
+  const params = new URLSearchParams({ limit: String(opts.limit ?? CHAT_PAGE_SIZE) });
+  if (opts.before) params.set("before", opts.before);
   return chatJson<ChatMessagePage>(
-    `/chat/channels/${encodeURIComponent(channelKey)}/messages?limit=${limit}`,
+    `/chat/channels/${encodeURIComponent(channelKey)}/messages?${params.toString()}`,
     signal
   );
 }
@@ -204,15 +223,10 @@ export function listChatMessages(
 /**
  * Send text and/or one image. Text-only goes as JSON; with a file the request is
  * multipart/form-data (`body` part optional). The backend rejects an empty message.
- *
- * `lang` is the sender's next-intl locale (`vi`/`fr`/`en`), forwarded so the assistant's
- * reply lands in the reader's language instead of falling back to the backend's body-text
- * language sniff — most needed exactly when the body is empty or short, e.g. a photo
- * sent with just `@folio`.
- */
+  */
 export async function sendChatMessage(
   channelKey: string,
-  input: { body: string; file?: File | null; lang?: string }
+  input: { body: string; file?: File | null }
 ): Promise<ChatMessage> {
   const path = `/chat/channels/${encodeURIComponent(channelKey)}/messages`;
   const text = input.body.trim();
@@ -221,52 +235,101 @@ export async function sendChatMessage(
     const form = new FormData();
     form.append("file", input.file, input.file.name);
     if (text) form.append("body", text);
-    if (input.lang) form.append("lang", input.lang);
     // No Content-Type header: the browser sets multipart/form-data with the boundary.
     res = await chatFetch(path, { method: "POST", body: form });
   } else {
     res = await chatFetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: text, ...(input.lang ? { lang: input.lang } : {}) }),
+      body: JSON.stringify({ body: text }),
     });
   }
   return (await res.json()) as ChatMessage;
 }
 
-export interface AssistantActionRequest {
-  action: string;
-  payload?: Record<string, unknown>;
-  reply_to_id: string;
-}
-
-export interface AssistantActionResponse {
-  accepted: boolean;
-}
-
-/**
- * Answer an assistant `choice` message (tapped option) — `POST /assistant/actions`
- * (backend `app/api/v1/assistant/routes.py` + `schemas.py`). `action`/`payload` must be
- * byte-for-byte one of the options the server itself offered on this message
- * (`message.payload.options`); anything else 404s as `NotFound`. Other error statuses the
- * caller distinguishes on: 403 `NotAddressed` (not the user this choice was addressed to),
- * 409 `AlreadyAnswered` (raced or re-tapped), 503 `AssistantUnavailable` (could not enqueue
- * for processing — retryable, the choice is reset to unanswered server-side).
- */
-export async function submitAssistantAction(
-  input: AssistantActionRequest
-): Promise<AssistantActionResponse> {
-  const res = await chatFetch("/assistant/actions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  return (await res.json()) as AssistantActionResponse;
-}
-
 /** Move the caller's read marker of a channel to now. */
 export async function markChatChannelRead(channelKey: string): Promise<void> {
   await chatFetch(`/chat/channels/${encodeURIComponent(channelKey)}/read`, { method: "POST" });
+  // The server read that channel's bell entries too: let the bell badge follow now.
+  requestBellRefresh();
+}
+
+/** Set (or replace) the caller's reaction on a message; returns every reaction of that message. */
+export async function setChatReaction(messageId: string, emoji: string): Promise<ChatReaction[]> {
+  const res = await chatFetch(`/chat/messages/${encodeURIComponent(messageId)}/reaction`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ emoji }),
+  });
+  return ((await res.json()) as { reactions: ChatReaction[] }).reactions;
+}
+
+/** Remove the caller's reaction on a message (idempotent); returns the remaining reactions. */
+export async function clearChatReaction(messageId: string): Promise<ChatReaction[]> {
+  const res = await chatFetch(`/chat/messages/${encodeURIComponent(messageId)}/reaction`, {
+    method: "DELETE",
+  });
+  return ((await res.json()) as { reactions: ChatReaction[] }).reactions;
+}
+
+export interface BlockedUser {
+  id: string;
+  name: string;
+}
+
+/** Report someone else's message to the company's admins (idempotent on the server). */
+export async function reportChatMessage(messageId: string, reason?: string): Promise<void> {
+  const cleaned = reason?.trim();
+  await chatFetch(`/chat/messages/${encodeURIComponent(messageId)}/report`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cleaned ? { reason: cleaned.slice(0, 500) } : {}),
+  });
+}
+
+export interface ChatReport {
+  id: string;
+  message: ChatMessage;
+  channel_name: string;
+  reporter_id: string;
+  reporter_name: string;
+  reason: string | null;
+  created_at: string;
+}
+
+/** Open reports on the messages of a company's channels (company admins only). */
+export async function listChatReports(companyId: string, signal?: AbortSignal): Promise<ChatReport[]> {
+  const page = await chatJson<{ items: ChatReport[] }>(
+    `/chat/reports?company_id=${encodeURIComponent(companyId)}`,
+    signal
+  );
+  return page.items;
+}
+
+/** Close a report: keep the message (`dismiss`) or remove it for everyone (`delete_message`). */
+export async function resolveChatReport(
+  reportId: string,
+  action: "dismiss" | "delete_message"
+): Promise<void> {
+  await chatFetch(`/chat/reports/${encodeURIComponent(reportId)}/resolve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action }),
+  });
+}
+
+/** People the caller blocked (their messages and pushes are hidden from the caller). */
+export async function listBlockedChatUsers(signal?: AbortSignal): Promise<BlockedUser[]> {
+  const page = await chatJson<{ items: BlockedUser[] }>("/chat/blocks", signal);
+  return page.items;
+}
+
+export async function blockChatUser(userId: string): Promise<void> {
+  await chatFetch(`/chat/blocks/${encodeURIComponent(userId)}`, { method: "PUT" });
+}
+
+export async function unblockChatUser(userId: string): Promise<void> {
+  await chatFetch(`/chat/blocks/${encodeURIComponent(userId)}`, { method: "DELETE" });
 }
 
 export interface ChatBlob {

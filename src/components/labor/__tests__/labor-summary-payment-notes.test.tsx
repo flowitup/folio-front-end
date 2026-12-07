@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { LaborSummary } from "../labor-summary";
 import type { LaborMonthlySummaryResponse, LaborSummaryResponse } from "@/types/labor";
 
@@ -111,5 +111,14 @@ describe("LaborSummary payment notes", () => {
     expect(screen.getByTestId("summary-note-button-2026-08-w1").getAttribute("aria-label")).toBe(
       "labor.payments.addNote",
     );
+  });
+
+  it("expands a clamped note on tap without leaving the month", async () => {
+    render(<LaborSummary {...baseProps} summary={summary} monthlySummary={null} month="2026-07" />);
+
+    const noteEl = await screen.findByTestId("summary-note-2026-07-w1");
+    expect(noteEl.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(noteEl);
+    expect(noteEl.getAttribute("aria-expanded")).toBe("true");
   });
 });

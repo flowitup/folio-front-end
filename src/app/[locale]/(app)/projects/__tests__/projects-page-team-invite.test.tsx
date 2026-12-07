@@ -141,14 +141,32 @@ describe("ProjectsPage card labels", () => {
   });
 });
 
+describe("ProjectsPage team size", () => {
+  it("follows the loaded team list when the list payload count is stale", async () => {
+    vi.mocked(fetchProjectUsers).mockResolvedValueOnce({
+      users: [
+        { id: "u-a", email: "a@example.com", display_name: "A", role_name: "admin" },
+        { id: "u-b", email: "b@example.com", display_name: "B", role_name: "admin" },
+        { id: "u-c", email: "c@example.com", display_name: "C", role_name: "admin" },
+      ],
+      total: 3,
+    });
+    mockUseAuth.mockReturnValue({ user: { permissions: ["project:read"], companies: [] } });
+    renderPage();
+    expect(screen.getByTestId("project-team-size")).toHaveTextContent("1 member");
+    await openTeam();
+    await waitFor(() => expect(screen.getByTestId("project-team-size")).toHaveTextContent("3 members"));
+  });
+});
+
 describe("ProjectsPage card layout", () => {
   it("keeps an unbroken title inside the card", () => {
     mockUseAuth.mockReturnValue({ user: { permissions: ["project:read"], companies: [] } });
     renderPage();
     const title = screen.getByTestId("project-card-title");
     expect(title.className).toContain("[overflow-wrap:anywhere]");
-    const grid = title.closest("article")!.firstElementChild as HTMLElement;
-    expect(grid.className).toContain("minmax(0,");
+    // Cover stacked above the body: the body must still be allowed to shrink.
+    expect(title.closest(".min-w-0.flex-col")).not.toBeNull();
   });
 });
 
@@ -188,7 +206,7 @@ describe("ProjectsPage money columns", () => {
       enMessages.projects.creditTotal,
       enMessages.projects.spentByCredits,
       enMessages.projects.spentPersonal,
-      enMessages.projects.remaining,
+      enMessages.projects.remainingToSpend,
     ]);
     expect(labels.map((el) => el.className.match(/(^|\s)(@lg:)?row-start-\d/g)?.join("").trim())).toEqual([
       "row-start-1",
@@ -215,6 +233,15 @@ describe("ProjectsPage money columns", () => {
       "row-start-1",
       "row-start-2",
     ]);
+  });
+  it("shows only the credit to someone who sees the budget but not the spend", () => {
+    // The API zeroes spend without labor or pay rights: a remaining figure or a
+    // share spent computed from those zeros would claim nothing was spent.
+    mockUseAuth.mockReturnValue({ user: { permissions: ["project:read", "project:view_budget"], companies: [] } });
+    renderPage();
+    expect(screen.getByText(enMessages.projects.creditTotal)).toBeInTheDocument();
+    expect(screen.queryByText(enMessages.projects.remainingToSpend)).toBeNull();
+    expect(screen.queryByText(enMessages.projects.progress)).toBeNull();
   });
 });
 
@@ -243,19 +270,18 @@ describe("ProjectsPage team panel — Remove", () => {
       permissions: ["project:read", "project:manage_users"],
       companies: [{ id: "co-1", name: "Co", role: "manager" }],
     });
-    expect(removeButtons()).toEqual(["Remove dave@example.com"]);
+    expect(removeButtons()).toEqual(["Remove Dave"]);
   });
 
-  it("offers a company admin Remove on everyone else", async () => {
+  it("offers a company admin Remove on everyone else but other company admins", async () => {
     await openTeamWith({
       id: "me",
       permissions: ["project:read", "project:manage_users"],
       companies: [{ id: "co-1", name: "Co", role: "admin" }],
     });
     expect(removeButtons()).toEqual([
-      "Remove dave@example.com",
-      "Remove bob@example.com",
-      "Remove ann@example.com",
+      "Remove Dave",
+      "Remove Bob",
     ]);
   });
 });

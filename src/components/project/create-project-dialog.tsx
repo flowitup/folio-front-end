@@ -22,6 +22,8 @@ import {
 import { createProject } from "@/lib/api/projects";
 import type { Project } from "@/types/project";
 import { parseMoneyInput } from "@/lib/utils/parse-money-input";
+import { MAX_BUDGET } from "@/lib/numeric-bounds";
+import { formatEUR } from "@/lib/utils/formatters";
 import type { UserCompanySummary } from "@/lib/auth/permissions";
 
 interface CreateProjectDialogProps {
@@ -84,6 +86,10 @@ export function CreateProjectDialog({
     const trimmedName = name.trim();
 
     const budgetNum = budget.trim() ? parseMoneyInput(budget) : undefined;
+    if (budgetNum != null && Math.abs(budgetNum) > MAX_BUDGET) {
+      setError(t("budgetTooLarge", { max: formatEUR(MAX_BUDGET) }));
+      return;
+    }
     if (budgetNum === null) {
       setError(t("budgetInvalid"));
       return;
@@ -124,20 +130,7 @@ export function CreateProjectDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="create-project-address">{t("projectAddress")}</Label>
-            <Input
-              id="create-project-address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder={t("projectAddressPlaceholder")}
-              maxLength={500}
-              autoFocus
-              required
-              disabled={isSubmitting}
-            />
-          </div>
-
+          {/* Name first, as people say it; left blank, the address names the project. */}
           <div className="space-y-2">
             <Label htmlFor="create-project-name">{t("projectNameOptional")}</Label>
             <Input
@@ -146,6 +139,20 @@ export function CreateProjectDialog({
               onChange={(e) => setName(e.target.value)}
               placeholder={t("projectNamePlaceholder")}
               maxLength={255}
+              autoFocus
+              disabled={isSubmitting}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="create-project-address">{t("projectAddress")}</Label>
+            <Input
+              id="create-project-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder={t("projectAddressPlaceholder")}
+              maxLength={500}
+              required
               disabled={isSubmitting}
             />
           </div>
@@ -176,8 +183,12 @@ export function CreateProjectDialog({
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
               placeholder="0"
+              aria-describedby="create-project-budget-help"
               disabled={isSubmitting}
             />
+            <p id="create-project-budget-help" className="text-[12px] text-muted-foreground">
+              {t("budgetHelp")}
+            </p>
           </div>
 
           <div className="space-y-2">

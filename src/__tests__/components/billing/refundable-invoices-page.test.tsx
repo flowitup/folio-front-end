@@ -209,6 +209,15 @@ describe("RefundableInvoicesPage", () => {
     });
   });
 
+  it("draws the euro badge of its menu row beside the title, not lucide's dollar receipt (S-4)", async () => {
+    mockFetch.mockResolvedValue({ items: [], total: 0, summary: null });
+    render(<RefundableInvoicesPage />);
+    const heading = await screen.findByRole("heading", { level: 1 });
+    const icon = heading.parentElement?.querySelector("svg");
+    expect(icon?.getAttribute("class") ?? "").toContain("lucide-badge-euro");
+    expect(document.querySelector("svg.lucide-receipt")).toBeNull();
+  });
+
   it("calls setRefundableStatus(id, null) when Remove is selected and confirmed", async () => {
     const user = userEvent.setup();
     const expense = makeExpense();

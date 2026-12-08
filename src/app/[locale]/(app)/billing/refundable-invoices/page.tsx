@@ -13,7 +13,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, Receipt } from "lucide-react";
+import { BadgeEuro, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -214,7 +214,8 @@ export default function RefundableInvoicesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Receipt size={20} />
+          {/* BadgeEuro, like the page's menu row: lucide's Receipt draws a dollar sign. */}
+          <BadgeEuro size={20} />
           <h1 className="text-xl font-semibold">{t("title")}</h1>
         </div>
         <Button size="sm" onClick={() => setDialogOpen(true)}>

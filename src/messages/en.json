@@ -3914,5 +3914,21 @@
       "bankRefundedNoteReleaseNoCount": "once paid, this amount comes off “Not yet released”",
       "imgLabelNoCount": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}."
     }
+  },
+  "dateField": {
+    "placeholder": "dd/mm/yyyy",
+    "help": "Type the date as 07/12/2026 or pick it in the calendar",
+    "openCalendar": "Open calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "todayDay": "Today, {date}",
+    "errors": {
+      "noSuchDay": "This day does not exist: month {month} has only {days} days.",
+      "badMonth": "The month must be from 1 to 12. Type it as 07/12/2026.",
+      "notADate": "Type the date as 07/12/2026 or pick it in the calendar.",
+      "untilToday": "Choose a date up to {max} (today).",
+      "between": "Choose a date from {min} to {max}."
+    }
   }
 }

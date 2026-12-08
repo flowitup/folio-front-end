@@ -5,7 +5,9 @@
  * backend endpoint only needs project:read, but every row links into the
  * /billing section, which is company-admin only — and the documents are the
  * project's company's — so the page is for admins of the project's company
- * (isCompanyAdmin on project.company_id) and sends anyone else away. When the
+ * (isCompanyAdmin on project.company_id) and sends anyone else to the projects
+ * list, as the other project tabs do (/projects/<id> itself has no page, so
+ * sending them there showed "page not found"). When the
  * project cannot be read here it falls back to the /billing gate
  * (hasBillingAccess), as billing/layout.tsx does. The list itself loads client-side in
  * ProjectBillingPanel (loading, error and empty states live there); the
@@ -44,7 +46,7 @@ export default async function ProjectBillingPage({ params }: PageProps) {
     ? isCompanyAdmin(session.user.companies, projectCompanyId, session.user.permissions)
     : await hasBillingAccess();
   if (!allowed) {
-    redirect(`/${locale}/projects/${projectId}`);
+    redirect(`/${locale}/projects`);
   }
 
   return <ProjectBillingPanel key={projectId} projectId={projectId} />;

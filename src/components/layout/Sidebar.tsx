@@ -146,8 +146,12 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
     return !hiddenOnProject.has(item.key);
   });
   // While the project list loads and no project is known yet, the project
-  // sections are reserved with placeholder rows (as many as the same gates
-  // give) so the menu does not jump from 6 to 16 items when the project arrives.
+  // sections are reserved with placeholder rows so the menu does not jump from
+  // 6 to 16 items when the project arrives. The count is a best guess: with no
+  // project, documents and project settings follow the account-wide
+  // permissions, quotes & invoices skips the check on the project's company
+  // admin, and hidden sections are known only for a user with a single company.
+  // Once the project arrives, those rows can still appear or go.
   const pendingProjectRows =
     projectsLoading && !selectedProjectId
       ? projectSections("").filter((item) => !hiddenOnProject.has(item.key)).length

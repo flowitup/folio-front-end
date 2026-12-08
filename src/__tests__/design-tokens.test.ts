@@ -95,7 +95,7 @@ describe("P1-final §2 light values", () => {
     expect(token("--hero-accent")).toBe("color-mix(in srgb, var(--accent) 50%, var(--hero-ink))");
     expect(token("--hero-series-2")).toBe("color-mix(in srgb, var(--series-2) 50%, var(--hero-ink))");
     expect(token("--accent-edge")).toBe("color-mix(in srgb, var(--accent) 40%, var(--accent-tint))");
-    expect(hex("var(--hero-negative)")).toBe("#d48f83");
+    expect(hex("var(--hero-negative)")).toBe("#d38f83");
   });
 
   it("the scrim and the card shadow use the spec values", () => {

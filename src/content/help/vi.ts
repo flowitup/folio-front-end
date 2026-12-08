@@ -30,7 +30,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Mỗi lúc chỉ có một công trình được chọn, và gần như cả ứng dụng nói về công trình đó. Thanh bên chứa các mục của công trình; thanh trên cùng chứa các thao tác.",
     steps: [
       "Chọn công trình đang làm ở bộ chọn công trình trên đầu thanh bên. Trên màn hình hẹp, bộ chọn nằm ở thanh trên cùng.",
-      "Nhóm đầu tiên của thanh bên dùng chung cho cả ứng dụng: “Tổng quan”, “Công trình” và “Thư viện”.",
+      "Nhóm đầu tiên của thanh bên dùng chung cho cả ứng dụng: “Tổng quan”, “Công trình” và “Thư viện sản phẩm”.",
       "Khi đã chọn một công trình, thanh bên hiện thêm các mục: “Kế hoạch”, “Nhân công”, “Chi phí”, “Dự toán”, “Ghi chú”, “Tài liệu” và “Phân tích”.",
       "Quản trị viên công ty còn thấy nhóm “Lập hóa đơn”: “Báo giá”, “Hóa đơn”, “Mẫu tài liệu” và “Hoàn tiền”.",
       "Thanh trên cùng chứa thao tác chính của trang, dấu trợ giúp, chuông thông báo, bộ chọn ngôn ngữ và menu tài khoản của bạn.",

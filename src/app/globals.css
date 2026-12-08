@@ -72,9 +72,10 @@
   --chat-link: #0057b8;
   --chat-input: #eef0f3;
 
-  /* shape */
-  --radius: 14px;
-  --radius-sm-token: 10px;
+  /* shape (design-spec §1.4, L11): 8 controls, 12 popovers, 16 cards, 999
+     pills. --radius is the card radius; inside the zoom it is 16 on screen. */
+  --radius: 16px;
+  --radius-sm-token: 8px;
   --radius-pill: 999px;
 
   /* shadows (very soft) */
@@ -195,11 +196,13 @@
   /* text-xs is the smallest size there is: 12 px on screen (L5). */
   --text-xs: calc(12px / var(--zoom-here));
   --text-xs--line-height: calc(1 / 0.75);
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: var(--radius);
-  --radius-xl: 18px;
-  --radius-2xl: 22px;
+  /* Radii in px on screen (design-spec §1.4): 8 for controls, 16 for cards;
+     the mockups' 10, 14, 18 and 22 round to this set. */
+  --radius-sm: calc(8px / var(--zoom-here));
+  --radius-md: calc(8px / var(--zoom-here));
+  --radius-lg: calc(16px / var(--zoom-here));
+  --radius-xl: calc(16px / var(--zoom-here));
+  --radius-2xl: calc(16px / var(--zoom-here));
 }
 
 html,
@@ -307,6 +310,8 @@ table.ledger th::first-letter,
   }
 }
 .app-zoom { zoom: var(--app-zoom); --zoom-here: var(--app-zoom); }
+/* The card radius, 16 on screen inside the zoom too (var(--radius) users). */
+.app-zoom { --radius: calc(16px / var(--app-zoom)); }
 
 /* J1-009 / J3-005 (design-spec §4, web): from 1360 px the content keeps a
    96 px lane on the right, in px on screen, so the floating chat button
@@ -445,7 +450,7 @@ table.ledger th::first-letter,
   .folio-input {
     background: var(--card-paper);
     border: 1px solid var(--line-2);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     padding: 9px 12px;
     font-size: calc(14px / var(--zoom-here));
     color: var(--ink);
@@ -470,7 +475,7 @@ table.ledger th::first-letter,
     padding: 8px 10px 8px 12px;
     background: var(--paper-2);
     border: 1px solid var(--line-2);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     color: var(--ink-2);
     font-size: calc(13px / var(--zoom-here));
     font-weight: 500;
@@ -501,7 +506,7 @@ table.ledger th::first-letter,
     padding: 8px 12px;
     font-size: calc(14px / var(--zoom-here));
     color: var(--ink-2);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     cursor: pointer;
     transition: background var(--transition-fast), color var(--transition-fast);
     position: relative;
@@ -753,7 +758,7 @@ table.ledger th::first-letter,
     display: inline-flex;
     background: var(--paper-2);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     padding: 3px;
     gap: 2px;
   }
@@ -964,7 +969,7 @@ table.ledger th::first-letter,
 
 .search-field {
   display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
-  border-radius: 10px; border: 1px solid var(--line-2); background: var(--card-paper);
+  border-radius: calc(8px / var(--zoom-here)); border: 1px solid var(--line-2); background: var(--card-paper);
   color: var(--muted); margin-left: auto; min-width: 210px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }

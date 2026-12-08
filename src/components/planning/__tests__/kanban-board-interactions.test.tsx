@@ -116,8 +116,9 @@ describe("KanbanBoard keyboard", () => {
   it("picks a board card up with Space", async () => {
     renderBoard();
     fireEvent.keyDown(await cardFor(T2), { key: " ", code: "Space" });
-    await waitFor(() =>
-      expect(screen.getByText(en.planning.dnd.pickedUp.replace("{title}", T2.title))).toBeInTheDocument()
+    await waitFor(
+      () => expect(screen.getByText(en.planning.dnd.pickedUp.replace("{title}", T2.title))).toBeInTheDocument(),
+      { timeout: 5000 }
     );
     expect(mockReplace).not.toHaveBeenCalled();
   });

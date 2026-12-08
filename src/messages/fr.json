@@ -2201,9 +2201,9 @@
         "bankOutstanding": "À rembourser · banque",
         "refundableHint": "Ce que l'entreprise doit encore, y compris une dépense déjà remboursée par la banque seule. Cliquez pour filtrer.",
         "bankOutstandingHint": "Ce que la banque n'a pas encore remboursé. Une dépense peut être due par les deux : ne pas additionner. Cliquez pour filtrer.",
-        "companyShare": "{percent}% entreprise",
-        "bothShare": "{percent}% les deux",
-        "bankShare": "{percent}% banque"
+        "companyShare": "{percent}\u00a0% entreprise",
+        "bothShare": "{percent}\u00a0% les deux",
+        "bankShare": "{percent}\u00a0% banque"
       },
       "companyPaidNotRefundable": "Payé avec un moyen de paiement de l'entreprise, il n'y a donc rien à rembourser : {numbers}",
       "removed": "Retirée des dépenses remboursables",

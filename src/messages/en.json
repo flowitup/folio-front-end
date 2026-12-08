@@ -2201,9 +2201,9 @@
         "bankOutstanding": "Refundable · bank",
         "refundableHint": "What the company still owes, including an expense the bank alone has refunded. Click to filter.",
         "bankOutstandingHint": "What the bank has not refunded yet. An expense can be owed by both: do not add them up. Click to filter.",
-        "companyShare": "{percent}% company",
-        "bothShare": "{percent}% both",
-        "bankShare": "{percent}% bank"
+        "companyShare": "{percent}\u00a0% company",
+        "bothShare": "{percent}\u00a0% both",
+        "bankShare": "{percent}\u00a0% bank"
       },
       "companyPaidNotRefundable": "Paid with a company payment method, so there is nothing to refund: {numbers}",
       "removed": "Removed from refundable expenses",

@@ -2201,9 +2201,9 @@
         "bankOutstanding": "Chờ ngân hàng hoàn",
         "refundableHint": "Số công ty còn nợ, kể cả khoản chi chỉ mới được ngân hàng hoàn. Nhấn để lọc.",
         "bankOutstandingHint": "Số ngân hàng chưa hoàn. Một khoản chi có thể được cả hai nợ. Nhấn để lọc.",
-        "companyShare": "{percent}% công ty",
-        "bothShare": "{percent}% cả hai",
-        "bankShare": "{percent}% ngân hàng"
+        "companyShare": "{percent}\u00a0% công ty",
+        "bothShare": "{percent}\u00a0% cả hai",
+        "bankShare": "{percent}\u00a0% ngân hàng"
       },
       "companyPaidNotRefundable": "Đã thanh toán bằng phương thức của công ty nên không có gì để hoàn trả: {numbers}",
       "removed": "Đã gỡ khỏi chi phí được hoàn",

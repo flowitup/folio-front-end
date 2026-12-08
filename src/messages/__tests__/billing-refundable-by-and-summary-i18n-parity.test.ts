@@ -95,3 +95,22 @@ describe("billing.refundable refunded-by/summary i18n parity — locale values d
     expect(viVal).not.toBe(enVal);
   });
 });
+
+describe("billing.refundable share lines write the percent as C6 does (S4-W-1, words-po-check 22:17Z)", () => {
+  // C6: U+00A0 between a figure and its unit, so "43" and "%" never split.
+  const NB = " ";
+  const fill = (value: string) => value.replace("{percent}", "43");
+  const rows = [
+    [viRefundable, ["43 % công ty", "43 % cả hai", "43 % ngân hàng"]],
+    [frRefundable, ["43 % entreprise", "43 % les deux", "43 % banque"]],
+    [enRefundable, ["43 % company", "43 % both", "43 % bank"]],
+  ] as const;
+
+  it.each(rows)("reads \"43 % …\" with a no-break space, never \"43%\"", (block, expected) => {
+    const lines = ["summary.companyShare", "summary.bothShare", "summary.bankShare"].map((key) =>
+      fill(getNestedValue(block, key) as string)
+    );
+    expect(lines).toEqual(expected.map((line) => line.replace(" % ", `${NB}% `)));
+    for (const line of lines) expect(line).not.toMatch(/\d%/);
+  });
+});

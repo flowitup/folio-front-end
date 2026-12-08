@@ -17,6 +17,12 @@ import { RefundableSummaryCards } from "../refundable-summary-cards";
 import { formatEUR } from "@/lib/utils/formatters";
 import type { RefundableSummary } from "@/types/invoice";
 
+/**
+ * C6: a no-break space between a figure and its unit, so "43" and "%" never
+ * split. getByText folds it into a plain space; the raw text is read below.
+ */
+const NB = "\u00a0";
+
 vi.mock("next-intl", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const en = require("../../../messages/en.json") as Record<string, unknown>;
@@ -89,8 +95,8 @@ describe("RefundableSummaryCards", () => {
     expect(companySegment.style.width).toBe("60%");
     expect(bankSegment.style.width).toBe("40%");
 
-    expect(screen.getByText("60% company")).toBeDefined();
-    expect(screen.getByText("40% bank")).toBeDefined();
+    expect(screen.getByText("60 % company")).toBeDefined();
+    expect(screen.getByText("40 % bank")).toBeDefined();
   });
 
   it("computes percentages for an uneven split", () => {
@@ -100,8 +106,8 @@ describe("RefundableSummaryCards", () => {
       />
     );
     // 1/3 = 33.33% rounds to 33; 2/3 = 66.67% rounds to 67
-    expect(screen.getByText("33% company")).toBeDefined();
-    expect(screen.getByText("67% bank")).toBeDefined();
+    expect(screen.getByText("33 % company")).toBeDefined();
+    expect(screen.getByText("67 % bank")).toBeDefined();
   });
 
   it("renders a 3-segment bar when an expense was refunded by both sides", () => {
@@ -123,14 +129,26 @@ describe("RefundableSummaryCards", () => {
     expect(screen.getByTestId("refund-split-bar-company").style.width).toBe("50%");
     expect(screen.getByTestId("refund-split-bar-both").style.width).toBe("10%");
     expect(screen.getByTestId("refund-split-bar-bank").style.width).toBe("40%");
-    expect(screen.getByText("50% company")).toBeDefined();
-    expect(screen.getByText("10% both")).toBeDefined();
-    expect(screen.getByText("40% bank")).toBeDefined();
+    expect(screen.getByText("50 % company")).toBeDefined();
+    expect(screen.getByText("10 % both")).toBeDefined();
+    expect(screen.getByText("40 % bank")).toBeDefined();
   });
 
   it("hides the 'both' percent label when nothing was refunded by both", () => {
     render(<RefundableSummaryCards summary={makeSummary()} />);
     expect(screen.queryByTestId("refund-split-bar-both-label")).toBeNull();
+  });
+
+  it("writes the share as C6 does: \"43 % company\", never \"43% company\" (S4-W-1, C6 %)", () => {
+    render(
+      <RefundableSummaryCards
+        summary={makeSummary({ refunded_total: 1000, refunded_by_company: 430, refunded_by_bank: 570 })}
+      />
+    );
+    const line = screen.getByTestId("refund-split-bar").textContent ?? "";
+    expect(line).toContain(`43${NB}% company`);
+    expect(line).toContain(`57${NB}% bank`);
+    expect(line).not.toMatch(/\d%/);
   });
 
   it("labels always sum to 100% even when independent rounding would not", () => {
@@ -141,7 +159,7 @@ describe("RefundableSummaryCards", () => {
         summary={makeSummary({ refunded_total: 1000, refunded_by_company: 495, refunded_by_bank: 505 })}
       />
     );
-    expect(screen.getByText("50% company")).toBeDefined();
-    expect(screen.getByText("50% bank")).toBeDefined();
+    expect(screen.getByText("50 % company")).toBeDefined();
+    expect(screen.getByText("50 % bank")).toBeDefined();
   });
 });

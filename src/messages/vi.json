@@ -578,7 +578,11 @@
     "personalPayment": "Thanh toán cá nhân",
     "loadError": "Không tải được phương thức thanh toán. Vui lòng thử lại.",
     "saveEditAria": "Lưu thay đổi",
-    "confirmPurseChange": "{count} khoản chi trước đây trả bằng phương thức này sẽ chuyển sang quỹ khác. Tiếp tục?"
+    "confirmPurseChange": "{count} khoản chi trước đây trả bằng phương thức này sẽ chuyển sang quỹ khác. Tiếp tục?",
+    "wageDefault": {
+      "label": "Mặc định khi trả lương",
+      "hint": "Mặc định khi trả lương · đổi được"
+    }
   },
   "errors": {
     "unauthorized": "Không được phép",

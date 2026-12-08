@@ -578,7 +578,11 @@
     "personalPayment": "Paiement personnel",
     "loadError": "Impossible de charger les moyens de paiement. Veuillez réessayer.",
     "saveEditAria": "Enregistrer les modifications",
-    "confirmPurseChange": "{count, plural, one {# dépense passée payée avec ce moyen va changer de caisse.} other {# dépenses passées payées avec ce moyen vont changer de caisse.}} Continuer ?"
+    "confirmPurseChange": "{count, plural, one {# dépense passée payée avec ce moyen va changer de caisse.} other {# dépenses passées payées avec ce moyen vont changer de caisse.}} Continuer ?",
+    "wageDefault": {
+      "label": "Par défaut pour les salaires",
+      "hint": "Par défaut pour les salaires · modifiable"
+    }
   },
   "errors": {
     "unauthorized": "Non autorisé",

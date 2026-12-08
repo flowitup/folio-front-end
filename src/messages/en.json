@@ -578,7 +578,11 @@
     "personalPayment": "Personal payment",
     "loadError": "Could not load payment methods. Please try again.",
     "saveEditAria": "Save changes",
-    "confirmPurseChange": "{count, plural, one {# past expense paid with this method will move to the other purse.} other {# past expenses paid with this method will move to the other purse.}} Continue?"
+    "confirmPurseChange": "{count, plural, one {# past expense paid with this method will move to the other purse.} other {# past expenses paid with this method will move to the other purse.}} Continue?",
+    "wageDefault": {
+      "label": "Default for wages",
+      "hint": "Default for wages · can be changed"
+    }
   },
   "errors": {
     "unauthorized": "Unauthorized",

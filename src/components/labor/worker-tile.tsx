@@ -133,13 +133,13 @@ export function WorkerTile({
           </span>
         </div>
         {locked && (
-          <Badge variant="outline" className="text-[10px] shrink-0">
+          <Badge variant="outline" className="text-step-1 shrink-0">
             {tTile("alreadyLogged")}
           </Badge>
         )}
         {!locked && conflict && (
           <span
-            className="text-[var(--warning)] inline-flex items-center gap-1 text-[10px] shrink-0"
+            className="text-[var(--warning)] inline-flex items-center gap-1 text-step-1 shrink-0"
             title={conflict.entries
               .map((e) =>
                 `${e.project_name}: ${e.shift_type ? shiftLabels[e.shift_type] : t("supplement.standaloneShiftLabel")}`,
@@ -199,7 +199,7 @@ export function WorkerTile({
         <div className="space-y-2 border-t pt-2">
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <Label className="text-[10px]" htmlFor={`override-${worker.id}`}>
+              <Label className="text-step-1" htmlFor={`override-${worker.id}`}>
                 {tTile("overrideLabel")}
               </Label>
               <MoneyInput
@@ -217,7 +217,7 @@ export function WorkerTile({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px]" htmlFor={`supplement-${worker.id}`}>
+              <Label className="text-step-1" htmlFor={`supplement-${worker.id}`}>
                 {tTile("supplementLabel")}
               </Label>
               <Input
@@ -236,7 +236,7 @@ export function WorkerTile({
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px]" htmlFor={`note-${worker.id}`}>
+            <Label className="text-step-1" htmlFor={`note-${worker.id}`}>
               {tTile("noteLabel")}
             </Label>
             <Input

@@ -72,3 +72,35 @@ function hexToRgb(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
 }
+
+describe("WorkerTile text sizes (po.md row 9: no text under 12 px on screen)", () => {
+  it("the 'already logged' badge and the expanded fields' labels are on text-step-1, nothing at 10 px", () => {
+    const { container, rerender } = renderTile(WORKER);
+    rerender(
+      <NextIntlClientProvider locale="vi" messages={viMessages}>
+        <WorkerTile worker={WORKER} checked={false} shiftType="full" locked onToggle={vi.fn()} onShiftChange={vi.fn()} />
+      </NextIntlClientProvider>
+    );
+    const badge = screen.getByText(viMessages.labor.logDayDialog.tile.alreadyLogged);
+    expect(badge.className).toContain("text-step-1");
+    rerender(
+      <NextIntlClientProvider locale="vi" messages={viMessages}>
+        <WorkerTile
+          worker={WORKER}
+          checked
+          expanded
+          shiftType="full"
+          onToggle={vi.fn()}
+          onShiftChange={vi.fn()}
+          onToggleExpanded={vi.fn()}
+          onAmountOverrideChange={vi.fn()}
+          onSupplementHoursChange={vi.fn()}
+          onNoteChange={vi.fn()}
+        />
+      </NextIntlClientProvider>
+    );
+    expect(container.querySelectorAll("label").length).toBeGreaterThan(0);
+    expect(container.innerHTML).not.toContain("text-[10px]");
+  });
+});
+

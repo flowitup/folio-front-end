@@ -98,6 +98,20 @@ function lineForTotals(item: LineItem) {
   return { quantity: quantity ?? 0, unit_price: unit_price ?? 0, vat_rate: vat_rate ?? 0 };
 }
 
+/**
+ * The flag "Không phải tiền NH" in a create or update body (S3-BE-10 §5-§6):
+ * on create only when ticked (false is the default); on edit only when it
+ * changed, so an ordinary edit sends no key about it.
+ */
+export function notBankFlagChange(
+  wanted: boolean,
+  initial: boolean,
+  editing: boolean
+): { not_bank_money?: boolean } {
+  if (!editing) return wanted ? { not_bank_money: true } : {};
+  return wanted !== initial ? { not_bank_money: wanted } : {};
+}
+
 interface InvoiceFormProps {
   onSubmit: (payload: CreateInvoicePayload) => Promise<void>;
   initialValues?: Partial<CreateInvoicePayload>;
@@ -211,6 +225,14 @@ export function InvoiceForm({
   const [isCashAdvance, setIsCashAdvance] = useState<boolean>(
     initialValues?.is_cash_advance ?? false
   );
+  // released_funds-only flag "Không phải tiền NH" (po.md §14.8, S3-BE-10): a
+  // manual release that is not bank money is not deducted from "Chưa giải
+  // ngân". Not ticked on a new row. On edit it is offered only when the API
+  // sent the flag; not offered for a cash advance (the server refuses it).
+  const initialNotBankMoney = initialValues?.not_bank_money ?? false;
+  const [notBankMoney, setNotBankMoney] = useState<boolean>(initialNotBankMoney);
+  const offersNotBankMoney =
+    type === "released_funds" && !isCashAdvance && (!editingInvoiceId || initialValues?.not_bank_money !== undefined);
   const [items, setItems] = useState<LineItem[]>(
     initialValues?.items && initialValues.items.length > 0
       ? initialValues.items.map((i) => ({
@@ -533,6 +555,10 @@ export function InvoiceForm({
       // Include is_cash_advance only for released_funds (the BE rejects it on
       // every other type); false explicitly clears the flag on edit.
       ...(type === "released_funds" ? { is_cash_advance: isCashAdvance } : {}),
+      // The flag is sent only when it says something: ticked on a new row, or
+      // changed on an edit. A row made a cash advance or another type loses it
+      // on the server.
+      ...(notBankFlagChange(offersNotBankMoney && notBankMoney, initialNotBankMoney, !!editingInvoiceId)),
     };
 
     try {
@@ -577,7 +603,10 @@ export function InvoiceForm({
                   // it server-side too, so keeping stale FE state around
                   // would only mislead a switch-back.
                   if (newType !== "labor") setWorkerId(null);
-                  if (newType !== "released_funds") setIsCashAdvance(false);
+                  if (newType !== "released_funds") {
+                    setIsCashAdvance(false);
+                    setNotBankMoney(false);
+                  }
                 }}
                 className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 disabled={isLoading}
@@ -887,6 +916,25 @@ export function InvoiceForm({
               <span>
                 <span className="font-medium">{t("cashAdvance.label")}</span>
                 <span className="block text-muted-foreground">{t("cashAdvance.hint")}</span>
+              </span>
+            </label>
+          )}
+
+          {/* Manual release: the flag "Không phải tiền NH" (po.md §14.8). Saved
+              with the form; not offered for a cash advance. */}
+          {offersNotBankMoney && (
+            <label className="flex items-start gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={notBankMoney}
+                onChange={(e) => setNotBankMoney(e.target.checked)}
+                disabled={isLoading}
+                className="mt-0.5"
+                data-testid="not-bank-money-form-checkbox"
+              />
+              <span>
+                <span className="font-medium">{t("notBankMoney.label")}</span>
+                <span className="block text-muted-foreground">{t("notBankMoney.help")}</span>
               </span>
             </label>
           )}

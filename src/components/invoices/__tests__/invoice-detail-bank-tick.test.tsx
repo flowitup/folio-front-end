@@ -100,6 +100,25 @@ describe("BankRefundedClientTick", () => {
     );
   });
 
+  it("dates the caption in the device's local time: 23:30 UTC is the next day in Paris", () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "Europe/Paris";
+    try {
+      render(
+        <BankRefundedClientTick
+          invoice={clientPayment({ ...TICKED, bank_refunded_client_at: "2026-12-08T23:30:00+00:00" })}
+          canTick
+          onUpdated={vi.fn()}
+        />
+      );
+      expect(screen.getByTestId("bank-refunded-client-caption").textContent).toBe(
+        'invoices.bankTick.caption({"name":"Admin Demo","date":"09/12/2026"})'
+      );
+    } finally {
+      process.env.TZ = tz;
+    }
+  });
+
   it("writes the caption without a name when the user who ticked is gone", () => {
     render(
       <BankRefundedClientTick

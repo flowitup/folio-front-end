@@ -1,5 +1,11 @@
 {
   "common": {
+    "unsavedChanges": {
+      "title": "Leave this page?",
+      "description": "You have unsaved changes. If you leave, they will be lost.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
     "appName": "Folio",
     "appTagline": "Build journal",
     "accessChanged": "Your access has changed. The page has been updated.",
@@ -2028,6 +2034,10 @@
         "search": "Search: no., client or project…",
         "noResults": "No document matches this search.",
         "loadMore": "Show more documents"
+      },
+      "confirmConvert": {
+        "title": "Convert the quote to an invoice?",
+        "description": "A new invoice will be created from quote {number}."
       },
       "confirmStatus": {
         "title": "Change the status to “{status}”?",

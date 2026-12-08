@@ -1,5 +1,11 @@
 {
   "common": {
+    "unsavedChanges": {
+      "title": "Quitter cette page ?",
+      "description": "Vous avez des modifications non enregistrées. Si vous partez, elles seront perdues.",
+      "stay": "Rester",
+      "leave": "Quitter"
+    },
     "appName": "Folio",
     "appTagline": "Journal de chantier",
     "accessChanged": "Vos accès ont changé. L'affichage a été mis à jour.",
@@ -2028,6 +2034,10 @@
         "search": "Rechercher : n°, client ou projet…",
         "noResults": "Aucun document ne correspond à cette recherche.",
         "loadMore": "Afficher plus de documents"
+      },
+      "confirmConvert": {
+        "title": "Convertir le devis en facture ?",
+        "description": "Une nouvelle facture sera créée à partir du devis {number}."
       },
       "confirmStatus": {
         "title": "Passer au statut « {status} » ?",

@@ -1,5 +1,11 @@
 {
   "common": {
+    "unsavedChanges": {
+      "title": "Rời trang này?",
+      "description": "Bạn có thay đổi chưa lưu. Nếu rời đi, các thay đổi sẽ mất.",
+      "stay": "Ở lại",
+      "leave": "Rời đi"
+    },
     "appName": "Folio",
     "appTagline": "Nhật ký xây dựng",
     "accessChanged": "Quyền truy cập của bạn đã thay đổi. Trang đã được cập nhật.",
@@ -2028,6 +2034,10 @@
         "search": "Tìm: số, khách hàng hoặc công trình…",
         "noResults": "Không có tài liệu nào khớp với tìm kiếm.",
         "loadMore": "Hiện thêm tài liệu"
+      },
+      "confirmConvert": {
+        "title": "Chuyển báo giá thành hóa đơn?",
+        "description": "Sẽ tạo một hóa đơn mới từ báo giá {number}."
       },
       "confirmStatus": {
         "title": "Chuyển sang trạng thái “{status}”?",

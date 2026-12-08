@@ -10,7 +10,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { Invoice } from "@/types/invoice";
+import type { BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { BankReleaseChart } from "../bank-release-chart";
+
+/** The meta of an API from before the tick: today's funds_released_total, every release a draw. */
+const before = (drawnTotal: number): BankCreditMeta => ({ drawnTotal, ruleA: false, clientPayments: null });
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace?: string) => {
@@ -59,7 +63,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={200000}
-        releasedTotal={75000}
+        bankCredit={before(75000)}
         invoices={[makeRelease({ total_amount: 75000 })]}
       />
     );
@@ -74,7 +78,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={100000}
-        releasedTotal={30000}
+        bankCredit={before(30000)}
         invoices={[
           makeRelease({
             issue_date: "2026-01-10",
@@ -104,7 +108,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={200000}
-        releasedTotal={75000}
+        bankCredit={before(75000)}
         invoices={[makeRelease({ total_amount: 75000, invoice_number: "FR-1", issue_date: "2026-06-03" })]}
       />
     );
@@ -116,7 +120,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={100000}
-        releasedTotal={30000}
+        bankCredit={before(30000)}
         invoices={[
           makeRelease({ issue_date: "2026-01-10", total_amount: 20000 }),
           makeRelease({ issue_date: "2026-03-05", total_amount: 10000 }),
@@ -134,7 +138,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={null}
-        releasedTotal={0}
+        bankCredit={before(0)}
         invoices={[]}
         settingsHref="/en/projects/proj-1/settings"
       />
@@ -150,7 +154,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={null}
-        releasedTotal={20000}
+        bankCredit={before(20000)}
         invoices={[makeRelease({ issue_date: "2026-01-10", total_amount: 20000 })]}
       />
     );
@@ -165,7 +169,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={100000}
-        releasedTotal={130000}
+        bankCredit={before(130000)}
         invoices={[makeRelease({ total_amount: 130000 })]}
       />
     );
@@ -187,7 +191,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={200000}
-        releasedTotal={75000}
+        bankCredit={before(75000)}
         invoices={[makeRelease({ total_amount: 75000 })]}
         loading
       />
@@ -198,7 +202,7 @@ describe("BankReleaseChart", () => {
   });
 
   it("says so when a credit exists but nothing has been released", () => {
-    render(<BankReleaseChart credit={200000} releasedTotal={0} invoices={[]} />);
+    render(<BankReleaseChart credit={200000} bankCredit={before(0)} invoices={[]} />);
     expect(screen.getByText("projects.bankRelease.noReleases")).toBeInTheDocument();
     // Track is a full-width hatch: no draw segments, only the remaining tail.
     expect(screen.getByTestId("bank-release-track").children).toHaveLength(1);
@@ -211,7 +215,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={150000}
-        releasedTotal={65000.5}
+        bankCredit={before(65000.5)}
         invoices={[a, b]}
         expensesHref="/en/projects/p1/invoices"
       />
@@ -233,7 +237,7 @@ describe("BankReleaseChart", () => {
     render(
       <BankReleaseChart
         credit={100000}
-        releasedTotal={33068.4}
+        bankCredit={before(33068.4)}
         invoices={[d1, d2, fac]}
         customerPaidHref="/en/projects/p1/billing"
       />
@@ -251,10 +255,100 @@ describe("BankReleaseChart", () => {
 
   it("counts a paid facture alone as released", () => {
     const fac = makeRelease({ total_amount: 5000, source_billing_document_id: "fac-1" });
-    render(<BankReleaseChart credit={100000} releasedTotal={5000} invoices={[fac]} />);
+    render(<BankReleaseChart credit={100000} bankCredit={before(5000)} invoices={[fac]} />);
     expect(screen.getByText("projects.bankRelease.headlineMeta")).toBeInTheDocument();
     expect(screen.getByTestId("bank-release-remaining").textContent!.replace(/\s/g, "")).toBe("95000,00€");
     // No link without an href.
     expect(screen.getByTestId("bank-release-customer-paid").querySelector("a")).toBeNull();
+  });
+  describe("bank rule A (po.md §14, S3-BE-6 contract)", () => {
+    const ruleA = (
+      drawnTotal: number,
+      clientPayments: BankCreditMeta["clientPayments"] = null
+    ): BankCreditMeta => ({ drawnTotal, ruleA: true, clientPayments });
+    // Nhà 5 – Vitry as seeded: one manual release, two client payments, nothing ticked.
+    const vitryRows = (ticked = false) => [
+      makeRelease({
+        invoice_number: "VIT-2026-0093",
+        total_amount: 1500,
+        issue_date: "2026-09-22",
+        bank_credit_kind: "manual",
+        bank_credit_drawn: true,
+        bank_refunded_client_at: null,
+      }),
+      makeRelease({
+        invoice_number: "FR-2026-0001",
+        total_amount: 46724.55,
+        issue_date: "2026-08-28",
+        is_auto_generated: true,
+        source_billing_document_id: "fac-1",
+        bank_credit_kind: "client_payment",
+        bank_credit_drawn: false,
+        bank_refunded_client_at: null,
+      }),
+      makeRelease({
+        invoice_number: "FR-2026-0002",
+        total_amount: 46337.13,
+        issue_date: "2026-10-30",
+        is_auto_generated: true,
+        source_billing_document_id: "fac-2",
+        bank_credit_kind: "client_payment",
+        bank_credit_drawn: ticked,
+        bank_refunded_client_at: ticked ? "2026-12-08T12:30:05+00:00" : null,
+        bank_refunded_client_by_name: ticked ? "Admin Demo" : null,
+      }),
+    ];
+
+    it("G1: Vitry reads 183 500,00 €; an unticked client payment is no segment", () => {
+      const rows = vitryRows();
+      render(
+        <BankReleaseChart
+          credit={185000}
+          bankCredit={ruleA(1500, { total: 93061.68, count: 2, bankRefundedTotal: 0, bankRefundedCount: 0 })}
+          invoices={rows}
+          customerPaidHref="/vi/projects/p1/invoices?type=released_funds"
+        />
+      );
+      expect(screen.getByTestId("bank-release-remaining").textContent).toBe("183\u202f500,00\u00a0€");
+      expect(screen.queryByTestId(`bank-release-draw-${rows[1].id}`)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(`bank-release-draw-${rows[2].id}`)).not.toBeInTheDocument();
+      // One draw: the manual release, named by its kind.
+      expect(screen.getByText(/projects\.bankRelease\.drawsMetaSingle\(\{"count":1/)).toBeInTheDocument();
+      expect(screen.getByTestId(`bank-release-draw-${rows[0].id}`).getAttribute("aria-label")).toBe(
+        "projects.bankRelease.drawKind.manual · VIT-2026-0093 · 22/09/2026 · 1\u202f500,00\u00a0€"
+      );
+      // Every client payment stays on its own line, with the part the bank refunded (none yet).
+      const line = screen.getByTestId("bank-release-customer-paid");
+      expect(line.textContent).toContain('dashboard.bankRelease.customerPaid({"amount":"93\u202f061,68\u00a0€","count":2})');
+      expect(line.textContent).toContain('dashboard.bankRelease.customerPaidBankRefunded({"amount":"0,00\u00a0€"})');
+      expect(line.querySelector("a")?.getAttribute("href")).toBe("/vi/projects/p1/invoices?type=released_funds");
+    });
+
+    it("G2: a ticked client payment is a segment named for the tick, and the figure drops by it", () => {
+      const rows = vitryRows(true);
+      render(
+        <BankReleaseChart
+          credit={185000}
+          bankCredit={ruleA(47837.13, { total: 93061.68, count: 2, bankRefundedTotal: 46337.13, bankRefundedCount: 1 })}
+          invoices={rows}
+        />
+      );
+      expect(screen.getByTestId("bank-release-remaining").textContent).toBe("137\u202f162,87\u00a0€");
+      expect(screen.getByTestId(`bank-release-draw-${rows[2].id}`).getAttribute("aria-label")).toBe(
+        "projects.bankRelease.drawKind.client_payment · FR-2026-0002 · 30/10/2026 · 46\u202f337,13\u00a0€"
+      );
+      expect(screen.getByTestId("bank-release-customer-paid").textContent).toContain(
+        'customerPaidBankRefunded({"amount":"46\u202f337,13\u00a0€"})'
+      );
+      // Largest and last draw are taken over the drawn rows only.
+      expect(screen.getByTestId("bank-release-stats").textContent).toContain("46\u202f337,13\u00a0€");
+    });
+
+    it("never shows credit − funds_released_total: the figure is the API's drawn total", () => {
+      // funds_released_total would be 94 561,68 → 90 438,32; rule A says 183 500,00.
+      render(<BankReleaseChart credit={185000} bankCredit={ruleA(1500)} invoices={vitryRows()} />);
+      expect(screen.queryByText(/90\u202f438,32/)).not.toBeInTheDocument();
+      expect(screen.getByTestId("bank-release-remaining").textContent).toBe("183\u202f500,00\u00a0€");
+    });
   });
 });

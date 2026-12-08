@@ -30,6 +30,8 @@ import { OverviewMoneyPanel } from "@/components/dashboard/overview-money-panel"
 import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
 import { OverviewAgenda } from "@/components/dashboard/overview-agenda";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
+import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
+import { expenseListHref } from "@/lib/invoices/expense-filters";
 import Link from "next/link";
 import { ArrowRight, Building2, Clock, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -52,12 +54,15 @@ interface OverviewMeta {
   personalSpentTotal: number;
   /** Company money handed to a person (cash-advance releases); 0 on older BE. */
   companyCashAdvancedTotal?: number;
+  /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
+  bankCredit: BankCreditMeta;
 }
 
 const EMPTY_META: OverviewMeta = {
   fundsReleasedTotal: 0,
   companySpentTotal: 0,
   personalSpentTotal: 0,
+  bankCredit: readBankCreditMeta({ funds_released_total: 0 }),
 };
 const EMPTY_INVOICES: Invoice[] = [];
 const EMPTY_TASKS: Task[] = [];
@@ -204,6 +209,7 @@ export default function DashboardPage() {
           companySpentTotal: invoiceRes.company_spent_total ?? 0,
           personalSpentTotal: invoiceRes.personal_spent_total ?? 0,
           companyCashAdvancedTotal: invoiceRes.company_cash_advanced_total ?? 0,
+          bankCredit: readBankCreditMeta(invoiceRes),
         });
         setInvoicesStatus("ok");
       })
@@ -417,12 +423,12 @@ export default function DashboardPage() {
       {canViewBudget && (
         <BankReleaseChart
           credit={selectedProject?.budget}
-          releasedTotal={activeMeta.fundsReleasedTotal}
+          bankCredit={activeMeta.bankCredit}
           invoices={activeInvoices}
           settingsHref={projectSettingsHref}
           loading={showLoading}
           expensesHref={viewExpenseHref}
-          customerPaidHref={projectId ? `/${locale}/projects/${projectId}/billing` : null}
+          customerPaidHref={viewExpenseHref ? expenseListHref(viewExpenseHref, { type: "released_funds" }) : null}
         />
       )}
 

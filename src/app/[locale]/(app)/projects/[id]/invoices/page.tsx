@@ -19,6 +19,7 @@ import {
   type ExpenseSummaryMeta,
 } from "@/components/invoices/expense-purses-summary";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
+import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { InvoiceDetailRow } from "@/components/invoices/invoice-detail-row";
 import { InvoiceMobileCard } from "@/components/invoices/invoice-mobile-card";
 import { InvoiceHighlightPicker } from "@/components/invoices/invoice-highlight-picker";
@@ -209,6 +210,8 @@ export default function InvoicesPage() {
   const [summary, setSummary] = useState<{
     invoices: Invoice[];
     meta: ExpenseSummaryMeta;
+    /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
+    bankCredit: BankCreditMeta;
   } | null>(null);
   // The table's rows are derived from the one unfiltered list, so switching tabs
   // never refetches and a slow response can never land under the wrong tab. Tabs
@@ -341,6 +344,7 @@ export default function InvoicesPage() {
           personalSpentTotal: sum.personal_spent_total ?? 0,
           companyCashAdvancedTotal: sum.company_cash_advanced_total ?? 0,
         },
+        bankCredit: readBankCreditMeta(sum),
       });
     } catch (err) {
       // 403/404: a project the caller cannot open (not on it, or another
@@ -512,7 +516,7 @@ export default function InvoicesPage() {
               Same figures the Overview shows, so the two pages never disagree. */}
           <BankReleaseChart
             credit={project?.budget}
-            releasedTotal={summary.meta.fundsReleasedTotal}
+            bankCredit={summary.bankCredit}
             invoices={summary.invoices}
             settingsHref={`/${locale}/projects/${projectId}/settings`}
             expensesHref={`/${locale}/projects/${projectId}/invoices`}

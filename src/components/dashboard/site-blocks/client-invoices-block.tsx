@@ -9,21 +9,27 @@
  * not-yet-invoiced figures against its own buckets and gives the error state
  * when they do not hold. A company administrator only (index.tsx); a 403
  * takes the block away like block 1.
+ *
+ * "đến {ngày}" is the server's business day (`summary.as_of`) when the answer
+ * has it, else the calendar day in Paris (`paris-day.ts`): never the reader's
+ * own clock, so it is the day block 1 prints (TL should-fix 1, 23:38Z).
  */
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight, Ban, Check, Pencil, Send } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { ErrorState } from "@/components/ui/error-state";
 import { ApiError } from "@/lib/api/http";
 import {
   buildClientBlock,
   fetchSiteBilling,
+  type ClientBarSegment,
   type ClientBlockView,
   type ClientDocumentView,
   type ClientRowView,
 } from "@/lib/dashboard/site-blocks-client";
 import { formatDate, formatMoney } from "@/lib/utils/formatters";
+import { parisDayKey } from "@/lib/utils/paris-day";
 import { cn } from "@/lib/utils";
 
 type ReadyView = Extract<ClientBlockView, { kind: "ready" }>;
@@ -38,13 +44,6 @@ export interface ClientInvoicesBlockProps {
   projectId: string;
   /** Called once when the server refuses the block to this caller (403). */
   onAbsent?: () => void;
-}
-
-/** Today as "YYYY-MM-DD", in the reader's day. */
-function todayKey(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 export function ClientInvoicesBlock({ projectId, onAbsent }: ClientInvoicesBlockProps) {
@@ -62,7 +61,7 @@ export function ClientInvoicesBlock({ projectId, onAbsent }: ClientInvoicesBlock
         setState({ kind: "error", offline: false });
         return;
       }
-      setState({ kind: "ready", view, asOf: todayKey() });
+      setState({ kind: "ready", view, asOf: view.asOf ?? parisDayKey() });
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) {
         setState({ kind: "absent" });
@@ -155,14 +154,16 @@ function ClientError({ offline, onRetry }: { offline: boolean; onRetry: () => vo
 }
 
 function rowLabel(t: ReturnType<typeof useTranslations>, row: ClientRowView): string {
+  // A count shows from 1 only: a row at 0,00 € is its label and amount (PO W3-9 (2)).
   const count = row.count ?? 0;
   switch (row.key) {
     case "paid":
-      return t("paid", { count });
+      return count > 0 ? t("paid", { count }) : t("paidLabel");
     case "sent":
+      if (count === 0) return t("sentLabel");
       return row.dueDate ? t("sentDue", { count, date: formatDate(row.dueDate) }) : t("sent", { count });
     case "draft":
-      return t("draft", { count });
+      return count > 0 ? t("draft", { count }) : t("draftLabel");
     case "notInvoiced":
       return t("notInvoiced");
     case "overdue":
@@ -170,8 +171,55 @@ function rowLabel(t: ReturnType<typeof useTranslations>, row: ClientRowView): st
   }
 }
 
+/** The drawing's colour per part (`site-1280.html`): ink, series 2, series 3, negative; "not yet invoiced" is paper with an edge. */
+const PART_FILL: Record<ClientBarSegment["key"], string> = {
+  paid: "bg-[var(--ink)]",
+  sent: "bg-[var(--series-2)]",
+  overdue: "bg-[var(--negative)]",
+  draft: "bg-[var(--series-3)]",
+  notInvoiced: "border border-[var(--line-strong)] bg-[var(--paper-2)]",
+};
+
+function Swatch({ part }: { part: ClientBarSegment["key"] }) {
+  return (
+    <i
+      aria-hidden
+      data-testid={`site-block-client-swatch-${part}`}
+      className={cn("inline-block size-[calc(10px/var(--zoom-here))] shrink-0 rounded-[calc(3px/var(--zoom-here))]", PART_FILL[part])}
+    />
+  );
+}
+
+/**
+ * The stacked bar: one part per server bucket, its width that bucket's share
+ * of the parts' sum (the accepted total while the invoices stay under it).
+ * No percentage is printed; its text is the rows under it (`labelledBy`).
+ */
+function ClientBar({ parts, labelledBy }: { parts: ClientBarSegment[]; labelledBy: string }) {
+  const sum = parts.reduce((acc, p) => acc + p.cents, 0);
+  if (parts.length === 0 || !(sum > 0)) return null;
+  return (
+    <div
+      role="img"
+      aria-labelledby={labelledBy}
+      data-testid="site-block-client-bar"
+      className="flex h-[calc(14px/var(--zoom-here))] w-full gap-[2px] overflow-hidden rounded-[calc(4px/var(--zoom-here))]"
+    >
+      {parts.map((p) => (
+        <i
+          key={p.key}
+          data-testid={`site-block-client-bar-${p.key}`}
+          className={cn("block h-full min-w-[2px]", PART_FILL[p.key])}
+          style={{ width: `${(p.cents * 100) / sum}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ClientBody({ view }: { view: ReadyView }) {
   const t = useTranslations("siteBlocks.client");
+  const rowsId = React.useId();
   if (!view.accepted && view.documents.length === 0) {
     return (
       <p className="text-step-2 text-[var(--muted)]" data-testid="site-block-client-empty">
@@ -189,7 +237,8 @@ function ClientBody({ view }: { view: ReadyView }) {
           <p className="text-step-5 font-semibold tabular-nums text-[var(--ink)]">{formatMoney(view.accepted.total)}</p>
         ) : null}
       </div>
-      <ul data-testid="site-block-client-rows" className="flex flex-col">
+      <ClientBar parts={view.bar} labelledBy={rowsId} />
+      <ul id={rowsId} data-testid="site-block-client-rows" className="flex flex-col">
         {view.rows.map((row) => {
           const danger = row.key === "overdue" && (row.count ?? 0) > 0;
           return (
@@ -213,6 +262,7 @@ function ClientBody({ view }: { view: ReadyView }) {
                     )}
                   />
                 ) : null}
+                {row.key !== "overdue" || danger ? <Swatch part={row.key} /> : null}
                 {rowLabel(t, row)}
               </span>
               <span
@@ -264,11 +314,34 @@ function AcceptedLine({ accepted }: { accepted: NonNullable<ReadyView["accepted"
   );
 }
 
-const FACTURE_STATUSES = new Set(["draft", "sent", "paid", "overdue", "cancelled"]);
+/**
+ * The status pill is the shared `stamp`, as block 1's pills: tone and icon
+ * per status, as drawn. A status the web does not know gets no pill: its raw
+ * key is never printed (TL should-fix 3, 23:38Z).
+ */
+const STATUS_STAMP: Record<string, { tone: string; Icon: typeof Check; stroke?: number }> = {
+  draft: { tone: "", Icon: Pencil },
+  sent: { tone: "accent", Icon: Send },
+  paid: { tone: "positive", Icon: Check, stroke: 2.6 },
+  overdue: { tone: "negative", Icon: AlertTriangle },
+  cancelled: { tone: "", Icon: Ban },
+};
+
+function StatusStamp({ status }: { status: string }) {
+  const tStatus = useTranslations("billing.facture.status");
+  const stamp = Object.prototype.hasOwnProperty.call(STATUS_STAMP, status) ? STATUS_STAMP[status] : null;
+  if (!stamp) return null;
+  const { tone, Icon, stroke } = stamp;
+  return (
+    <span className={cn("stamp num whitespace-nowrap", tone)} data-testid="site-block-client-status">
+      <Icon aria-hidden strokeWidth={stroke ?? 2} className="size-[calc(13px/var(--zoom-here))]" />
+      {tStatus(status)}
+    </span>
+  );
+}
 
 function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
   const t = useTranslations("siteBlocks.client");
-  const tStatus = useTranslations("billing.facture.status");
   return (
     <table data-testid="site-block-client-docs" className="w-full border-collapse text-step-2">
       <thead>
@@ -300,14 +373,7 @@ function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
                 {formatMoney(d.total)}
               </td>
               <td className="py-[calc(8px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))]">
-                <span
-                  className={cn(
-                    "inline-block whitespace-nowrap rounded-full px-[calc(8px/var(--zoom-here))] text-step-1",
-                    late ? "bg-[var(--negative-tint)] text-[var(--negative-ink)]" : "bg-[var(--paper-2)] text-[var(--ink)]"
-                  )}
-                >
-                  {FACTURE_STATUSES.has(status) ? tStatus(status) : status}
-                </span>
+                <StatusStamp status={status} />
                 {late ? (
                   <span className="block text-step-1 text-[var(--negative-ink)]">{t("overdueDays", { days: d.overdueDays ?? 0 })}</span>
                 ) : d.status === "sent" && d.dueDate ? (

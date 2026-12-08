@@ -35,6 +35,8 @@ export interface SiteBillingSummary {
   overdue: SiteBillingBucket;
   paid: SiteBillingBucket;
   cancelled: SiteBillingBucket;
+  /** The business day (Europe/Paris) the server used for "overdue"; "YYYY-MM-DD" (asked of BE, wave 4). */
+  as_of?: string | null;
 }
 
 export interface NotYetInvoiced {
@@ -87,6 +89,13 @@ export interface ClientDocumentView {
   overdueDays: number | null;
 }
 
+/** One part of the stacked bar, in the drawing's order; widths come from these cents only. */
+export interface ClientBarSegment {
+  key: "paid" | "sent" | "overdue" | "draft" | "notInvoiced";
+  /** The server's bucket in cents (never a figure made on screen; never printed). */
+  cents: number;
+}
+
 export interface AcceptedQuoteView {
   number: string;
   total: number;
@@ -107,6 +116,13 @@ export type ClientBlockView =
       documents: ClientDocumentView[];
       /** At least one invoice is past its due date. */
       overdue: boolean;
+      /** The server's business day ("YYYY-MM-DD"), when the answer carries one. */
+      asOf: string | null;
+      /**
+       * The stacked bar under the accepted total: paid, sent, overdue, draft,
+       * not yet invoiced; parts at 0,00 € left out. Empty without an accepted quote.
+       */
+      bar: ClientBarSegment[];
     };
 
 function bucketOk(b: SiteBillingBucket | undefined): b is SiteBillingBucket {
@@ -174,6 +190,19 @@ export function buildClientBlock(resp: SiteBillingResponse): ClientBlockView {
 
   const names = new Set(docs.map((d) => (d.recipient_name ?? "").trim()).filter(Boolean));
 
+  const parts: ClientBarSegment[] =
+    hasAccepted && n
+      ? [
+          { key: "paid", cents: numberToCents(summary.paid.total) },
+          { key: "sent", cents: numberToCents(summary.sent_not_due.total) },
+          { key: "overdue", cents: numberToCents(summary.overdue.total) },
+          { key: "draft", cents: numberToCents(summary.draft.total) },
+          { key: "notInvoiced", cents: numberToCents(n.amount) },
+        ]
+      : [];
+  const bar = parts.filter((seg) => seg.cents > 0);
+  const asOf = typeof summary.as_of === "string" && /^\d{4}-\d{2}-\d{2}$/.test(summary.as_of) ? summary.as_of : null;
+
   return {
     kind: "ready",
     clientName: names.size === 1 ? [...names][0] : null,
@@ -196,5 +225,7 @@ export function buildClientBlock(resp: SiteBillingResponse): ClientBlockView {
       overdueDays: d.overdue_days ?? null,
     })),
     overdue: summary.overdue.count > 0,
+    asOf,
+    bar,
   };
 }

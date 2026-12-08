@@ -7,6 +7,8 @@ import {
   type SiteBillingResponse,
 } from "../site-blocks-client";
 
+type Ready = Extract<ReturnType<typeof buildClientBlock>, { kind: "ready" }>;
+
 // Nhà 5 – Vitry as :5100 serves it on 08/12/2026 (back end d60a990 + e8e46ed).
 function doc(p: Partial<SiteBillingDocument> & Pick<SiteBillingDocument, "id" | "document_number">): SiteBillingDocument {
   return {
@@ -177,5 +179,36 @@ describe("buildClientBlock — other cases", () => {
     const view = buildClientBlock(r);
     if (view.kind !== "ready") throw new Error("not ready");
     expect(view.clientName).toBeNull();
+  });
+});
+
+describe("buildClientBlock — wave 4: the server's day and the stacked bar", () => {
+  it("passes the server's business day through, and only a YYYY-MM-DD one", () => {
+    const r = vitry();
+    expect((buildClientBlock(r) as Ready).asOf).toBeNull();
+    r.summary!.as_of = "2026-12-09";
+    expect((buildClientBlock(r) as Ready).asOf).toBe("2026-12-09");
+    r.summary!.as_of = "09/12/2026";
+    expect((buildClientBlock(r) as Ready).asOf).toBeNull();
+  });
+
+  it("gives the bar the server's buckets in cents, in the drawing's order, without parts at 0,00 €", () => {
+    expect((buildClientBlock(vitry()) as Ready).bar).toEqual([
+      { key: "paid", cents: 9306168 },
+      { key: "sent", cents: 3706969 },
+      { key: "draft", cents: 2780227 },
+      { key: "notInvoiced", cents: 2706636 },
+    ]);
+  });
+
+  it("puts an overdue part between sent and draft, and has no bar without an accepted quote", () => {
+    const r = vitry();
+    r.summary!.overdue = { count: 1, total: 100 };
+    r.summary!.sent_not_due = { count: 1, total: 36969.69 };
+    expect((buildClientBlock(r) as Ready).bar.map((p) => p.key)).toEqual(["paid", "sent", "overdue", "draft", "notInvoiced"]);
+    const none = vitry();
+    none.summary!.accepted_quotes = { count: 0, total: 0 };
+    none.not_yet_invoiced = null;
+    expect((buildClientBlock(none) as Ready).bar).toEqual([]);
   });
 });

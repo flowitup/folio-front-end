@@ -196,3 +196,121 @@ describe("ClientInvoicesBlock — states", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Bảng số liệu của công trình" })).toBeTruthy();
   });
 });
+
+describe("ClientInvoicesBlock — wave 4 (TL should-fix 23:38Z, stacked bar, PO W3-9)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("prints the Paris day, not the reader's clock: 23:30Z on the 8th reads 09/12/2026", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    mockBilling.mockResolvedValue(vitry());
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const sub = await screen.findByTestId("site-block-client-subtitle");
+    expect(plain(sub.textContent)).toBe("M. et Mme Garnier · đơn vị: euro, có thuế (TTC) · đến 09/12/2026");
+  });
+
+  it("prints the server's business day when the answer carries one", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    const r = vitry();
+    r.summary!.as_of = "2026-12-09";
+    mockBilling.mockResolvedValue(r);
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const sub = await screen.findByTestId("site-block-client-subtitle");
+    expect(plain(sub.textContent)).toMatch(/đến 09\/12\/2026$/);
+  });
+
+  it("puts each status on the shared stamp with its tone", async () => {
+    const r = vitry();
+    r.billing_documents.push(
+      doc({ id: "f08", document_number: "XDMA-FAC-2026-008", status: "sent", issue_date: "2026-10-30", total_ttc: 100, payment_due_date: "2026-11-29", overdue_days: 10 })
+    );
+    mockBilling.mockResolvedValue(r);
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const table = await screen.findByTestId("site-block-client-docs");
+    const stamps = within(table).getAllByTestId("site-block-client-status");
+    const byText = Object.fromEntries(stamps.map((s) => [plain(s.textContent), s.className]));
+    expect(byText["Nháp"]).toMatch(/\bstamp\b/);
+    expect(byText["Nháp"]).not.toMatch(/\b(accent|positive|negative)\b/);
+    expect(byText["Đã gửi"]).toMatch(/\bstamp\b.*\baccent\b|\baccent\b.*\bstamp\b/);
+    expect(byText["Đã thanh toán"]).toMatch(/\bpositive\b/);
+    expect(byText["Quá hạn"]).toMatch(/\bnegative\b/);
+    for (const s of stamps) expect(s.className).not.toMatch(/rounded-full|bg-\[var\(--paper-2\)\]/);
+  });
+
+  it("never prints a raw status key: an unknown status gets no pill", async () => {
+    const r = vitry();
+    r.billing_documents.push(
+      doc({ id: "fx", document_number: "XDMA-FAC-2026-099", status: "partially_paid" as never, issue_date: "2026-12-01", total_ttc: 10 })
+    );
+    mockBilling.mockResolvedValue(r);
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const table = await screen.findByTestId("site-block-client-docs");
+    expect(table.textContent).not.toContain("partially_paid");
+    const row = within(table).getAllByRole("row").find((tr) => tr.textContent?.includes("XDMA-FAC-2026-099"))!;
+    expect(within(row).queryByTestId("site-block-client-status")).toBeNull();
+  });
+
+  it("shows a row at 0,00 € without '· 0 hóa đơn' (Montreuil)", async () => {
+    const r: SiteBillingResponse = {
+      billing_documents: [
+        doc({ id: "f08", document_number: "XDMA-FAC-2026-008", status: "sent", issue_date: "2026-10-30", total_ttc: 27600, payment_due_date: "2026-11-29", overdue_days: 10 }),
+        doc({ id: "d10", document_number: "XDMA-DEV-2026-010", kind: "devis", status: "accepted", issue_date: "2026-09-01", total_ttc: 92000 }),
+      ],
+      summary: {
+        accepted_quotes: { count: 1, total: 92000 },
+        cancelled: { count: 0, total: 0 },
+        draft: { count: 0, total: 0 },
+        overdue: { count: 1, total: 27600 },
+        paid: { count: 0, total: 0 },
+        sent_not_due: { count: 0, total: 0 },
+      },
+      not_yet_invoiced: { accepted_total: 92000, amount: 64400, invoiced_total: 27600 },
+    };
+    mockBilling.mockResolvedValue(r);
+    renderVi(<ClientInvoicesBlock projectId="montreuil" />);
+    const rows = await screen.findByTestId("site-block-client-rows");
+    expect(within(rows).getAllByRole("listitem").map((li) => plain(li.textContent))).toEqual([
+      "Khách đã trả0,00 €",
+      "Đã gửi, chờ trả0,00 €",
+      "Nháp0,00 €",
+      "Chưa lập hóa đơn64 400,00 €",
+      "Quá hạn · 1 hóa đơn27 600,00 €",
+    ]);
+    const bar = screen.getByTestId("site-block-client-bar");
+    const parts = within(bar).getAllByTestId(/^site-block-client-bar-/);
+    expect(parts.map((p) => p.getAttribute("data-testid"))).toEqual(["site-block-client-bar-overdue", "site-block-client-bar-notInvoiced"]);
+    expect(parts.map((p) => p.style.width)).toEqual(["30%", "70%"]);
+  });
+
+  it("draws the stacked bar from the server's buckets, named by the rows (Vitry)", async () => {
+    mockBilling.mockResolvedValue(vitry());
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const bar = await screen.findByTestId("site-block-client-bar");
+    expect(bar.getAttribute("role")).toBe("img");
+    expect(bar.getAttribute("aria-labelledby")).toBe(screen.getByTestId("site-block-client-rows").id);
+    const parts = within(bar).getAllByTestId(/^site-block-client-bar-/);
+    expect(parts.map((p) => p.getAttribute("data-testid")?.replace("site-block-client-bar-", ""))).toEqual([
+      "paid",
+      "sent",
+      "draft",
+      "notInvoiced",
+    ]);
+    const widths = parts.map((p) => Number.parseFloat(p.style.width).toFixed(2));
+    expect(widths).toEqual(["50.30", "20.04", "15.03", "14.63"]);
+    expect(bar.textContent).toBe("");
+  });
+
+  it("has no bar without an accepted quote", async () => {
+    const r = vitry();
+    r.billing_documents = r.billing_documents.filter((d) => d.kind === "facture");
+    r.summary!.accepted_quotes = { count: 0, total: 0 };
+    r.not_yet_invoiced = null;
+    mockBilling.mockResolvedValue(r);
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    await screen.findByTestId("site-block-client-rows");
+    expect(screen.queryByTestId("site-block-client-bar")).toBeNull();
+  });
+});

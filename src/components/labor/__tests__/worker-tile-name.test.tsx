@@ -102,5 +102,32 @@ describe("WorkerTile text sizes (po.md row 9: no text under 12 px on screen)", (
     expect(container.querySelectorAll("label").length).toBeGreaterThan(0);
     expect(container.innerHTML).not.toContain("text-[10px]");
   });
+
+  it("the price and extra-hours inputs share one grid aligned at the bottom, so a two-line label does not lift one input", () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="vi" messages={viMessages}>
+        <WorkerTile
+          worker={WORKER}
+          checked
+          expanded
+          shiftType="full"
+          onToggle={vi.fn()}
+          onShiftChange={vi.fn()}
+          onToggleExpanded={vi.fn()}
+          onAmountOverrideChange={vi.fn()}
+          onSupplementHoursChange={vi.fn()}
+          onNoteChange={vi.fn()}
+        />
+      </NextIntlClientProvider>
+    );
+    const override = container.querySelector(`#override-${WORKER.id}`);
+    const supplement = container.querySelector(`#supplement-${WORKER.id}`);
+    expect(override).not.toBeNull();
+    expect(supplement).not.toBeNull();
+    const grid = override!.closest(".grid");
+    expect(grid).not.toBeNull();
+    expect(grid!.contains(supplement)).toBe(true);
+    expect(grid!.className).toContain("items-end");
+  });
 });
 

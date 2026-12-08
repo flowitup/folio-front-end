@@ -197,7 +197,9 @@ export function WorkerTile({
 
       {checked && expanded && !locked && (
         <div className="space-y-2 border-t pt-2">
-          <div className="grid grid-cols-2 gap-2">
+          {/* items-end: when one label takes two lines (French "Supplément (h)" at 12 px on screen, 390 px),
+              the two inputs still stand on one line. */}
+          <div className="grid grid-cols-2 items-end gap-2">
             <div className="space-y-1">
               <Label className="text-step-1" htmlFor={`override-${worker.id}`}>
                 {tTile("overrideLabel")}

@@ -9,6 +9,12 @@
  * payments (the automatic row of a paid facture) ONLY once they carry the tick
  * "Ngân hàng đã hoàn cho khách".
  *
+ * A manual release may carry the flag "Không phải tiền NH" (owner card A,
+ * 13:57Z; po.md §14.8; dev/bank-flag-contract.md): money typed as a "Giải ngân" that the bank did
+ * not release (the owner's own money, a client's transfer typed by hand). Unset
+ * = bank money, so today's figures do not move. A flagged row is not deducted
+ * from "Chưa giải ngân"; the purse figures do not change.
+ *
  * The client never rebuilds that rule (contract S3-BE-6, dev/backend.md): the
  * figure is `project.budget − bank_credit_drawn_total` from the list meta, so
  * the web and the phone read the same number, and the bar draws one segment
@@ -73,6 +79,59 @@ export function isCustomerPayment(inv: Invoice): boolean {
  */
 export function isBankRefundedClient(inv: Pick<Invoice, "bank_refunded_client_at">): boolean {
   return typeof inv.bank_refunded_client_at === "string" && inv.bank_refunded_client_at !== "";
+}
+
+/**
+ * A "Giải ngân" typed by a user: a release that is neither a cash advance nor
+ * an automatic row (a paid facture's client payment, a bank refund of an
+ * expense). These are the rows the flag "Không phải tiền NH" applies to, and
+ * whoever may edit such a row today may set it.
+ */
+export function isManualRelease(
+  inv: Pick<Invoice, "type" | "is_cash_advance" | "is_auto_generated" | "source_billing_document_id" | "refunds_invoice_id">
+): boolean {
+  return (
+    inv.type === "released_funds" &&
+    !inv.is_cash_advance &&
+    !inv.is_auto_generated &&
+    !inv.source_billing_document_id &&
+    !inv.refunds_invoice_id
+  );
+}
+
+/**
+ * The flag "Không phải tiền NH" on a manual release (`not_bank_money`, contract
+ * S3-BE-10). False or absent = not flagged = bank money.
+ */
+export function isNotBankMoney(inv: Pick<Invoice, "not_bank_money">): boolean {
+  return inv.not_bank_money === true;
+}
+
+export interface ManualReleases {
+  /** Every manual release, flagged or not. */
+  total: number;
+  count: number;
+  /** The part flagged "Không phải tiền NH": not deducted from "Chưa giải ngân". */
+  notBankTotal: number;
+  notBankCount: number;
+}
+
+/** The project's manual releases and their flagged part, from its rows. */
+export function computeManualReleases(invoices: Invoice[]): ManualReleases {
+  let total = 0;
+  let count = 0;
+  let notBank = 0;
+  let notBankCount = 0;
+  for (const inv of invoices) {
+    if (!isManualRelease(inv)) continue;
+    total += inv.total_amount;
+    count += 1;
+    if (isNotBankMoney(inv)) {
+      notBank += inv.total_amount;
+      notBankCount += 1;
+    }
+  }
+  return { total: roundCents(total), count, notBankTotal: roundCents(notBank), notBankCount };
 }
 
 /** What a draw is, for its tooltip: "Giải ngân", "Ngân hàng hoàn chi phí", "Khách trả · …". */
@@ -204,6 +263,12 @@ export interface BankCreditMeta {
   ruleA: boolean;
   /** All client payments and their ticked part, when the API sends them. */
   clientPayments: { total: number; count: number; bankRefundedTotal: number; bankRefundedCount: number } | null;
+  /**
+   * The manual releases flagged "Không phải tiền NH" (not deducted): the API's
+   * `bank_credit_manual_not_bank_total` / `_count` (S3-BE-10). Null on an API
+   * from before the flag.
+   */
+  notBankMoney: { total: number; count: number } | null;
 }
 
 export type BankCreditMetaSource = Pick<
@@ -214,6 +279,8 @@ export type BankCreditMetaSource = Pick<
   | "bank_credit_client_payments_count"
   | "bank_credit_client_payments_refunded_total"
   | "bank_credit_client_payments_refunded_count"
+  | "bank_credit_manual_not_bank_total"
+  | "bank_credit_manual_not_bank_count"
 >;
 
 export function readBankCreditMeta(res: BankCreditMetaSource): BankCreditMeta {
@@ -229,6 +296,10 @@ export function readBankCreditMeta(res: BankCreditMetaSource): BankCreditMeta {
             bankRefundedTotal: res.bank_credit_client_payments_refunded_total ?? 0,
             bankRefundedCount: res.bank_credit_client_payments_refunded_count ?? 0,
           }
+        : null,
+    notBankMoney:
+      typeof res.bank_credit_manual_not_bank_total === "number"
+        ? { total: res.bank_credit_manual_not_bank_total, count: res.bank_credit_manual_not_bank_count ?? 0 }
         : null,
   };
 }

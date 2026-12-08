@@ -157,6 +157,20 @@ export interface Invoice {
   bank_refunded_client_by?: string | null;
   /** That user's display name, for the caption; null → caption without a name. */
   bank_refunded_client_by_name?: string | null;
+  /**
+   * Flag "Không phải tiền NH" (owner card A, po.md §14.8, contract
+   * dev/bank-flag-contract.md): true on a manual release that is not bank
+   * money. False on every row that cannot carry it. A flagged row answers
+   * `bank_credit_drawn: false` and keeps `bank_credit_kind: "manual"`. Absent
+   * on an API from before the flag.
+   */
+  not_bank_money?: boolean;
+  /** When the flag was set (ISO 8601, UTC). Null = not flagged. */
+  not_bank_money_at?: string | null;
+  /** Who set the flag (user id); may turn null if that user is deleted while the flag stays. */
+  not_bank_money_by?: string | null;
+  /** That user's display name, for the caption; null → caption without a name. */
+  not_bank_money_by_name?: string | null;
 }
 
 /** A release's kind on the bank credit (S3-BE-6): typed by a user, a bank refund of an expense, or a paid facture. */
@@ -211,6 +225,14 @@ export interface CreateInvoicePayload {
    * existing (on update) / false (on create).
    */
   is_cash_advance?: boolean;
+  /**
+   * Flag "Không phải tiền NH" (S3-BE-10). Only valid on a manual release
+   * (type='released_funds', not a cash advance): the backend returns 400
+   * not_bank_money_not_allowed when true is sent elsewhere. Omitted = keep
+   * existing (on update) / false (on create). A PUT whose body is only this
+   * key is the detail's one-tap toggle.
+   */
+  not_bank_money?: boolean;
 }
 
 export type UpdateInvoicePayload = Partial<CreateInvoicePayload>;

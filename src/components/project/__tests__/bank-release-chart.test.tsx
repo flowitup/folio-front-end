@@ -14,7 +14,12 @@ import type { BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { BankReleaseChart } from "../bank-release-chart";
 
 /** The meta of an API from before the tick: today's funds_released_total, every release a draw. */
-const before = (drawnTotal: number): BankCreditMeta => ({ drawnTotal, ruleA: false, clientPayments: null });
+const before = (drawnTotal: number): BankCreditMeta => ({
+  drawnTotal,
+  ruleA: false,
+  clientPayments: null,
+  notBankMoney: null,
+});
 
 vi.mock("next-intl", () => ({
   useTranslations: (namespace?: string) => {
@@ -264,17 +269,21 @@ describe("BankReleaseChart", () => {
   describe("bank rule A (po.md §14, S3-BE-6 contract)", () => {
     const ruleA = (
       drawnTotal: number,
-      clientPayments: BankCreditMeta["clientPayments"] = null
-    ): BankCreditMeta => ({ drawnTotal, ruleA: true, clientPayments });
+      clientPayments: BankCreditMeta["clientPayments"] = null,
+      notBankMoney: BankCreditMeta["notBankMoney"] = null
+    ): BankCreditMeta => ({ drawnTotal, ruleA: true, clientPayments, notBankMoney });
     // Nhà 5 – Vitry as seeded: one manual release, two client payments, nothing ticked.
-    const vitryRows = (ticked = false) => [
+    const vitryRows = (ticked = false, notBank = false) => [
       makeRelease({
         invoice_number: "VIT-2026-0093",
         total_amount: 1500,
         issue_date: "2026-09-22",
         bank_credit_kind: "manual",
-        bank_credit_drawn: true,
+        bank_credit_drawn: !notBank,
         bank_refunded_client_at: null,
+        not_bank_money: notBank,
+        not_bank_money_at: notBank ? "2026-12-08T14:40:00+00:00" : null,
+        not_bank_money_by_name: notBank ? "Admin Demo" : null,
       }),
       makeRelease({
         invoice_number: "FR-2026-0001",
@@ -342,6 +351,34 @@ describe("BankReleaseChart", () => {
       );
       // Largest and last draw are taken over the drawn rows only.
       expect(screen.getByTestId("bank-release-stats").textContent).toContain("46\u202f337,13\u00a0€");
+    });
+
+    it("flag S3-BE-10: the 1 500,00 € release flagged \"Không phải tiền NH\" gives 185 000,00 € and is named under the bar", () => {
+      const rows = vitryRows(false, true);
+      render(
+        <BankReleaseChart
+          credit={185000}
+          bankCredit={ruleA(0, { total: 93061.68, count: 2, bankRefundedTotal: 0, bankRefundedCount: 0 }, { total: 1500, count: 1 })}
+          invoices={rows}
+          expensesHref="/vi/projects/p1/invoices"
+        />
+      );
+      expect(screen.getByTestId("bank-release-remaining").textContent).toBe("185 000,00 €");
+      // The flagged release is no segment.
+      expect(screen.queryByTestId(`bank-release-draw-${rows[0].id}`)).not.toBeInTheDocument();
+      const line = screen.getByTestId("bank-release-not-bank");
+      expect(line.textContent).toBe('dashboard.bankRelease.notBankMoney({"amount":"1 500,00 €","count":1})');
+      expect(line.querySelector("a")?.getAttribute("href")).toBe("/vi/projects/p1/invoices?type=released_funds");
+    });
+
+    it("flag S3-BE-10: no line while nothing is flagged, and none on an API from before the flag", () => {
+      const { unmount } = render(
+        <BankReleaseChart credit={185000} bankCredit={ruleA(1500, null, { total: 0, count: 0 })} invoices={vitryRows()} />
+      );
+      expect(screen.queryByTestId("bank-release-not-bank")).not.toBeInTheDocument();
+      unmount();
+      render(<BankReleaseChart credit={185000} bankCredit={before(1500)} invoices={vitryRows(false, true)} />);
+      expect(screen.queryByTestId("bank-release-not-bank")).not.toBeInTheDocument();
     });
 
     it("never shows credit − funds_released_total: the figure is the API's drawn total", () => {

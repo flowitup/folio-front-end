@@ -3,9 +3,12 @@ import type { Invoice } from "@/types/invoice";
 import {
   computeBankReleaseMetrics,
   computeCustomerPayments,
+  computeManualReleases,
   buildDrawSeries,
   readBankCreditMeta,
   bankDrawKindOf,
+  isManualRelease,
+  isNotBankMoney,
   type BankCreditMetaSource,
 } from "@/lib/dashboard/bank-release-metrics";
 import { formatEURExact } from "@/lib/utils/formatters";
@@ -146,6 +149,7 @@ describe("customer payments (factures marked paid)", () => {
       drawnTotal: 5068.4,
       ruleA: false,
       clientPayments: null,
+      notBankMoney: null,
     });
   });
 
@@ -172,14 +176,20 @@ describe("customer payments (factures marked paid)", () => {
 // tick control's: see invoice-detail-bank-tick.test.tsx.
 
 const TICKED_AT = "2026-12-08T12:30:05+00:00";
-const manual = (amount: number, issue_date = "2026-09-22") =>
+const FLAGGED_AT = "2026-12-08T14:40:00+00:00";
+const manual = (amount: number, issue_date = "2026-09-22", notBank = false) =>
   mkInvoice({
     type: "released_funds",
     issue_date,
     total_amount: amount,
     bank_credit_kind: "manual",
-    bank_credit_drawn: true,
+    // A manual release flagged "Không phải tiền NH" is not drawn (contract S3-BE-10).
+    bank_credit_drawn: !notBank,
     bank_refunded_client_at: null,
+    not_bank_money: notBank,
+    not_bank_money_at: notBank ? FLAGGED_AT : null,
+    not_bank_money_by: notBank ? "u-admin" : null,
+    not_bank_money_by_name: notBank ? "Admin Demo" : null,
   });
 const cashAdvance = (amount: number) =>
   mkInvoice({
@@ -238,6 +248,9 @@ function metaOf(rows: Invoice[]): BankCreditMetaSource {
     bank_credit_client_payments_count: rows.filter(isClient).length,
     bank_credit_client_payments_refunded_total: sum((inv) => isClient(inv) && inv.bank_credit_drawn === true),
     bank_credit_client_payments_refunded_count: rows.filter((inv) => isClient(inv) && inv.bank_credit_drawn === true)
+      .length,
+    bank_credit_manual_not_bank_total: sum((inv) => inv.bank_credit_kind === "manual" && isNotBankMoney(inv)),
+    bank_credit_manual_not_bank_count: rows.filter((inv) => inv.bank_credit_kind === "manual" && isNotBankMoney(inv))
       .length,
   };
 }
@@ -338,10 +351,117 @@ describe("bank rule A — golden cases (po.md §14.6)", () => {
     expect(metrics.pctClamped).toBe(100);
   });
 
-  it("follows the API's word for a row, so a future flag on manual releases needs no client change", () => {
+  it("follows the API's word for a row: a flagged manual release is not drawn", () => {
     // Contract §4: a manual release flagged "not bank money" answers drawn: false.
     const flagged = { ...manual(1_500), bank_credit_drawn: false };
     expect(buildDrawSeries([flagged]).draws).toEqual([]);
     expect(bankDrawKindOf(flagged)).toBe("manual");
+  });
+});
+
+// ─── Flag "Không phải tiền NH" on manual releases (owner card A, 13:57Z; S3-BE-10) ─
+// Unset = bank money, so today's figures do not move. A flagged manual row is
+// not deducted from "Chưa giải ngân"; the purse figures do not change.
+
+describe("flag \"Không phải tiền NH\" — golden cases (po.md §14.8)", () => {
+  // Numbers as po.md §14.8 (the PO's acceptance); dev/bank-flag-contract.md §8
+  // numbers some of the same cases differently.
+  const vitry = (flag: { manual?: boolean; tickFirst?: boolean; tickSecond?: boolean } = {}) => [
+    manual(1500, "2026-09-22", !!flag.manual),
+    clientPayment(46_724.55, !!flag.tickFirst, "2026-08-28", "FR-2026-0001"),
+    clientPayment(46_337.13, !!flag.tickSecond, "2026-10-30", "FR-2026-0002"),
+    cashAdvance(400),
+    cashAdvance(500),
+    expense(2_755.2),
+  ];
+
+  it("G10: nothing flagged, Vitry still reads 183 500,00 € and no row is flagged", () => {
+    const { meta, metrics, figure } = card(185_000, vitry());
+    expect(metrics.remaining).toBe(183_500);
+    expect(figure).toBe("183\u202f500,00\u00a0€");
+    expect(meta.notBankMoney).toEqual({ total: 0, count: 0 });
+  });
+
+  it("G11: the 1 500,00 € manual release flagged gives 185 000,00 €, no draw left, purse unchanged", () => {
+    const flagged = card(185_000, vitry({ manual: true }));
+    expect(flagged.metrics.remaining).toBe(185_000);
+    expect(flagged.figure).toBe("185\u202f000,00\u00a0€");
+    // No segment left: the bar is all "Chưa giải ngân" (headline "…chưa giải ngân lần nào").
+    expect(flagged.series.draws).toEqual([]);
+    expect(flagged.metrics.pct).toBe(0);
+    // The breakdown line: "Không phải tiền NH: 1 500,00 € · 1 khoản".
+    expect(flagged.meta.notBankMoney).toEqual({ total: 1500, count: 1 });
+    expect(computeManualReleases(vitry({ manual: true }))).toEqual({
+      total: 1500,
+      count: 1,
+      notBankTotal: 1500,
+      notBankCount: 1,
+    });
+    // The purse side does not move: funds_released_total stays 94 561,68.
+    expect(metaOf(vitry({ manual: true })).funds_released_total).toBe(94_561.68);
+    expect(metaOf(vitry()).funds_released_total).toBe(94_561.68);
+  });
+
+  it("G12: the flag removed, 183 500,00 € again and the line is gone", () => {
+    const unflagged = card(185_000, vitry());
+    expect(unflagged.metrics.remaining).toBe(183_500);
+    expect(unflagged.meta.notBankMoney?.count).toBe(0);
+    expect(unflagged.series.draws.map((d) => [d.amount, d.kind])).toEqual([[1500, "manual"]]);
+  });
+
+  it("G13: G11 with every client payment ticked gives 185 000 − 93 061,68 = 91 938,32 €", () => {
+    const { metrics, figure, series } = card(185_000, vitry({ manual: true, tickFirst: true, tickSecond: true }));
+    expect(metrics.remaining).toBe(91_938.32);
+    expect(figure).toBe("91\u202f938,32\u00a0€");
+    expect(series.draws.map((d) => d.kind)).toEqual(["client_payment", "client_payment"]);
+  });
+
+  it("G14: one manual release flagged, one not, and a cash advance: 95 000,00", () => {
+    const { metrics, meta } = card(100_000, [manual(10_000, "2026-09-01", true), manual(5_000, "2026-09-02"), cashAdvance(500)]);
+    expect(metrics.remaining).toBe(95_000);
+    expect(meta.notBankMoney).toEqual({ total: 10_000, count: 1 });
+  });
+
+  it("G15: the tick and the flag do not touch each other: G6 ticked (69 000,00) with the manual 10 000 flagged gives 79 000,00", () => {
+    const base = [cashAdvance(500), bankRefund(1_000), clientPayment(20_000, true)];
+    expect(card(100_000, [manual(10_000), ...base]).metrics.remaining).toBe(69_000);
+    expect(card(100_000, [manual(10_000, "2026-09-22", true), ...base]).metrics.remaining).toBe(79_000);
+  });
+
+  it("G16: only a manual release takes the flag: never a cash advance, a client payment, a bank refund or an expense", () => {
+    expect(isManualRelease(manual(1_000))).toBe(true);
+    expect(isManualRelease(cashAdvance(500))).toBe(false);
+    expect(isManualRelease(clientPayment(20_000, false))).toBe(false);
+    expect(isManualRelease(clientPayment(20_000, true))).toBe(false);
+    expect(isManualRelease(bankRefund(1_000))).toBe(false);
+    expect(isManualRelease(expense(900))).toBe(false);
+    // An orphaned automatic release (its facture deleted) counts as manual on the
+    // bank credit but nobody may edit it today, so it takes no flag either.
+    const orphan = mkInvoice({
+      type: "released_funds",
+      issue_date: "2026-11-30",
+      total_amount: 700,
+      is_auto_generated: true,
+      bank_credit_kind: "manual",
+      bank_credit_drawn: true,
+    });
+    expect(bankDrawKindOf(orphan)).toBe("manual");
+    expect(isManualRelease(orphan)).toBe(false);
+  });
+
+  it("G17: an overrun manual release flagged gives the whole credit back, no \"Vượt quá\"", () => {
+    expect(card(10_000, [manual(12_000)]).metrics.remaining).toBe(-2_000);
+    const { metrics, series } = card(10_000, [manual(12_000, "2026-09-22", true)]);
+    expect(metrics.remaining).toBe(10_000);
+    expect(metrics.remaining < 0).toBe(false);
+    expect(series.draws).toEqual([]);
+  });
+
+  it("reads no flag on an API from before it", () => {
+    const old = manual(1_500);
+    delete old.not_bank_money;
+    delete old.not_bank_money_at;
+    expect(isNotBankMoney(old)).toBe(false);
+    expect(readBankCreditMeta({ bank_credit_drawn_total: 1500, funds_released_total: 1500 }).notBankMoney).toBeNull();
   });
 });

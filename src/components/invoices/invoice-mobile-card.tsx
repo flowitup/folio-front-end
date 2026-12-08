@@ -16,6 +16,7 @@ import { highlightRowTint } from "@/lib/invoices/highlight-colors";
 import { ledgerTypeOf } from "@/lib/invoices/group-invoices-by-month";
 import { isClientPayment } from "@/lib/invoices/client-payment";
 import { BankRefundedStamp } from "@/components/invoices/bank-refunded-stamp";
+import { NotBankMoneyStamp } from "@/components/invoices/not-bank-money-stamp";
 import type { Invoice, InvoiceType } from "@/types/invoice";
 
 const TYPE_STAMP_CLASS: Record<InvoiceType, string> = {
@@ -82,6 +83,7 @@ export function InvoiceMobileCard({
               {isClientPayment(invoice) ? t("clientPaidAuto") : t(`types.${ledgerTypeOf(invoice)}`)}
             </span>
             <BankRefundedStamp invoice={invoice} />
+            <NotBankMoneyStamp invoice={invoice} />
             {/* Unapplied, the "outstanding avoir" stamp says it all: no second "Avoir".
                 Applied, the badge is skipped where it reads the same as the type
                 stamp just before it (fr: both "Avoir"). */}

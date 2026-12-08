@@ -33,6 +33,8 @@ import type { Invoice, UpdateInvoicePayload, InvoiceType } from "@/types/invoice
 import { ledgerTypeOf } from "@/lib/invoices/group-invoices-by-month";
 import { isClientPayment } from "@/lib/invoices/client-payment";
 import { BankRefundedClientTick } from "@/components/invoices/bank-refunded-client-tick";
+import { NotBankMoneyFlag } from "@/components/invoices/not-bank-money-flag";
+import { isManualRelease } from "@/lib/dashboard/bank-release-metrics";
 import { expenseDeleteQuestion } from "@/lib/invoices/delete-confirm";
 import { useConfirm } from "@/hooks/use-confirm";
 
@@ -276,6 +278,12 @@ export function InvoiceDetailContent({
         <BankRefundedClientTick invoice={invoice} canTick={canManage} onUpdated={onUpdated} />
       )}
 
+      {/* Flag "Không phải tiền NH" (owner card A, S3-BE-10): on a manual release,
+          set by whoever may edit the row. Only when the API knows the flag. */}
+      {!isEditing && isManualRelease(invoice) && invoice.not_bank_money !== undefined && (
+        <NotBankMoneyFlag invoice={invoice} canFlag={canManage} onUpdated={onUpdated} />
+      )}
+
       {isEditing ? (
         <InvoiceForm
           onSubmit={handleUpdate}
@@ -304,6 +312,8 @@ export function InvoiceDetailContent({
             applied_to_invoice_id: invoice.applied_to_invoice_id ?? null,
             worker_id: invoice.worker_id ?? null,
             is_cash_advance: invoice.is_cash_advance ?? false,
+            // Only when the API knows the flag: the form then shows its control.
+            ...(invoice.not_bank_money !== undefined ? { not_bank_money: invoice.not_bank_money } : {}),
           }}
         />
       ) : (

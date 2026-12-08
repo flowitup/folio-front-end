@@ -183,14 +183,7 @@ function ClientBody({ view }: { view: ReadyView }) {
     <>
       <div data-testid="site-block-client-accepted" className="flex flex-col gap-[calc(2px/var(--zoom-here))]">
         <p className="text-step-1 text-[var(--muted)]">
-          {view.accepted
-            ? t("accepted", {
-                count: view.accepted.count,
-                list: view.accepted.quotes
-                  .map((q) => t("acceptedItem", { number: q.number, amount: formatMoney(q.total) }))
-                  .join(", "),
-              })
-            : t("acceptedNone")}
+          {view.accepted ? <AcceptedLine accepted={view.accepted} /> : t("acceptedNone")}
         </p>
         {view.accepted ? (
           <p className="text-step-5 font-semibold tabular-nums text-[var(--ink)]">{formatMoney(view.accepted.total)}</p>
@@ -244,6 +237,29 @@ function ClientBody({ view }: { view: ReadyView }) {
         </p>
       ) : null}
       {view.documents.length > 0 ? <ClientDocuments documents={view.documents} /> : null}
+    </>
+  );
+}
+
+/** Stands for the quote list inside the sentence, so each quote can be its own unbreakable piece. */
+const LIST_SLOT = "\u2063";
+
+function AcceptedLine({ accepted }: { accepted: NonNullable<ReadyView["accepted"]> }) {
+  const t = useTranslations("siteBlocks.client");
+  // "XDMA-DEV-2026-012 · 29 600,00 €" never breaks at its hyphens or its space.
+  const [before, after = ""] = t("accepted", { count: accepted.count, list: LIST_SLOT }).split(LIST_SLOT);
+  return (
+    <>
+      {before}
+      {accepted.quotes.map((q, i) => (
+        <React.Fragment key={q.number}>
+          {i > 0 ? ", " : null}
+          <span className="whitespace-nowrap" data-testid="site-block-client-quote">
+            {t("acceptedItem", { number: q.number, amount: formatMoney(q.total) })}
+          </span>
+        </React.Fragment>
+      ))}
+      {after}
     </>
   );
 }

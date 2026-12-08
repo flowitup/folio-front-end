@@ -124,6 +124,17 @@ describe("ClientInvoicesBlock — Vitry", () => {
     expect(screen.getByRole("link", { name: /Mở Báo giá & hóa đơn/ }).getAttribute("href")).toBe("/projects/vitry/billing");
   });
 
+  it("keeps each accepted quote on one line (number and amount unbroken)", async () => {
+    mockBilling.mockResolvedValue(vitry());
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const quotes = await screen.findAllByTestId("site-block-client-quote");
+    expect(quotes.map((q) => plain(q.textContent))).toEqual([
+      "XDMA-DEV-2026-005 · 155 400,00 €",
+      "XDMA-DEV-2026-012 · 29 600,00 €",
+    ]);
+    for (const q of quotes) expect(q.className).toContain("whitespace-nowrap");
+  });
+
   it("lists the four invoices, newest first, with the due date under the sent one", async () => {
     mockBilling.mockResolvedValue(vitry());
     renderVi(<ClientInvoicesBlock projectId="vitry" />);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -41,7 +41,11 @@ export function NotBankMoneyFlag({ invoice, canFlag, onUpdated }: NotBankMoneyFl
   const [lastWanted, setLastWanted] = useState<boolean | null>(null);
 
   const flagged = isNotBankMoney(invoice);
-  const inputId = `not-bank-money-${invoice.id}`;
+  // One id per rendered copy: the expenses page mounts the open row twice
+  // (phone card and desktop table, one hidden), and a shared id tied the
+  // label to the hidden copy, leaving the visible box unnamed [J1-042].
+  const copyId = useId();
+  const inputId = `not-bank-money-${invoice.id}-${copyId}`;
   const helpId = `${inputId}-help`;
 
   const save = async (notBank: boolean) => {

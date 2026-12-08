@@ -296,9 +296,11 @@ export default function DashboardPage() {
       budget: budgetMetrics,
       purses: pursesFromSpentByPurseAndType(activeMeta.spentByPurseAndType),
       cashAdvanced: activeMeta.companyCashAdvancedTotal ?? null,
+      // The company tile's own "Đã chi" (the figure the tile prints): quoted, not re-added.
+      companyTileSpent: purses.find((purse) => purse.key === "company")?.spent ?? null,
       laborUnpaid: typeof laborUnpaid === "number" ? laborUnpaid : null,
     }),
-    [budgetMetrics, activeMeta.spentByPurseAndType, activeMeta.companyCashAdvancedTotal, laborUnpaid]
+    [budgetMetrics, activeMeta.spentByPurseAndType, activeMeta.companyCashAdvancedTotal, purses, laborUnpaid]
   );
   const typeBuckets = useMemo(
     () =>

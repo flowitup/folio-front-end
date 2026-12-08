@@ -28,6 +28,12 @@ export interface SiteRemainingInput {
   purses: { company: PurseSpend | null; personal: PurseSpend | null; unassigned: PurseSpend | null };
   /** Cash advanced from the company purse ("tiền mặt ứng trước"): not an expense. */
   cashAdvanced: number | null;
+  /**
+   * The company purse tile's own "Đã chi", as the tile prints it (`buildPurseViews`).
+   * The explainer quotes it and never adds the cash advance to the purse a
+   * second time (TL should-fix 2 of 22:30Z: one sum, one place). Null: no line.
+   */
+  companyTileSpent: number | null;
   /** "Lương chưa trả" of the site, when the caller may see it; null hides the line. */
   laborUnpaid: number | null;
 }
@@ -41,7 +47,7 @@ export interface SiteRemainingParts {
   company: { cents: number; count: number };
   personal: { cents: number; count: number };
   unassigned: { cents: number; count: number };
-  /** The company purse tile's "Đã chi": company spend + cash advanced. Null without the advance figure. */
+  /** The company purse tile's "Đã chi", quoted from the tile. Null without the tile's figure. */
   companyTileSpentCents: number | null;
   cashAdvancedCents: number | null;
   laborUnpaidCents: number | null;
@@ -114,7 +120,7 @@ export function buildSiteRemainingExplainer(input: SiteRemainingInput): SiteRema
       company: { cents: cents(company.total), count: company.count },
       personal: { cents: cents(personal.total), count: personal.count },
       unassigned: { cents: cents(unassigned.total), count: unassigned.count },
-      companyTileSpentCents: cashAdvancedCents === null ? null : cents(company.total) + cashAdvancedCents,
+      companyTileSpentCents: typeof input.companyTileSpent === "number" ? cents(input.companyTileSpent) : null,
       cashAdvancedCents,
       laborUnpaidCents: typeof input.laborUnpaid === "number" ? cents(input.laborUnpaid) : null,
     },

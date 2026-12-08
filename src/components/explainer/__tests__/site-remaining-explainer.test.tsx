@@ -22,6 +22,7 @@ const vitry: SiteRemainingInput = {
     unassigned: { total: 1861.2, count: 6 },
   },
   cashAdvanced: 900,
+  companyTileSpent: 88578.5,
   laborUnpaid: 13750,
 };
 

@@ -17,6 +17,7 @@ const vitry: SiteRemainingInput = {
     unassigned: { total: 1861.2, count: 6 },
   },
   cashAdvanced: 900,
+  companyTileSpent: 88578.5,
   laborUnpaid: 13750,
 };
 
@@ -73,8 +74,15 @@ describe("buildSiteRemainingExplainer (Còn lại để chi, site hero)", () => 
     expect(m).toEqual({ status: "error", reason: "mismatch" });
   });
 
-  it("without the cash advance figure the tile line is left out, the rest stands", () => {
-    const m = buildSiteRemainingExplainer({ ...vitry, cashAdvanced: null, laborUnpaid: null });
+  it("quotes the company tile's own Đã chi and never adds company + cash advance again", () => {
+    // A tile that reads 88 578,49 € is quoted as 88 578,49 €, whatever company + advance would give.
+    const m = buildSiteRemainingExplainer({ ...vitry, companyTileSpent: 88578.49 });
+    expect(m.status).toBe("ready");
+    if (m.status === "ready") expect(m.parts.companyTileSpentCents).toBe(8857849);
+  });
+
+  it("without the tile's figure the tile line is left out, the rest stands", () => {
+    const m = buildSiteRemainingExplainer({ ...vitry, companyTileSpent: null, laborUnpaid: null });
     expect(m.status).toBe("ready");
     if (m.status === "ready") {
       expect(m.parts.companyTileSpentCents).toBeNull();

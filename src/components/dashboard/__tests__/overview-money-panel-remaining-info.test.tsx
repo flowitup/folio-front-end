@@ -40,6 +40,7 @@ function renderHero(opts: { budget?: number | null; spent?: number; released?: n
     budget: budgetMetrics,
     purses: pursesFromSpentByPurseAndType("field" in opts ? opts.field : VITRY_PURSES),
     cashAdvanced: 900,
+    companyTileSpent: 88578.5,
     laborUnpaid: 13750,
   };
   const props: OverviewMoneyPanelProps = {

@@ -473,3 +473,45 @@ describe("Chi phí — month stamps and headers start with a capital [TL wave 2,
     expect(within(table).getByTestId("labor-service-month-desktop").textContent).toBe(june);
   });
 });
+
+describe("Chi phí — bank stamp on ticked client payments (S3-WEB-12, po.md §14.4)", () => {
+  it("stamps the ticked client payment's row, not the unticked one", async () => {
+    const ticked = makeInvoice({
+      id: "cp-ticked",
+      invoice_number: "FR-2026-0002",
+      type: "released_funds",
+      source_billing_document_id: "fact-2",
+      is_auto_generated: true,
+      total_amount: 46337.13,
+      bank_credit_kind: "client_payment",
+      bank_credit_drawn: true,
+      bank_refunded_client_at: "2026-12-08T10:02:00Z",
+    });
+    const unticked = makeInvoice({
+      id: "cp-unticked",
+      invoice_number: "FR-2026-0003",
+      type: "released_funds",
+      source_billing_document_id: "fact-3",
+      is_auto_generated: true,
+      total_amount: 46724.55,
+      bank_credit_kind: "client_payment",
+      bank_credit_drawn: false,
+      bank_refunded_client_at: null,
+    });
+    mockFetch.mockResolvedValue({
+      invoices: [CEDEO, ticked, unticked],
+      total: 3,
+      funds_released_total: 93061.68,
+      funds_released_company_total: 0,
+      funds_released_personal_total: 0,
+      company_spent_total: 2755.2,
+      personal_spent_total: 0,
+      company_name: "ACME SARL",
+    });
+    const table = await renderLoaded();
+    const stamp = within(table).getByTestId("bank-refunded-stamp-cp-ticked");
+    expect(stamp.textContent).toBe("invoices.bankTick.stamp");
+    expect(within(table).queryByTestId("bank-refunded-stamp-cp-unticked")).toBeNull();
+    expect(within(table).queryByTestId("bank-refunded-stamp-cedeo")).toBeNull();
+  });
+});

@@ -22,6 +22,7 @@ import { BankReleaseChart } from "@/components/project/bank-release-chart";
 import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { InvoiceDetailRow } from "@/components/invoices/invoice-detail-row";
 import { InvoiceMobileCard } from "@/components/invoices/invoice-mobile-card";
+import { BankRefundedStamp } from "@/components/invoices/bank-refunded-stamp";
 import { InvoiceHighlightPicker } from "@/components/invoices/invoice-highlight-picker";
 import { highlightRowTint } from "@/lib/invoices/highlight-colors";
 import { InvoiceExportDialog } from "@/components/invoices/invoice-export-dialog";
@@ -973,6 +974,11 @@ export default function InvoicesPage() {
                                         {isClientPayment(invoice) ? t("clientPaidAuto") : t("auto")}
                                       </span>
                                     )}
+                                    <BankRefundedStamp
+                                      invoice={invoice}
+                                      className="ml-2"
+                                      data-testid={`bank-refunded-stamp-${invoice.id}`}
+                                    />
                                     {invoice.type === "released_funds" && invoice.is_cash_advance && (
                                       <span
                                         className="stamp accent ml-2"

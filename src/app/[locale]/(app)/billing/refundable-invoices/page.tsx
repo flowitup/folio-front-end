@@ -352,11 +352,16 @@ export default function RefundableInvoicesPage() {
               scroll. Headers and the company name wrap at every width (one
               word per line at worst), cells keep 12 px between columns, and
               what must not break stays on one line: the expense number, the
-              amount and, from 1280 px, the status pill (L0-06 b). The file
-              chip gives back 40 px between 1280 and 1399 px (its full name
-              stays in its title); one ranged rule, because a separate
-              min-[1400px] rule sorts before xl in Tailwind's output (px vs
-              rem) and lost. Below 1280 the table wraps as before. */}
+              amount and, from 1280 px, the status pill (L0-06 b). Between
+              1280 and 1439 px the payer sits under the recipient, in the same
+              cell, with both header words (po §8.1, way a): in its own 49 px
+              column "Thẻ cá nhân anh Quân" took five lines, stacked it takes
+              two; and the file chip gives back 40 px (its full name stays in
+              its title). The range ends at 1440, not 1400: from 1400 to
+              1439 px the eleven separate columns overflowed the box by up to
+              41 px. Ranged rules (xl + max-[1440px]), because a separate
+              min-[1440px] rule sorts before xl in Tailwind's output (px vs
+              rem) and loses. Below 1280 the table wraps as before. */}
           <div className="hidden overflow-x-auto lg:block" data-testid="refundable-table">
           <table className="w-full text-sm">
             <thead>
@@ -364,8 +369,13 @@ export default function RefundableInvoicesPage() {
                 {multiCompany && <th className="pb-2 pr-3 font-medium">{t("columns.company")}</th>}
                 <th className="pb-2 pr-3 font-medium">{t("columns.project")}</th>
                 <th className="pb-2 pr-3 font-medium">{t("columns.invoiceNumber")}</th>
-                <th className="pb-2 pr-3 font-medium">{t("columns.recipient")}</th>
-                <th className="pb-2 pr-3 font-medium">{t("columns.paidBy")}</th>
+                <th className="pb-2 pr-3 font-medium" data-testid="refundable-head-recipient">
+                  {t("columns.recipient")}
+                  <span className="hidden xl:max-[1440px]:block">{t("columns.paidBy")}</span>
+                </th>
+                <th className="pb-2 pr-3 font-medium xl:max-[1440px]:hidden" data-testid="refundable-head-paid-by">
+                  {t("columns.paidBy")}
+                </th>
                 <th className="pb-2 pr-3 font-medium">{t("columns.issueDate")}</th>
                 <th className="pb-2 pr-3 font-medium text-right">{t("columns.total")}</th>
                 <th className="pb-2 pr-3 font-medium">{t("columns.invoice")}</th>
@@ -392,18 +402,28 @@ export default function RefundableInvoicesPage() {
                   <td className="whitespace-nowrap py-3 pr-3 font-mono text-xs">
                     {expense.invoice_number}
                   </td>
-                  <td className="py-3 pr-3">{expense.recipient_name}</td>
-                  <td className="py-3 pr-3" data-testid="refundable-row-paid-by">
-                    {/* From 1400 px the payer ("Thẻ cá nhân anh Quân") gets two
+                  <td className="py-3 pr-3" data-testid="refundable-row-recipient">
+                    {/* 1280-1439 px: a 100 px floor keeps the recipient on one
+                        line and the payer under it on two. */}
+                    <span className="block xl:max-[1440px]:min-w-[100px]">{expense.recipient_name}</span>
+                    <span
+                      className="hidden text-muted-foreground xl:max-[1440px]:block"
+                      data-testid="refundable-row-paid-by-stacked"
+                    >
+                      {expense.payment_method_label ?? "—"}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-3 xl:max-[1440px]:hidden" data-testid="refundable-row-paid-by">
+                    {/* From 1440 px the payer ("Thẻ cá nhân anh Quân") gets two
                         lines, not four: a floor on an inner block, because a
                         min-width on a table cell does not size its column. */}
-                    <span className="block min-[1400px]:min-w-[84px]">{expense.payment_method_label ?? "—"}</span>
+                    <span className="block min-[1440px]:min-w-[84px]">{expense.payment_method_label ?? "—"}</span>
                   </td>
                   <td className="py-3 pr-3 tabular-nums">{formatDate(expense.issue_date)}</td>
                   <td className="whitespace-nowrap py-3 pr-3 text-right tabular-nums" data-testid="refundable-row-amount">
                     {formatEUR(expense.total_amount)}
                   </td>
-                  <td className="py-3 pr-3 xl:max-[1400px]:[&_button]:max-w-[100px]" data-testid="refundable-row-invoice">
+                  <td className="py-3 pr-3 xl:max-[1440px]:[&_button]:max-w-[100px]" data-testid="refundable-row-invoice">
                     <RefundableExpenseAttachmentsCell attachments={expense.attachments} />
                   </td>
                   <td className="py-3 pr-3">

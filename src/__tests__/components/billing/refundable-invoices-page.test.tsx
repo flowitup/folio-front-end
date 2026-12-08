@@ -607,13 +607,59 @@ describe("RefundableInvoicesPage — layouts", () => {
     const project = table().getByTestId("refundable-row-project");
     expect(project.textContent).toBe("Tower Block");
     expect(project.className.split(/\s+/)).toContain("xl:min-w-[160px]");
-    // The file chip gives back width between 1280 and 1399 px only, in one
-    // ranged rule; from 1400 px its own 140 px applies again. (A separate
-    // min-[1400px] rule is emitted before xl and never won.)
+    // The file chip gives back width between 1280 and 1439 px only, in one
+    // ranged rule; from 1440 px its own 140 px applies again. (A separate
+    // min-[1440px] rule is emitted before xl and never wins.)
     const invoice = table().getByTestId("refundable-row-invoice");
     const classes = invoice.className.split(/\s+/);
-    expect(classes).toContain("xl:max-[1400px]:[&_button]:max-w-[100px]");
-    expect(classes.filter((c) => c.includes("max-w-"))).toEqual(["xl:max-[1400px]:[&_button]:max-w-[100px]"]);
+    expect(classes).toContain("xl:max-[1440px]:[&_button]:max-w-[100px]");
+    expect(classes.filter((c) => c.includes("max-w-"))).toEqual(["xl:max-[1440px]:[&_button]:max-w-[100px]"]);
+  });
+
+  it("from 1280 to 1439 px puts the payer under the recipient, both header words kept (S4-H-1, po §8.1 way a)", async () => {
+    mockFetch.mockResolvedValue({
+      items: [makeExpense({ payment_method_label: "Thẻ cá nhân anh Quân" })],
+      total: 1,
+      summary: null,
+    });
+    render(<RefundableInvoicesPage />);
+
+    await waitFor(() => table().getByText("Tower Block"));
+    const ranged = "xl:max-[1440px]";
+    // In its own column the payer had 49 px at 1280 and read on five lines.
+    // In that range its column is hidden, header and cells alike...
+    const payerHead = table().getByTestId("refundable-head-paid-by");
+    expect(payerHead.textContent).toBe("Paid by");
+    expect(payerHead.className.split(/\s+/)).toContain(`${ranged}:hidden`);
+    const payerCell = table().getByTestId("refundable-row-paid-by");
+    expect(payerCell.textContent).toBe("Thẻ cá nhân anh Quân");
+    expect(payerCell.className.split(/\s+/)).toContain(`${ranged}:hidden`);
+    // ...and the recipient's header and cell show it on a second line,
+    // hidden outside the range, so every width shows it exactly once.
+    const recipientHead = table().getByTestId("refundable-head-recipient");
+    expect(recipientHead.textContent).toBe("RecipientPaid by");
+    const headLine = within(recipientHead).getByText("Paid by");
+    expect(headLine.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", `${ranged}:block`]));
+    const recipientCell = table().getByTestId("refundable-row-recipient");
+    expect(within(recipientCell).getByText("Acme Supplies").className.split(/\s+/)).toContain(
+      `${ranged}:min-w-[100px]`
+    );
+    const stacked = within(recipientCell).getByTestId("refundable-row-paid-by-stacked");
+    expect(stacked.textContent).toBe("Thẻ cá nhân anh Quân");
+    expect(stacked.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", `${ranged}:block`]));
+    // The row keeps one cell per header (the pair hidden in a range stays in the DOM).
+    expect(payerCell.closest("tr")!.querySelectorAll("td")).toHaveLength(
+      screen.getByTestId("refundable-table").querySelectorAll("th").length
+    );
+  });
+
+  it("shows a dash for a missing payer in the stacked line too", async () => {
+    mockFetch.mockResolvedValue({ items: [makeExpense({ payment_method_label: null })], total: 1, summary: null });
+    render(<RefundableInvoicesPage />);
+
+    await waitFor(() => table().getByText("Tower Block"));
+    expect(table().getByTestId("refundable-row-paid-by").textContent).toBe("—");
+    expect(table().getByTestId("refundable-row-paid-by-stacked").textContent).toBe("—");
   });
 
   it("keeps 12 px between columns, never 16, so eleven columns fit in 988 px at 1280 (S4-H-1)", async () => {
@@ -632,10 +678,10 @@ describe("RefundableInvoicesPage — layouts", () => {
     // Every column but the last keeps its 12 px gap.
     const headers = Array.from(screen.getByTestId("refundable-table").querySelectorAll("th"));
     for (const th of headers.slice(0, -1)) expect(th.className.split(/\s+/)).toContain("pr-3");
-    // From 1400 px the payer keeps two lines, not four: a floor on an inner
+    // From 1440 px the payer keeps two lines, not four: a floor on an inner
     // block (a min-width on the cell itself does not size the column).
     const payer = table().getByTestId("refundable-row-paid-by");
-    expect(payer.querySelector("span")!.className.split(/\s+/)).toContain("min-[1400px]:min-w-[84px]");
+    expect(payer.querySelector("span")!.className.split(/\s+/)).toContain("min-[1440px]:min-w-[84px]");
     // The sideways scroll stays only as a safety net for a word longer than the page.
     expect(screen.getByTestId("refundable-table").className.split(/\s+/)).toContain("overflow-x-auto");
   });
@@ -748,8 +794,12 @@ describe("RefundableInvoicesPage — payer and filters (QA3 expenses-invoices-07
       summary: null,
     });
     render(<RefundableInvoicesPage />);
-    await waitFor(() => table().getByText("Carte perso François"));
-    expect(table().getByText("Paid by")).toBeDefined();
+    // The payer's own column, and the line under the recipient between 1280
+    // and 1439 px (CSS shows one of the two; jsdom sees both).
+    await waitFor(() => expect(table().getAllByText("Carte perso François")).toHaveLength(2));
+    expect(table().getByTestId("refundable-row-paid-by").textContent).toBe("Carte perso François");
+    expect(table().getByTestId("refundable-row-paid-by-stacked").textContent).toBe("Carte perso François");
+    expect(table().getByTestId("refundable-head-paid-by").textContent).toBe("Paid by");
     // Name first, as everywhere (planning-shell); the address is the cell's tooltip.
     expect(table().getByText("Tower Block").getAttribute("title")).toBe("12 rue des Lilas");
   });

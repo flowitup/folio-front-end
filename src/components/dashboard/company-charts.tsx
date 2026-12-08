@@ -16,6 +16,7 @@ import { buildTypeMonthlyBuckets, EXPENSE_TYPES, monthKeyToDate, type TypeMonthl
 import { companyLabor, type ProjectLaborInput } from "@/lib/projects/company-labor";
 import type { CompanyProjectCard } from "@/lib/dashboard/company-overview";
 import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
+import { ErrorState } from "@/components/ui/error-state";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { formatDays } from "@/components/labor/format-days";
 import { fmtEUR } from "@/lib/projects/budget-display";
@@ -79,7 +80,11 @@ interface Props {
 
 export function CompanyCharts({ projects, laborInputs, cards }: Props) {
   const t = useTranslations("dashboard.company");
+  const tInvoices = useTranslations("invoices");
+  const tErrors = useTranslations("errors");
   const [spend, setSpend] = useState<{ invoices: Invoice[]; failed: number } | null>(null);
+  // Bumped by "Thử lại" when no project's expenses could be loaded.
+  const [reloadKey, setReloadKey] = useState(0);
   const ids = projects.map((p) => p.id).join(",");
   const thisMonth = parisDayKey().slice(0, 7);
 
@@ -94,7 +99,10 @@ export function CompanyCharts({ projects, laborInputs, cards }: Props) {
     };
     // Keyed on the project ids: the list object changes on every silent refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
+  }, [ids, reloadKey]);
+  // J1-003: every project's expenses failed, so there is no figure to draw.
+  // The chart shows "—" and an error with "Thử lại", never 0 €.
+  const allFailed = spend !== null && projects.length > 0 && spend.failed >= projects.length;
 
   const buckets = useMemo(() => {
     if (!spend) return EMPTY_BUCKETS;
@@ -109,8 +117,16 @@ export function CompanyCharts({ projects, laborInputs, cards }: Props) {
   return (
     <section className="flex flex-col gap-5" data-testid="company-charts">
       <div>
-        <OverviewTypeMinis buckets={buckets} viewExpenseHref={null} unavailable={!spend} />
-        {spend && spend.failed > 0 && (
+        <OverviewTypeMinis buckets={buckets} viewExpenseHref={null} unavailable={!spend || allFailed} />
+        {allFailed ? (
+          <ErrorState
+            className="mt-3"
+            title={tInvoices("loadListFailed")}
+            retryLabel={tErrors("unavailable.retry")}
+            onRetry={() => setReloadKey((k) => k + 1)}
+            data-testid="company-spend-error"
+          />
+        ) : spend && spend.failed > 0 && (
           <p className="mt-2 text-[13px]" style={{ color: "var(--muted)" }}>
             {t("spendPartial", { count: spend.failed })}
           </p>

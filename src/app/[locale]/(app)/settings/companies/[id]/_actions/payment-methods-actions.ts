@@ -30,6 +30,7 @@ import {
   createPaymentMethod,
   updatePaymentMethod,
   deletePaymentMethod,
+  setDefaultPaymentMethod,
 } from "@/lib/api/payment-methods-api";
 import { getSession } from "@/lib/auth/session";
 import type { PaymentMethod, PaymentPurse } from "@/lib/api/payment-methods-api";
@@ -224,6 +225,26 @@ export async function deletePaymentMethodAction(
   if (!isUuid(companyId) || !isUuid(id)) return invalid();
   try {
     await deletePaymentMethod(companyId, id);
+    const data = await fetchPaymentMethods(companyId);
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: await classifyBackendError(err) };
+  }
+}
+
+/**
+ * Set (a method id) or clear (null) the company's "Mặc định khi trả lương",
+ * then refetch the list so every row's `isDefault` is the server's.
+ */
+export async function setWageDefaultMethodAction(
+  companyId: string,
+  methodId: string | null
+): Promise<ActionResult<PaymentMethod[]>> {
+  const auth = await requireSession();
+  if (!auth.ok) return auth;
+  if (!isUuid(companyId) || (methodId !== null && !isUuid(methodId))) return invalid();
+  try {
+    await setDefaultPaymentMethod(companyId, methodId);
     const data = await fetchPaymentMethods(companyId);
     return { ok: true, data };
   } catch (err) {

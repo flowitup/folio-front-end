@@ -9,6 +9,8 @@
  * - Inline edit (builtin): rename works via PATCH
  * - Duplicate label error → toast.error
  * - usageCount > 0 → usage badge rendered
+ * - "Mặc định khi trả lương": one switch per active row, on for the server's
+ *   default only; on sends the id, off sends null; a refusal changes nothing
  *
  * Interaction strategy: fireEvent.change for inputs (no userEvent + fake timers),
  * fireEvent.click for buttons. Heavy async tests use { timeout: 15000 }.
@@ -58,6 +60,8 @@ vi.mock("next-intl", () => {
       "toasts.created": "Payment method added",
       "toasts.renamed": "Payment method renamed",
       "toasts.deleted": "Payment method removed",
+      "toasts.updated": "Payment method updated",
+      "wageDefault.label": "Default for wages",
     },
     "paymentMethods.builtins": {
       cash: "Cash",
@@ -97,6 +101,7 @@ vi.mock(
     createPaymentMethodAction: vi.fn(),
     updatePaymentMethodAction: vi.fn(),
     deletePaymentMethodAction: vi.fn(),
+    setWageDefaultMethodAction: vi.fn(),
   })
 );
 
@@ -107,6 +112,7 @@ import {
   createPaymentMethodAction,
   updatePaymentMethodAction,
   deletePaymentMethodAction,
+  setWageDefaultMethodAction,
 } from "@/app/[locale]/(app)/settings/companies/[id]/_actions/payment-methods-actions";
 
 const mockToast = toast as unknown as {
@@ -119,6 +125,7 @@ const mockToast = toast as unknown as {
 const mockCreate = vi.mocked(createPaymentMethodAction);
 const mockUpdate = vi.mocked(updatePaymentMethodAction);
 const mockDelete = vi.mocked(deletePaymentMethodAction);
+const mockSetWageDefault = vi.mocked(setWageDefaultMethodAction);
 
 // ---- Fixtures ----
 
@@ -505,4 +512,87 @@ describe("PaymentMethodsSection — inline edit / rename", () => {
     },
     15000
   );
+});
+
+describe("PaymentMethodsSection — \"Mặc định khi trả lương\" (po.md §2.2)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const WITH_DEFAULT = [{ ...BUILTIN_METHOD, isDefault: true }, { ...CUSTOM_METHOD, isDefault: false }];
+  const switchOf = (id: string) => screen.getByTestId(`wage-default-${id}`) as HTMLInputElement;
+
+  it("each active row carries the switch, on for the server's default only, named with the method", () => {
+    renderSection(WITH_DEFAULT);
+    expect(switchOf(BUILTIN_METHOD.id)).toHaveAttribute("role", "switch");
+    expect(switchOf(BUILTIN_METHOD.id).checked).toBe(true);
+    expect(switchOf(BUILTIN_METHOD.id)).toHaveAttribute("aria-checked", "true");
+    expect(switchOf(CUSTOM_METHOD.id).checked).toBe(false);
+    expect(screen.getByRole("switch", { name: "Wise Default for wages" })).toBe(switchOf(CUSTOM_METHOD.id));
+  });
+
+  it("no default set: every switch is off", () => {
+    renderSection();
+    expect(switchOf(BUILTIN_METHOD.id).checked).toBe(false);
+    expect(switchOf(CUSTOM_METHOD.id).checked).toBe(false);
+  });
+
+  it("turning it on for a method sends that id and shows the server's list (the default moves)", async () => {
+    mockSetWageDefault.mockResolvedValueOnce({
+      ok: true,
+      data: [{ ...BUILTIN_METHOD, isDefault: false }, { ...CUSTOM_METHOD, isDefault: true }],
+    });
+    renderSection(WITH_DEFAULT);
+    await act(async () => {
+      fireEvent.click(switchOf(CUSTOM_METHOD.id));
+    });
+    expect(mockSetWageDefault).toHaveBeenCalledWith(COMPANY_ID, CUSTOM_METHOD.id);
+    await waitFor(() => expect(switchOf(CUSTOM_METHOD.id).checked).toBe(true));
+    expect(switchOf(BUILTIN_METHOD.id).checked).toBe(false);
+    expect(mockToast.success).toHaveBeenCalledWith("Payment method updated");
+  });
+
+  it("turning the default off sends null", async () => {
+    mockSetWageDefault.mockResolvedValueOnce({
+      ok: true,
+      data: [{ ...BUILTIN_METHOD, isDefault: false }, { ...CUSTOM_METHOD, isDefault: false }],
+    });
+    renderSection(WITH_DEFAULT);
+    await act(async () => {
+      fireEvent.click(switchOf(BUILTIN_METHOD.id));
+    });
+    expect(mockSetWageDefault).toHaveBeenCalledWith(COMPANY_ID, null);
+    await waitFor(() => expect(switchOf(BUILTIN_METHOD.id).checked).toBe(false));
+  });
+
+  it("a refused save says why and leaves the switches as they were", async () => {
+    mockSetWageDefault.mockResolvedValueOnce({
+      ok: false,
+      error: { code: "forbidden", message: "You don't have permission." },
+    });
+    renderSection(WITH_DEFAULT);
+    await act(async () => {
+      fireEvent.click(switchOf(CUSTOM_METHOD.id));
+    });
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith("You don't have permission."));
+    expect(switchOf(BUILTIN_METHOD.id).checked).toBe(true);
+    expect(switchOf(CUSTOM_METHOD.id).checked).toBe(false);
+    expect(switchOf(CUSTOM_METHOD.id).disabled).toBe(false);
+  });
+
+  it("one save at a time: the switches are disabled while it runs, a second click sends nothing", async () => {
+    let finish: (v: Awaited<ReturnType<typeof setWageDefaultMethodAction>>) => void = () => {};
+    mockSetWageDefault.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    renderSection(WITH_DEFAULT);
+    await act(async () => {
+      fireEvent.click(switchOf(CUSTOM_METHOD.id));
+    });
+    expect(switchOf(CUSTOM_METHOD.id).disabled).toBe(true);
+    expect(switchOf(BUILTIN_METHOD.id).disabled).toBe(true);
+    fireEvent.click(switchOf(BUILTIN_METHOD.id));
+    expect(mockSetWageDefault).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish({ ok: true, data: [{ ...BUILTIN_METHOD, isDefault: false }, { ...CUSTOM_METHOD, isDefault: true }] });
+    });
+    await waitFor(() => expect(switchOf(CUSTOM_METHOD.id).disabled).toBe(false));
+    expect(switchOf(CUSTOM_METHOD.id).checked).toBe(true);
+  });
 });

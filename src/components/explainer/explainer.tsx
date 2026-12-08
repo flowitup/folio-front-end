@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode, type RefObject } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Info, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -68,11 +68,31 @@ export interface ExplainerProps {
   onRetry?: () => void;
   /** "labelled": (i) and "Số này tính thế nào" (a card header); "icon": a 32 px (i) beside a label. */
   variant?: "labelled" | "icon";
+  /**
+   * "below" (default): under the (i), right edges aligned (a card header).
+   * "beside": to the right, top edges aligned, so the figure stays in view
+   * (D3's hero drawings), when the room on the right holds the equation's
+   * tiles on one line (measured from `anchorRef`, else a 1024 px screen);
+   * without that room it falls back to "below".
+   */
+  placement?: "below" | "beside";
+  /**
+   * What the dialog is placed against instead of the (i): the block of the
+   * figure (its label and the figure under it). "Beside" then opens right of
+   * the whole figure and the fallback opens under it, left edges aligned, so
+   * the figure stays in view next to the result it must equal.
+   */
+  anchorRef?: RefObject<HTMLElement | null>;
   /** Notes and links under the equation; drawn only with a ready equation. Gets a closer for links that navigate. */
   children?: ReactNode | ((close: () => void) => ReactNode);
   className?: string;
   "data-testid"?: string;
 }
+
+/** Gap to the screen's edges and, beside a block, to the block. */
+const EDGE = 16;
+/** "Beside" only with this much room: the equation's tiles on one line. */
+const BESIDE_MIN_WIDTH = 640;
 
 export function Explainer({
   figure,
@@ -80,6 +100,8 @@ export function Explainer({
   state,
   onRetry,
   variant = "labelled",
+  placement = "below",
+  anchorRef,
   children,
   className,
   "data-testid": testId = "explainer",
@@ -87,13 +109,27 @@ export function Explainer({
   const t = useTranslations("explainer");
   const tCommon = useTranslations("common");
   const [open, setOpen] = useState(false);
+  // Read when the dialog opens: "beside" needs room on the right, the
+  // equation's tiles side by side (measured from the block of the figure
+  // when there is one, else a wide screen).
+  const [beside, setBeside] = useState(false);
+  const roomBeside = () => {
+    if (placement !== "beside" || typeof window === "undefined") return false;
+    const block = anchorRef?.current;
+    if (block) return window.innerWidth - block.getBoundingClientRect().right - 2 * EDGE >= BESIDE_MIN_WIDTH;
+    return !!window.matchMedia?.("(min-width: 1024px)").matches;
+  };
+  const onOpenChange = (next: boolean) => {
+    if (next) setBeside(roomBeside());
+    setOpen(next);
+  };
   const titleId = useId();
   const readingId = useId();
   const close = () => setOpen(false);
   const current = open ? (typeof state === "function" ? state() : state) : null;
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen} modal>
+    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange} modal>
       <PopoverPrimitive.Trigger asChild>
         <button
           type="button"
@@ -103,24 +139,34 @@ export function Explainer({
             "inline-flex shrink-0 items-center justify-center rounded-[calc(8px/var(--zoom-here))] text-[var(--accent-ink)] outline-none transition-colors hover:bg-[var(--accent-tint)] focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)] data-[state=open]:ring-2 data-[state=open]:ring-[var(--ink)]",
             variant === "labelled"
               ? "h-[calc(32px/var(--zoom-here))] gap-[calc(6px/var(--zoom-here))] px-[calc(10px/var(--zoom-here))] text-step-2 font-medium whitespace-nowrap"
-              : "size-[calc(32px/var(--zoom-here))]",
+              : // 32 px drawn, 40 px to hit (D3 `web-explainers`): the ring of
+                // 4 px around it belongs to the button.
+                "relative size-[calc(32px/var(--zoom-here))] rounded-full before:absolute before:-inset-[calc(4px/var(--zoom-here))] before:rounded-full before:content-['']",
             className
           )}
         >
-          <Info aria-hidden="true" className="size-[calc(16px/var(--zoom-here))]" />
+          <Info
+            aria-hidden="true"
+            className={variant === "labelled" ? "size-[calc(16px/var(--zoom-here))]" : "size-[calc(18px/var(--zoom-here))]"}
+          />
           {variant === "labelled" ? <span>{t("trigger")}</span> : null}
         </button>
       </PopoverPrimitive.Trigger>
+      {anchorRef ? <PopoverPrimitive.Anchor virtualRef={anchorRef as RefObject<{ getBoundingClientRect(): DOMRect }>} /> : null}
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
-          side="bottom"
-          align="end"
-          sideOffset={8}
-          collisionPadding={16}
+          side={beside ? "right" : "bottom"}
+          align={beside || anchorRef ? "start" : "end"}
+          sideOffset={beside && anchorRef ? EDGE : 8}
+          collisionPadding={EDGE}
           aria-labelledby={titleId}
           aria-describedby={current?.status === "ready" ? readingId : undefined}
           data-testid={testId}
-          className="z-50 w-[min(900px,calc(100vw-32px))] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-[12px] border border-[var(--line)] bg-[var(--card-paper)] p-5 text-[var(--ink)] shadow-[0_18px_50px_-20px_rgba(26,26,26,.45)] outline-none"
+          className={cn(
+            "z-50 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-[12px] border border-[var(--line)] bg-[var(--card-paper)] p-5 text-[var(--ink)] shadow-[0_18px_50px_-20px_rgba(26,26,26,.45)] outline-none",
+            // Beside the (i), the dialog takes the room left on its right.
+            beside ? "w-[min(900px,var(--radix-popover-content-available-width))]" : "w-[min(900px,calc(100vw-32px))]"
+          )}
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

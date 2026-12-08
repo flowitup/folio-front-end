@@ -1,5 +1,6 @@
 "use client";
 
+import type { RefObject } from "react";
 import Link from "next/link";
 import { Info } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -7,14 +8,16 @@ import { Explainer, type ExplainerState } from "@/components/explainer/explainer
 import { buildSiteRemainingExplainer, type SiteRemainingInput } from "@/lib/dashboard/site-remaining-explainer";
 import { formatDate, formatEURExact } from "@/lib/utils/formatters";
 import { parisDayKey } from "@/lib/utils/paris-day";
+import { cn } from "@/lib/utils";
 
 /**
  * The (i) "Số này tính thế nào: Còn lại để chi" of the site hero (S3-WEB-20
  * part 2, po.md §17.8, D3 image `con-lai-de-chi-site-1280`). Parts come from
  * `buildSiteRemainingExplainer` (the hero's own figures); the result is the
  * hero's figure string, passed in. No budget: renders nothing (rule 8).
- * LOCAL: not placed in the hero yet (the purse split waits for the server's
- * `spent_by_purse_and_type`).
+ * The purse split is the server's `spent_by_purse_and_type`
+ * (`pursesFromSpentByPurseAndType`); without it the dialog shows its error
+ * state. The (i) sits on the ink hero: its colours are the hero's.
  */
 export interface SiteRemainingExplainerProps {
   input: SiteRemainingInput | null;
@@ -24,10 +27,16 @@ export interface SiteRemainingExplainerProps {
   /** Today's list of the site's expenses ("Xem các khoản chi"). Null: no link. */
   expensesHref?: string | null;
   onRetry?: () => void;
+  /** The hero's block of the figure: the dialog opens right of it (or under it). */
+  anchorRef?: RefObject<HTMLElement | null>;
   className?: string;
 }
 
 const money = (cents: number) => formatEURExact(cents / 100);
+
+/** The (i) on the ink hero: muted paper like the drawing, the ring and the hover in the hero's own tones. */
+const ON_INK =
+  "text-[var(--hero-muted)] hover:bg-[var(--hero-tile)] hover:text-[var(--hero-ink)] focus-visible:ring-[var(--hero-ink)] data-[state=open]:ring-[var(--hero-ink)] data-[state=open]:text-[var(--hero-ink)]";
 
 export function SiteRemainingExplainer({
   input,
@@ -35,6 +44,7 @@ export function SiteRemainingExplainer({
   siteName,
   expensesHref = null,
   onRetry,
+  anchorRef,
   className,
 }: SiteRemainingExplainerProps) {
   const t = useTranslations("explainer.site");
@@ -70,7 +80,9 @@ export function SiteRemainingExplainer({
       state={state}
       onRetry={onRetry}
       variant="icon"
-      className={className}
+      placement="beside"
+      anchorRef={anchorRef}
+      className={cn(ON_INK, className)}
       data-testid="site-explainer"
     >
       {(close) => {

@@ -31,6 +31,8 @@ import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
 import { OverviewAgenda } from "@/components/dashboard/overview-agenda";
 import { OverviewNeedsAction } from "@/components/dashboard/overview-needs-action";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
+import { SiteRemainingExplainer } from "@/components/explainer/site-remaining-explainer";
+import { pursesFromSpentByPurseAndType, type SiteRemainingInput } from "@/lib/dashboard/site-remaining-explainer";
 import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
 import Link from "next/link";
@@ -57,6 +59,8 @@ interface OverviewMeta {
   companyCashAdvancedTotal?: number;
   /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
   bankCredit: BankCreditMeta;
+  /** "Đã chi" by purse and type (S3-BE-11 wave 2); absent on an older API. */
+  spentByPurseAndType?: unknown;
 }
 
 const EMPTY_META: OverviewMeta = {
@@ -211,6 +215,7 @@ export default function DashboardPage() {
           personalSpentTotal: invoiceRes.personal_spent_total ?? 0,
           companyCashAdvancedTotal: invoiceRes.company_cash_advanced_total ?? 0,
           bankCredit: readBankCreditMeta(invoiceRes),
+          spentByPurseAndType: invoiceRes.spent_by_purse_and_type,
         });
         setInvoicesStatus("ok");
       })
@@ -281,6 +286,19 @@ export default function DashboardPage() {
   const bankOutstanding = useMemo(() => computeBankOutstanding(activeInvoices), [activeInvoices]);
   const purses = useMemo(() => buildPurseViews(activeInvoices, activeMeta), [activeInvoices, activeMeta]);
   const unassigned = useMemo(() => computeUnassignedSpend(activeInvoices), [activeInvoices]);
+  // The (i) "Còn lại để chi" (S3-WEB-20, po.md §17.8): the hero's own budget
+  // figures, "Đã chi" by purse from the same answer, the cash advance of the
+  // company purse tile, and the site's unpaid wages when the API gives them.
+  const laborUnpaid = selectedProject?.labor_unpaid;
+  const remainingInput = useMemo<SiteRemainingInput>(
+    () => ({
+      budget: budgetMetrics,
+      purses: pursesFromSpentByPurseAndType(activeMeta.spentByPurseAndType),
+      cashAdvanced: activeMeta.companyCashAdvancedTotal ?? null,
+      laborUnpaid: typeof laborUnpaid === "number" ? laborUnpaid : null,
+    }),
+    [budgetMetrics, activeMeta.spentByPurseAndType, activeMeta.companyCashAdvancedTotal, laborUnpaid]
+  );
   const typeBuckets = useMemo(
     () =>
       referenceDate ? buildTypeMonthlyBuckets(activeInvoices, MONTHS_BACK, referenceDate) : EMPTY_TYPE_BUCKETS,
@@ -421,6 +439,16 @@ export default function DashboardPage() {
           canViewBudget={canViewBudget}
           settingsHref={projectSettingsHref}
           expensesHref={viewExpenseHref}
+          renderRemainingInfo={(figure, block) => (
+            <SiteRemainingExplainer
+              input={remainingInput}
+              figure={figure}
+              siteName={selectedProject?.name ?? null}
+              expensesHref={viewExpenseHref}
+              onRetry={() => setReloadKey((k) => k + 1)}
+              anchorRef={block}
+            />
+          )}
         />
       )}
 

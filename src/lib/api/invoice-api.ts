@@ -69,6 +69,11 @@ export interface InvoiceListResponse {
   bank_credit_manual_drawn_count?: number;
   bank_credit_manual_not_bank_total?: number;
   bank_credit_manual_not_bank_count?: number;
+  /**
+   * "Đã chi" by purse ("company", "personal", "none") and expense type, with
+   * the number of expenses (S3-BE-11 wave 2). Absent on an API from before it.
+   */
+  spent_by_purse_and_type?: { purse: string; type: string; total: number | string; count: number }[];
   /** Name of the construction company associated with this project, if any. */
   company_name: string | null;
   /** True when the list holds only the caller's own payments (a member without expense rights). */

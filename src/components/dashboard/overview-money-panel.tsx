@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, type RefObject } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEURExact, formatEURWhole, formatMonthName } from "@/lib/utils/formatters";
@@ -92,6 +93,15 @@ export interface OverviewMoneyPanelProps {
   settingsHref?: string | null;
   /** The project's Expense list: every figure opens the expenses it adds up. */
   expensesHref?: string | null;
+  /**
+   * The (i) "Số này tính thế nào: Còn lại để chi" beside the label (S3-WEB-20,
+   * po.md §17.8), given the figure exactly as the panel prints it, so the
+   * explainer's result is the same string. Called only while "Còn lại để chi"
+   * is shown with its figure: never for "Đã chi", never while loading.
+   * `block` is the label with the figure under it: the dialog is placed
+   * against it so the figure stays in view.
+   */
+  renderRemainingInfo?: (figure: string, block: RefObject<HTMLDivElement | null>) => React.ReactNode;
 }
 
 const PLACEHOLDER = "—";
@@ -111,6 +121,7 @@ export function OverviewMoneyPanel({
   canViewBudget = true,
   settingsHref = null,
   expensesHref = null,
+  renderRemainingInfo,
 }: OverviewMoneyPanelProps) {
   const t = useTranslations("dashboard");
   const tInvoices = useTranslations("invoices");
@@ -119,6 +130,7 @@ export function OverviewMoneyPanel({
   // "Remaining to spend" and "% spent" need something to measure against: a
   // project with no credit and no released funds shows what was spent.
   const showRemaining = canViewBudget && budgetMetrics.hasBaseline;
+  const headlineBlock = useRef<HTMLDivElement>(null);
   const locale = useLocale();
   const monthFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
   const monthLongFmt = { format: (d: Date) => formatMonthName(d, locale) };
@@ -129,6 +141,8 @@ export function OverviewMoneyPanel({
   // when not whole: 150 000,50 − 4 199,40 reads 145 801,10 €, never 150 001 −
   // 4 199 = 145 802 €.
   const shownLeft = budgetMetrics.left;
+  /** The headline as printed: "Còn lại để chi" when measured, else "Đã chi". */
+  const headline = formatEURExact(showRemaining ? shownLeft : spentTotal);
   const { tipHandlers, overlay } = useDataTip();
   const chartLink = useChartLink();
   const listHref = (filters: ExpenseListFilters) =>
@@ -232,9 +246,19 @@ export function OverviewMoneyPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="flex flex-wrap items-start gap-9">
-          <div>
-            <div className="text-[10.5px] font-medium uppercase tracking-[0.1em]" style={{ opacity: 0.6 }}>
-              {showRemaining ? tProjects("remainingToSpend") : tInvoices("summary.spent")}
+          <div ref={headlineBlock}>
+            <div className="flex items-center gap-1.5">
+              <div className="text-[10.5px] font-medium uppercase tracking-[0.1em]" style={{ opacity: 0.6 }}>
+                {showRemaining ? tProjects("remainingToSpend") : tInvoices("summary.spent")}
+              </div>
+              {/* The (i) sits on the label's middle line in a box of no
+                  height: the label row and the figure under it keep their
+                  places, the button only overflows into the padding. */}
+              {showRemaining && !loading && renderRemainingInfo ? (
+                <span className="inline-flex h-0 items-center" data-testid="overview-remaining-info">
+                  {renderRemainingInfo(headline, headlineBlock)}
+                </span>
+              ) : null}
             </div>
             <div
               className="num mt-2 text-[34px] font-medium leading-none"
@@ -243,8 +267,9 @@ export function OverviewMoneyPanel({
                 color:
                   !loading && showRemaining && budgetMetrics.left < 0 ? NEGATIVE_ON_DARK : undefined,
               }}
+              data-testid="overview-headline-figure"
             >
-              {fig(formatEURExact(showRemaining ? shownLeft : spentTotal))}
+              {fig(headline)}
             </div>
           </div>
           <div className="flex items-end gap-6" style={{ borderLeft: "1px solid rgba(245,241,234,0.14)", paddingLeft: 32 }}>

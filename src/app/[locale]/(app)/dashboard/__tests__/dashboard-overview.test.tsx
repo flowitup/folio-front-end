@@ -110,6 +110,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+
+/**
+ * The hero's headline figure, under the label "Remaining to spend". Since the
+ * (i) "Số này tính thế nào" sits beside the label (S3-WEB-20), the figure is
+ * no longer the label's next sibling: it is found by its own test id.
+ */
+const headlineOf = (panel: ReturnType<typeof within>) => {
+  panel.getByText("Remaining to spend");
+  return panel.getByTestId("overview-headline-figure");
+};
+
 describe("DashboardPage — no project selected", () => {
   it("offers to create a project instead of a dashboard of zeros", () => {
     mockUseProject.mockReturnValue({ selectedProject: null, isLoading: false });
@@ -392,7 +403,7 @@ describe("DashboardPage — project switch race (H1)", () => {
     const moneyPanel = within(await screen.findByTestId("overview-money-panel"));
     const normalizeSpaces = (s: string) => s.replace(/[  ]/g, " ");
     const headlineValue = () =>
-      normalizeSpaces(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent ?? "");
+      normalizeSpaces(headlineOf(moneyPanel)?.textContent ?? "");
     await waitFor(() => expect(headlineValue()).toBe(eur(1800)));
 
     // A's stale response resolves late (budget 1000, spent 999 → left 1) — a
@@ -418,7 +429,7 @@ describe("DashboardPage — project switch race (H1)", () => {
 describe("DashboardPage — load failures", () => {
   const project: Partial<Project> = { id: "p-1", name: "Villa", budget: 10000 };
   const headline = (panel: ReturnType<typeof within>) =>
-    panel.getByText("Remaining to spend").nextElementSibling?.textContent;
+    headlineOf(panel)?.textContent;
 
   beforeEach(() => {
     mockUseProject.mockReturnValue({ selectedProject: project });
@@ -517,7 +528,7 @@ describe("DashboardPage — remaining is the credit minus total expenses", () =>
     const moneyPanel = within(await screen.findByTestId("overview-money-panel"));
     const norm = (v: string | null | undefined) => (v ?? "").replace(/[\u202f\u00a0]/g, " ");
     await waitFor(() =>
-      expect(norm(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent)).toBe(eur(6500))
+      expect(norm(headlineOf(moneyPanel)?.textContent)).toBe(eur(6500))
     );
     expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toBe(`35 % of credit spent · ${eur(3500)} (all expenses)`);
   });
@@ -540,7 +551,7 @@ describe("DashboardPage — remaining is the credit minus total expenses", () =>
     // 5 000 € − 3 368,50 € = 1 631,50 €, to the cent: never a rounded 1 632 €
     // (or a rounded-up credit).
     await waitFor(() =>
-      expect(norm(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent)).toBe("1 631,50 €")
+      expect(norm(headlineOf(moneyPanel)?.textContent)).toBe("1 631,50 €")
     );
     expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toContain("3 368,50 €");
   });
@@ -625,7 +636,7 @@ describe("DashboardPage — retry after a failed load (J1-003)", () => {
     const moneyPanel = within(screen.getByTestId("overview-money-panel"));
     await waitFor(() =>
       expect(
-        moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent?.replace(/[  ]/g, " ")
+        headlineOf(moneyPanel)?.textContent?.replace(/[  ]/g, " ")
       ).toBe(eur(9500))
     );
   });

@@ -370,7 +370,7 @@ export default function RefundableInvoicesPage() {
                 <th className="pb-2 pr-3 font-medium">{t("columns.project")}</th>
                 <th className="pb-2 pr-3 font-medium">{t("columns.invoiceNumber")}</th>
                 <th className="pb-2 pr-3 font-medium" data-testid="refundable-head-recipient">
-                  {t("columns.recipient")}
+                  {t("columns.recipient")}{" "}
                   <span className="hidden xl:max-[1440px]:block">{t("columns.paidBy")}</span>
                 </th>
                 <th className="pb-2 pr-3 font-medium xl:max-[1440px]:hidden" data-testid="refundable-head-paid-by">
@@ -405,7 +405,7 @@ export default function RefundableInvoicesPage() {
                   <td className="py-3 pr-3" data-testid="refundable-row-recipient">
                     {/* 1280-1439 px: a 100 px floor keeps the recipient on one
                         line and the payer under it on two. */}
-                    <span className="block xl:max-[1440px]:min-w-[100px]">{expense.recipient_name}</span>
+                    <span className="block xl:max-[1440px]:min-w-[100px]">{expense.recipient_name}</span>{" "}
                     <span
                       className="hidden text-muted-foreground xl:max-[1440px]:block"
                       data-testid="refundable-row-paid-by-stacked"

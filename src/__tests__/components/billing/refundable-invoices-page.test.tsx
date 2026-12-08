@@ -637,10 +637,12 @@ describe("RefundableInvoicesPage — layouts", () => {
     // ...and the recipient's header and cell show it on a second line,
     // hidden outside the range, so every width shows it exactly once.
     const recipientHead = table().getByTestId("refundable-head-recipient");
-    expect(recipientHead.textContent).toBe("RecipientPaid by");
+    // A space between the two words, so a screen reader and a copy read two words.
+    expect(recipientHead.textContent).toBe("Recipient Paid by");
     const headLine = within(recipientHead).getByText("Paid by");
     expect(headLine.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", `${ranged}:block`]));
     const recipientCell = table().getByTestId("refundable-row-recipient");
+    expect(recipientCell.textContent).toBe("Acme Supplies Thẻ cá nhân anh Quân");
     expect(within(recipientCell).getByText("Acme Supplies").className.split(/\s+/)).toContain(
       `${ranged}:min-w-[100px]`
     );

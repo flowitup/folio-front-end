@@ -33,13 +33,15 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { DoorOpen, LayoutTemplate, Plus, Store } from "lucide-react";
+import { ArrowLeft, DoorOpen, LayoutTemplate, Plus, Store } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ArticleRow } from "@/components/chiffrage/article-row";
 import { ArticleFormDialog } from "@/components/chiffrage/article-form-dialog";
 import { ChiffrageTotals } from "@/components/chiffrage/chiffrage-totals";
 import { PosteCard } from "@/components/chiffrage/poste-card";
+import { PosteTiles, posteColors } from "@/components/chiffrage/poste-tiles";
+import { PosteProgressPanel } from "@/components/chiffrage/poste-progress-panel";
 import { RoomHeading } from "@/components/chiffrage/room-heading";
 import { GroupHeading } from "@/components/chiffrage/group-heading";
 import { ListToolbar } from "@/components/chiffrage/list-toolbar";
@@ -104,6 +106,7 @@ import type {
   ChiffrageStore,
   ChiffrageTree,
   ChiffrageUnit,
+  PosteStatus,
 } from "@/lib/api/chiffrage";
 
 interface Props {
@@ -188,6 +191,8 @@ export function ChiffragePageClient({
     quote: ChiffrageQuote | null;
   }>({ open: false, articleId: null, quote: null });
   const [view, setView] = useState<"budget" | "shopping">("budget");
+  // The section opened from the overview grid; null shows the grid.
+  const [openPosteId, setOpenPosteId] = useState<string | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [busyArticleIds, setBusyArticleIds] = useState<Set<string>>(new Set());
   const [roomsOpen, setRoomsOpen] = useState(false);
@@ -240,6 +245,8 @@ export function ChiffragePageClient({
     saveFold(collapsedPostes, next);
   };
 
+  const openPoste = tree.postes.find((p) => p.id === openPosteId) ?? null;
+  const posteColorById = posteColors(tree.postes);
   const filtering = isFiltering(filter);
   const allArticles = tree.postes.flatMap((p) => p.articles);
   const shownCount = filtering ? allArticles.filter((a) => matchesFilter(a, filter)).length : allArticles.length;
@@ -476,6 +483,49 @@ export function ChiffragePageClient({
     await refresh();
   };
 
+  /** Drop a tile on a progress group, or beside another tile: set the group, then the order. */
+  const moveTile = async (posteId: string, status: PosteStatus, overId: string | null) => {
+    const previous = tree;
+    const current = tree.postes.find((p) => p.id === posteId);
+    if (!current) return;
+    const move = overId ? neighboursAfterMove(tree.postes, posteId, overId) : null;
+    setTree((prev) => {
+      const postes = prev.postes.map((p) => (p.id === posteId ? { ...p, status } : p));
+      if (overId) {
+        const from = postes.findIndex((p) => p.id === posteId);
+        const to = postes.findIndex((p) => p.id === overId);
+        const [moved] = postes.splice(from, 1);
+        postes.splice(to, 0, moved);
+      }
+      return { ...prev, postes };
+    });
+    if (current.status !== status) {
+      const res = await updatePosteAction(projectId, posteId, { status });
+      if (!res.ok) {
+        setTree(previous);
+        toast.error(res.error);
+        return;
+      }
+    }
+    if (move) {
+      const res = await reorderPosteAction(projectId, posteId, move);
+      if (!res.ok) {
+        setTree(previous);
+        toast.error(res.error);
+        return;
+      }
+    }
+    await refresh();
+  };
+
+  const saveProgress = async (poste: ChiffragePoste, status: PosteStatus, note: string | null) => {
+    const ok = await mutate(() => updatePosteAction(projectId, poste.id, { status, progress_note: note }));
+    if (ok) {
+      toast.success(t("progressSaved"));
+      setOpenPosteId(null);
+    }
+  };
+
   const onDragEndArticles = async (
     poste: ChiffragePoste,
     event: DragEndEvent,
@@ -608,6 +658,13 @@ export function ChiffragePageClient({
         </p>
       ) : null}
 
+      {!loadFailed && view === "budget" && !filtering && openPoste ? (
+        <Button type="button" variant="outline" size="sm" className="print:hidden" onClick={() => setOpenPosteId(null)}>
+          <ArrowLeft className="mr-1 h-4 w-4" />
+          {t("backToSections")}
+        </Button>
+      ) : null}
+
       {loadFailed ? null : view === "shopping" && tree.postes.length > 0 ? (
         <ShoppingList
           tree={tree}
@@ -634,6 +691,13 @@ export function ChiffragePageClient({
             {canManage ? t("emptyHint") : t("emptyHintReadOnly")}
           </p>
         </div>
+      ) : !filtering && openPoste === null ? (
+        <PosteTiles
+          postes={tree.postes}
+          canManage={canManage}
+          onOpen={setOpenPosteId}
+          onMove={(id, status, overId) => void moveTile(id, status, overId)}
+        />
       ) : (
         <DndContext
           sensors={sensors}
@@ -645,7 +709,7 @@ export function ChiffragePageClient({
             strategy={verticalListSortingStrategy}
           >
             <div className="space-y-4">
-              {tree.postes.map((poste) => {
+              {tree.postes.filter((p) => filtering || p.id === openPoste?.id).map((poste) => {
                 const layout = byRoom(poste);
                 // A filter hides the sections it leaves empty.
                 if (filtering && layout.shown === 0) return null;
@@ -655,11 +719,22 @@ export function ChiffragePageClient({
                   id={poste.id}
                   handleLabel={t("moveItem", { name: poste.name })}
                 >
-                  {(handle) => (
+                  {() => (
                     <PosteCard
                       poste={poste}
                       canManage={canManage}
-                      dragHandle={canManage && !filtering ? handle : undefined}
+                      accent={posteColorById.get(poste.id)}
+                      progress={
+                        filtering ? undefined : (
+                          <PosteProgressPanel
+                            key={`${poste.id}-${poste.progress_at ?? ""}`}
+                            poste={poste}
+                            canManage={canManage}
+                            saving={submitting}
+                            onSave={(st, note) => void saveProgress(poste, st, note)}
+                          />
+                        )
+                      }
                       collapsed={!filtering && collapsedPostes.has(poste.id)}
                       onToggleCollapse={() => toggleCollapse(poste.id)}
                       canCompare={hasComparablePrices(poste)}

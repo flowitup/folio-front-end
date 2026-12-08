@@ -24,6 +24,9 @@ const poste = (over: Partial<ChiffragePoste> = {}): ChiffragePoste => ({
   name: "Lighting",
   note: null,
   position: 1000,
+  status: "todo",
+  progress_note: null,
+  progress_at: null,
   articles: [
     {
       id: "a1",

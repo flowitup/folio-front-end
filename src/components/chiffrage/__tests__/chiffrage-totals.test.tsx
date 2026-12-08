@@ -25,7 +25,7 @@ const art = (id: string, poste: string, over: Partial<ChiffrageArticle> = {}): C
 });
 
 const poste = (id: string, name: string, articles: ChiffrageArticle[], over: Partial<ChiffragePoste> = {}): ChiffragePoste => ({
-  id, project_id: "p", name, note: null, position: 1000, articles, store_baskets: [], room_subtotals: [],
+  id, project_id: "p", name, note: null, position: 1000, status: "todo", progress_note: null, progress_at: null, articles, store_baskets: [], room_subtotals: [],
   subtotal_ht: 0, subtotal_ttc: articles.reduce((s, a) => s + a.total_ttc, 0),
   actual_ttc: articles.reduce((s, a) => s + (a.actual_ttc ?? 0), 0),
   purchased_count: articles.filter((a) => a.purchased).length, ...over,

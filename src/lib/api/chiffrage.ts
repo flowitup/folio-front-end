@@ -110,12 +110,18 @@ export interface ChiffrageStoreBasket {
   covers_all: boolean;
 }
 
+export type PosteStatus = "todo" | "wait" | "doing" | "done";
+
 export interface ChiffragePoste {
   id: string;
   project_id: string;
   name: string;
   note: string | null;
   position: number;
+  /** Progress of the section, with a free note and when either last changed. */
+  status: PosteStatus;
+  progress_note: string | null;
+  progress_at: string | null;
   articles: ChiffrageArticle[];
   /** What each shop would cost for this section alone, best-covering first. */
   store_baskets: ChiffrageStoreBasket[];
@@ -153,6 +159,8 @@ export interface ChiffrageUnit {
 export interface PostePayload {
   name?: string;
   note?: string | null;
+  status?: PosteStatus;
+  progress_note?: string | null;
 }
 
 export interface StorePayload {

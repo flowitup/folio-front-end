@@ -204,7 +204,8 @@ describe("WagesByMonthBlock states (§17.2 rule 8)", () => {
 });
 
 describe("SiteBlocks heading and roles", () => {
-  const props = { projectId: "vitry", canViewBudget: true, canViewClientInvoices: true };
+  // Block 1 alone: the right to block 2 is off here (block 2 has its own role tests).
+  const props = { projectId: "vitry", canViewBudget: true, canViewClientInvoices: false };
 
   it("shows the heading with block 1 for a caller who sees the wages", async () => {
     mockByMonth.mockResolvedValue(VITRY);

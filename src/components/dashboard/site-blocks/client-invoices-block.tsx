@@ -1,0 +1,307 @@
+"use client";
+/**
+ * S3-WEB-18 block 2, "Khách hàng & hóa đơn", with the Q3 row "Chưa lập hóa
+ * đơn" (sprint-3/po.md §17.6, PO ruling on Q3; drawing
+ * sprint-4/design/site-blocks/, corrected 23:18Z).
+ *
+ * Every amount is one of the server's numbers, printed by `formatMoney` as it
+ * comes (§17.2 rule 3). The view (`buildClientBlock`) checks the server's
+ * not-yet-invoiced figures against its own buckets and gives the error state
+ * when they do not hold. A company administrator only (index.tsx); a 403
+ * takes the block away like block 1.
+ */
+import * as React from "react";
+import { useTranslations } from "next-intl";
+import { AlertTriangle, ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { ErrorState } from "@/components/ui/error-state";
+import { ApiError } from "@/lib/api/http";
+import {
+  buildClientBlock,
+  fetchSiteBilling,
+  type ClientBlockView,
+  type ClientDocumentView,
+  type ClientRowView,
+} from "@/lib/dashboard/site-blocks-client";
+import { formatDate, formatMoney } from "@/lib/utils/formatters";
+import { cn } from "@/lib/utils";
+
+type ReadyView = Extract<ClientBlockView, { kind: "ready" }>;
+
+type State =
+  | { kind: "loading" }
+  | { kind: "ready"; view: ReadyView; asOf: string }
+  | { kind: "error"; offline: boolean }
+  | { kind: "absent" };
+
+export interface ClientInvoicesBlockProps {
+  projectId: string;
+  /** Called once when the server refuses the block to this caller (403). */
+  onAbsent?: () => void;
+}
+
+/** Today as "YYYY-MM-DD", in the reader's day. */
+function todayKey(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function ClientInvoicesBlock({ projectId, onAbsent }: ClientInvoicesBlockProps) {
+  const [state, setState] = React.useState<State>({ kind: "loading" });
+  const onAbsentRef = React.useRef(onAbsent);
+  React.useEffect(() => {
+    onAbsentRef.current = onAbsent;
+  }, [onAbsent]);
+
+  const load = React.useCallback(async () => {
+    setState({ kind: "loading" });
+    try {
+      const view = buildClientBlock(await fetchSiteBilling(projectId));
+      if (view.kind === "error") {
+        setState({ kind: "error", offline: false });
+        return;
+      }
+      setState({ kind: "ready", view, asOf: todayKey() });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403) {
+        setState({ kind: "absent" });
+        onAbsentRef.current?.();
+        return;
+      }
+      setState({ kind: "error", offline: typeof navigator !== "undefined" && navigator.onLine === false });
+    }
+  }, [projectId]);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (state.kind === "absent") return null;
+  return (
+    <ClientCard projectId={projectId} ready={state.kind === "ready" ? state : null}>
+      {state.kind === "loading" ? <ClientLoading /> : null}
+      {state.kind === "error" ? <ClientError offline={state.offline} onRetry={() => void load()} /> : null}
+      {state.kind === "ready" ? <ClientBody view={state.view} /> : null}
+    </ClientCard>
+  );
+}
+
+function ClientCard({
+  projectId,
+  ready,
+  children,
+}: {
+  projectId: string;
+  ready: { view: ReadyView; asOf: string } | null;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations("siteBlocks.client");
+  const titleId = React.useId();
+  return (
+    <section
+      aria-labelledby={titleId}
+      data-testid="site-block-client"
+      className="folio-card flex min-w-0 flex-col gap-[calc(12px/var(--zoom-here))] p-[calc(16px/var(--zoom-here))]"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-[calc(8px/var(--zoom-here))]">
+        <div className="min-w-0">
+          <h3 id={titleId} className="text-step-4 font-semibold text-[var(--ink)]">
+            {t("title")}
+          </h3>
+          {ready ? (
+            <p className="text-step-1 text-[var(--muted)]" data-testid="site-block-client-subtitle">
+              {ready.view.clientName
+                ? t("subtitle", { client: ready.view.clientName, date: formatDate(ready.asOf) })
+                : t("subtitleNoClient", { date: formatDate(ready.asOf) })}
+            </p>
+          ) : null}
+        </div>
+        <Link
+          href={`/projects/${projectId}/billing`}
+          className="inline-flex min-h-[calc(24px/var(--zoom-here))] items-center gap-[calc(4px/var(--zoom-here))] rounded-[calc(8px/var(--zoom-here))] text-step-2 font-medium text-[var(--ink)] underline-offset-4 hover:underline"
+        >
+          {t("open")}
+          <ArrowRight aria-hidden className="size-[calc(14px/var(--zoom-here))]" />
+        </Link>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ClientLoading() {
+  const t = useTranslations("siteBlocks.client");
+  return (
+    <div
+      role="status"
+      aria-label={t("loading")}
+      data-testid="site-block-client-loading"
+      className="h-[calc(320px/var(--zoom-here))] w-full rounded-[calc(12px/var(--zoom-here))] bg-[var(--paper-2)] motion-safe:animate-pulse"
+    />
+  );
+}
+
+function ClientError({ offline, onRetry }: { offline: boolean; onRetry: () => void }) {
+  const t = useTranslations("siteBlocks");
+  return (
+    <ErrorState
+      title={offline ? t("offline") : t("loadError")}
+      retryLabel={t("retry")}
+      onRetry={onRetry}
+      data-testid="site-block-client-error"
+    />
+  );
+}
+
+function rowLabel(t: ReturnType<typeof useTranslations>, row: ClientRowView): string {
+  const count = row.count ?? 0;
+  switch (row.key) {
+    case "paid":
+      return t("paid", { count });
+    case "sent":
+      return row.dueDate ? t("sentDue", { count, date: formatDate(row.dueDate) }) : t("sent", { count });
+    case "draft":
+      return t("draft", { count });
+    case "notInvoiced":
+      return t("notInvoiced");
+    case "overdue":
+      return count > 0 ? t("overdueCount", { count }) : t("overdue");
+  }
+}
+
+function ClientBody({ view }: { view: ReadyView }) {
+  const t = useTranslations("siteBlocks.client");
+  if (!view.accepted && view.documents.length === 0) {
+    return (
+      <p className="text-step-2 text-[var(--muted)]" data-testid="site-block-client-empty">
+        {t("empty")}
+      </p>
+    );
+  }
+  return (
+    <>
+      <div data-testid="site-block-client-accepted" className="flex flex-col gap-[calc(2px/var(--zoom-here))]">
+        <p className="text-step-1 text-[var(--muted)]">
+          {view.accepted
+            ? t("accepted", {
+                count: view.accepted.count,
+                list: view.accepted.quotes
+                  .map((q) => t("acceptedItem", { number: q.number, amount: formatMoney(q.total) }))
+                  .join(", "),
+              })
+            : t("acceptedNone")}
+        </p>
+        {view.accepted ? (
+          <p className="text-step-5 font-semibold tabular-nums text-[var(--ink)]">{formatMoney(view.accepted.total)}</p>
+        ) : null}
+      </div>
+      <ul data-testid="site-block-client-rows" className="flex flex-col">
+        {view.rows.map((row) => {
+          const danger = row.key === "overdue" && (row.count ?? 0) > 0;
+          return (
+            <li
+              key={row.key}
+              data-testid={`site-block-client-row-${row.key}`}
+              className="flex items-baseline justify-between gap-[calc(12px/var(--zoom-here))] border-t border-[var(--line)] py-[calc(8px/var(--zoom-here))]"
+            >
+              <span
+                className={cn(
+                  "inline-flex min-w-0 items-center gap-[calc(4px/var(--zoom-here))] text-step-2",
+                  danger ? "text-[var(--negative-ink)]" : "text-[var(--ink)]"
+                )}
+              >
+                {row.key === "overdue" ? (
+                  <AlertTriangle
+                    aria-hidden
+                    className={cn(
+                      "size-[calc(14px/var(--zoom-here))] shrink-0",
+                      danger ? "text-[var(--negative-ink)]" : "text-[var(--muted)]"
+                    )}
+                  />
+                ) : null}
+                {rowLabel(t, row)}
+              </span>
+              <span
+                className={cn(
+                  "shrink-0 whitespace-nowrap text-step-2 font-medium tabular-nums",
+                  danger ? "text-[var(--negative-ink)]" : "text-[var(--ink)]"
+                )}
+              >
+                {formatMoney(row.total)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {view.notInvoiced ? (
+        <p className="text-step-1 text-[var(--muted)]" data-testid="site-block-client-rule">
+          {t("rule", {
+            accepted: formatMoney(view.notInvoiced.accepted_total),
+            invoiced: formatMoney(view.notInvoiced.invoiced_total),
+            zero: formatMoney(0),
+          })}
+        </p>
+      ) : null}
+      {view.documents.length > 0 ? <ClientDocuments documents={view.documents} /> : null}
+    </>
+  );
+}
+
+const FACTURE_STATUSES = new Set(["draft", "sent", "paid", "overdue", "cancelled"]);
+
+function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
+  const t = useTranslations("siteBlocks.client");
+  const tStatus = useTranslations("billing.facture.status");
+  return (
+    <table data-testid="site-block-client-docs" className="w-full border-collapse text-step-2">
+      <thead>
+        <tr className="text-left text-step-1 text-[var(--muted)]">
+          <th scope="col" className="py-[calc(6px/var(--zoom-here))] font-medium">
+            {t("colDocument")}
+          </th>
+          <th scope="col" className="py-[calc(6px/var(--zoom-here))] text-right font-medium">
+            {t("colAmount")}
+          </th>
+          <th scope="col" className="py-[calc(6px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))] font-medium">
+            {t("colStatus")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {documents.map((d) => {
+          const late = (d.overdueDays ?? 0) > 0;
+          const status = late ? "overdue" : d.status;
+          return (
+            <tr key={d.id} className="border-t border-[var(--line)] align-top">
+              <td className="py-[calc(8px/var(--zoom-here))]">
+                <span className="block font-medium text-[var(--ink)]">{d.number}</span>
+                <span className="block text-step-1 text-[var(--muted)]">
+                  {t("invoiceLine", { date: formatDate(d.issueDate) })}
+                </span>
+              </td>
+              <td className="whitespace-nowrap py-[calc(8px/var(--zoom-here))] text-right tabular-nums text-[var(--ink)]">
+                {formatMoney(d.total)}
+              </td>
+              <td className="py-[calc(8px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))]">
+                <span
+                  className={cn(
+                    "inline-block whitespace-nowrap rounded-full px-[calc(8px/var(--zoom-here))] text-step-1",
+                    late ? "bg-[var(--negative-tint)] text-[var(--negative-ink)]" : "bg-[var(--paper-2)] text-[var(--ink)]"
+                  )}
+                >
+                  {FACTURE_STATUSES.has(status) ? tStatus(status) : status}
+                </span>
+                {late ? (
+                  <span className="block text-step-1 text-[var(--negative-ink)]">{t("overdueDays", { days: d.overdueDays ?? 0 })}</span>
+                ) : d.status === "sent" && d.dueDate ? (
+                  <span className="block text-step-1 text-[var(--muted)]">{t("due", { date: formatDate(d.dueDate) })}</span>
+                ) : null}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

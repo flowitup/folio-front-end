@@ -84,6 +84,7 @@ import { toIsoDate, toItemPayload } from "@/lib/billing/document-payload";
 import { BillingPdfPreviewDialog } from "@/components/billing/billing-pdf-preview-dialog";
 import { useBillingErrorMessage } from "@/components/billing/use-billing-error-message";
 import { BillingDeleteDialog } from "@/components/billing/billing-delete-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DevisTermsWarning } from "@/components/billing/devis-terms-warning";
 import { looksCopiedFromDevis } from "@/lib/billing/devis-terms";
 import { useOptionalProject } from "@/context/ProjectContext";
@@ -317,6 +318,8 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isXlsxLoading, setIsXlsxLoading] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  // B11: quote → invoice asks first; Cancel and Escape create nothing.
+  const [convertOpen, setConvertOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   // Double-submit guards (ref-based — synchronous check before first React commit)
@@ -645,8 +648,9 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleConvert}
+                  onClick={() => setConvertOpen(true)}
                   disabled={isConverting}
+                  data-testid="billing-form-convert"
                 >
                   {isConverting ? (
                     <Loader2 size={13} className="mr-2 animate-spin" />
@@ -1089,6 +1093,19 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
           onOpenChange={setDeleteOpen}
           documentNumber={liveDoc.document_number}
           onConfirm={handleDelete}
+        />
+      )}
+      {liveDoc && (
+        <ConfirmDialog
+          open={convertOpen}
+          onOpenChange={setConvertOpen}
+          title={tForm("confirmConvert.title")}
+          description={tForm("confirmConvert.description", { number: liveDoc.document_number })}
+          confirmLabel={tForm("actions.convertToFacture")}
+          cancelLabel={tForm("actions.cancel")}
+          onConfirm={handleConvert}
+          busy={isConverting}
+          data-testid="billing-convert-confirm"
         />
       )}
       <BillingPdfPreviewDialog

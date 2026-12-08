@@ -183,6 +183,12 @@ describe("Failed billing actions show translated text", () => {
     });
     renderIn("fr", <BillingActionsMenu document={DEVIS} onMutated={vi.fn()} />);
     await openMenuAndClick(frMessages.billing.form.actions.convertToFacture);
+    // B11: the conversion asks first, in French too.
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(frMessages.billing.form.confirmConvert.title);
+    await userEvent.setup().click(
+      within(dialog).getByRole("button", { name: frMessages.billing.form.actions.convertToFacture })
+    );
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(frMessages.billing.form.errors.alreadyConverted)

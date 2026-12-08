@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Landmark } from "lucide-react";
 import type { Invoice } from "@/types/invoice";
-import { formatEUR, formatEURWhole } from "@/lib/utils/formatters";
+import { formatEUR, formatEURWhole, formatMonthName, formatPercent } from "@/lib/utils/formatters";
 import { PurseDial } from "./purse-dial";
 import { useDataTip } from "./data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type ExpenseListFilters } from "@/lib/invoices/expense-filters";
 import { parisDayKey } from "@/lib/utils/paris-day";
+import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 import {
   EXPENSE_TYPES,
   ExpenseTypeBreakdown,
@@ -21,6 +23,7 @@ import {
   isCompanyPaidExpense,
   isCompanyRefundOwed,
   isPersonalExpense,
+  monthComparison,
   roundCents,
 } from "@/lib/dashboard/overview-metrics";
 
@@ -85,6 +88,14 @@ interface ExpensePursesSummaryProps {
   refundableHref?: string | null;
   /** "Today" (tests); defaults to the current Paris day. */
   referenceDate?: Date;
+  /**
+   * "strip": the four figures above the list (Chi phí list first, L45):
+   * total spent, the month, "Chờ công ty hoàn", "Chờ ngân hàng hoàn". Same
+   * sums as the full card, which moves under "Chi tiết quỹ & loại".
+   */
+  variant?: "full" | "strip";
+  /** Strip only: the "Chi tiết quỹ & loại" control, drawn at the strip's end. */
+  detailsToggle?: React.ReactNode;
 }
 
 const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
@@ -102,7 +113,8 @@ const REFUNDABLE_COMPANY_ON_DARK = "#f1c8a3";
 const REFUNDABLE_BANK_ON_DARK = "#9dc9e8";
 // Same bank hue darkened for the light purse card, where the on-ink tint would
 // wash out. Mirrors what `.stamp.accent` does for the company channel.
-const REFUNDABLE_BANK_INK = "#3d7ea6";
+// #2f6a8f: 5.87:1 on white, 5.21:1 on paper (#3d7ea6 was 4.44:1; L0-14 c).
+const REFUNDABLE_BANK_INK = "#2f6a8f";
 
 /** Most month bars in the spend timeline (5 years); older months are left out. */
 const MAX_MONTH_BARS = 60;
@@ -120,6 +132,8 @@ export function ExpensePursesSummary({
   listHref = null,
   refundableHref = null,
   referenceDate,
+  variant = "full",
+  detailsToggle = null,
 }: ExpensePursesSummaryProps) {
   const t = useTranslations("invoices");
   const locale = useLocale();
@@ -305,10 +319,13 @@ export function ExpensePursesSummary({
     : lastMonth && prevMonth && prevMonth.total > 0
       ? Math.round(((lastMonth.total - prevMonth.total) / prevMonth.total) * 100)
       : null;
+  // L0-18: words for an empty month, "—" for an empty base, else the percentage.
+  const comparison = lastMonth ? monthComparison(lastMonth, deltaPct) : null;
   const upcoming = monthSeries.filter((mo) => mo.key > currentKey && mo.count > 0);
 
-  const monthYear = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
-  const monthOnly = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthYear = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
+  const monthOnly = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthLong = { format: (d: Date) => formatMonthName(d, locale) };
   const rangeText =
     minDate && maxDate
       ? ` · ${monthYear.format(new Date(minDate))} → ${monthYear.format(new Date(maxDate))}`
@@ -339,15 +356,22 @@ export function ExpensePursesSummary({
         className="folio-card flex flex-col gap-3.5 p-5"
         style={borderColor ? { borderColor } : undefined}
       >
-        <div className="flex items-center justify-between">
+        {/* The title keeps one line (an ellipsis only if a name ever runs past
+            60% of the row); the stamps take the rest and wrap inside it. At
+            390 px the long "N khoản chờ hoàn · công ty" stamps squeezed "Quỹ cá
+            nhân" onto three lines (D1-032). */}
+        <div className="flex items-center justify-between gap-3">
           <div
-            className="text-[12.5px] font-semibold"
+            className="max-w-[60%] flex-none truncate text-[12.5px] font-semibold"
+            title={title}
             data-testid={`purse-title-${purseKey}`}
             {...chartLink(purseHref, title)}
           >
             {title}
           </div>
-          {stamp}
+          <div className="flex min-w-0 flex-1 justify-end" data-testid={`purse-stamps-${purseKey}`}>
+            {stamp}
+          </div>
         </div>
         <div className="flex items-center gap-4">
           <div
@@ -356,7 +380,7 @@ export function ExpensePursesSummary({
             {...chartLink(
               purseHref,
               `${title} · ${unfunded ? formatEURWhole(spent) : formatEURWhole(left)} ${
-                unfunded ? t("summary.spent") : t("summary.left")
+                unfunded ? t("summary.spent") : t("listFirst.purseBalance")
               }`
             )}
           >
@@ -366,7 +390,7 @@ export function ExpensePursesSummary({
               unfunded={unfunded}
               centerValue={formatEURWhole(unfunded ? spent : left)}
               centerValueColor={!unfunded && left < 0 ? "var(--negative)" : undefined}
-              centerLabel={unfunded ? t("summary.spent") : t("summary.left")}
+              centerLabel={unfunded ? t("summary.spent") : t("listFirst.purseBalance")}
               dataTip={
                 unfunded
                   ? `${title}|${formatEURWhole(spent)}|${t("summary.unfunded")} · ${t("summary.ofReleased", {
@@ -430,6 +454,9 @@ export function ExpensePursesSummary({
                 >
                   {t(`types.${type}`)}
                 </span>
+                {/* Keeps the type and the amount two words in the row's text,
+                    which its name must contain (L0-14 f); flex draws no space. */}
+                {" "}
                 <span
                   className="block h-[7px] flex-1 overflow-hidden rounded-full"
                   style={{ background: "var(--paper-2)" }}
@@ -491,6 +518,124 @@ export function ExpensePursesSummary({
     );
   };
 
+  if (variant === "strip") {
+    // The month cell says what the dark card's month line says: its total,
+    // the comparison (words for an empty month, "—" for an empty base) and
+    // the count.
+    const monthComparisonText = !lastMonth
+      ? null
+      : comparison === "noSpend"
+        ? t("summary.noSpendMonthInline", {
+            m: monthDate(lastMonth.key).getMonth() + 1,
+            month: monthLong.format(monthDate(lastMonth.key)),
+          })
+        : comparison === "noBase"
+          ? null
+          : comparison === "percent" && deltaPct !== null && prevMonth
+            ? mtd?.toDay
+              ? t("summary.vsMonthToDate", {
+                  delta: formatPercent(deltaPct, { signed: true }),
+                  day: mtd.toDay,
+                  month: monthOnly.format(monthDate(prevMonth.key)),
+                })
+              : t("summary.vsMonth", {
+                  delta: formatPercent(deltaPct, { signed: true }),
+                  month: monthOnly.format(monthDate(prevMonth.key)),
+                })
+            : null;
+    const cell = (
+      testId: string,
+      label: React.ReactNode,
+      value: string,
+      href: string | null,
+      linkLabel: string
+    ) => {
+      const body = (
+        <>
+          <span className="text-step-1 block" style={{ color: "var(--muted)" }}>
+            {label}
+          </span>
+          <span className="num text-step-5 mt-1 block whitespace-nowrap font-semibold">{value}</span>
+        </>
+      );
+      return (
+        <div key={testId} className="min-w-0 px-4 py-3 lg:border-l lg:first:border-l-0" style={{ borderColor: "var(--line)" }}>
+          {href ? (
+            <Link
+              href={href}
+              scroll={false}
+              className="block rounded-[8px] hover:underline underline-offset-2"
+              aria-label={linkLabel}
+              data-testid={testId}
+            >
+              {body}
+            </Link>
+          ) : (
+            <div data-testid={testId}>{body}</div>
+          )}
+        </div>
+      );
+    };
+    const companyLabel = t("listFirst.strip.awaitingCompany");
+    const bankLabel = t("listFirst.strip.awaitingBank");
+    return (
+      <div
+        className="folio-card grid grid-cols-2 items-center lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        data-testid="expense-strip"
+      >
+        {cell(
+          "expense-strip-total",
+          <>
+            {t("summary.totalExpenses")} · {t("invoiceCount", { n: expenseCount })}
+          </>,
+          formatEURWhole(spentTotal),
+          null,
+          `${t("summary.totalExpenses")} · ${formatEURWhole(spentTotal)}`
+        )}
+        {lastMonth
+          ? cell(
+              "expense-strip-month",
+              <>
+                {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
+                {monthComparisonText ? ` · ${monthComparisonText}` : null}
+                {comparison === "noBase" ? (
+                  <>
+                    {" · "}
+                    <span aria-hidden="true">—</span>
+                    <span className="sr-only">{t("summary.noComparison")}</span>
+                  </>
+                ) : null}
+                {" · "}
+                {t("invoiceCount", { n: lastMonth.count })}
+              </>,
+              formatEURWhole(lastMonth.total),
+              filterHref({ month: lastMonth.key }),
+              `${capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)} · ${formatEURWhole(lastMonth.total)}`
+            )
+          : null}
+        {cell(
+          "expense-strip-company",
+          <>
+            {companyLabel} · {t("listFirst.strip.items", { n: refundableCount })}
+          </>,
+          formatEURWhole(refundableTotal),
+          refundHref("company"),
+          `${companyLabel} · ${formatEURWhole(refundableTotal)}`
+        )}
+        {cell(
+          "expense-strip-bank",
+          <>
+            {bankLabel} · {t("listFirst.strip.items", { n: bankOutstandingCount })}
+          </>,
+          formatEURWhole(bankOutstandingTotal),
+          refundHref("bank"),
+          `${bankLabel} · ${formatEURWhole(bankOutstandingTotal)}`
+        )}
+        {detailsToggle ? <div className="col-span-2 px-4 py-3 lg:col-span-1">{detailsToggle}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className="flex flex-col gap-3.5"
@@ -527,7 +672,7 @@ export function ExpensePursesSummary({
               data-testid="refundable-by-company"
               data-tip={`${t("summary.refundableByCompany")}|${formatEURWhole(
                 refundableTotal
-              )}|${t("summary.refundableCount", { n: refundableCount })}`}
+              )}|${t("summary.refundableCountCompany", { n: refundableCount })}`}
               {...chartLink(
                 refundHref("company"),
                 `${t("summary.refundableByCompany")} · ${formatEURWhole(refundableTotal)}`
@@ -537,6 +682,8 @@ export function ExpensePursesSummary({
                 <Building2 size={12} aria-hidden />
                 {t("summary.refundableByCompany")}
               </span>
+              {/* Label and amount stay two words in the row's text (L0-14 f). */}
+              {" "}
               <span className="num" style={{ color: REFUNDABLE_COMPANY_ON_DARK }}>
                 {formatEURWhole(refundableTotal)}
               </span>
@@ -546,7 +693,7 @@ export function ExpensePursesSummary({
               data-testid="refundable-by-bank"
               data-tip={`${t("summary.refundableByBank")}|${formatEURWhole(
                 bankOutstandingTotal
-              )}|${t("summary.refundableCount", { n: bankOutstandingCount })}`}
+              )}|${t("summary.refundableCountBank", { n: bankOutstandingCount })}`}
               {...chartLink(
                 refundHref("bank"),
                 `${t("summary.refundableByBank")} · ${formatEURWhole(bankOutstandingTotal)}`
@@ -556,6 +703,7 @@ export function ExpensePursesSummary({
                 <Landmark size={12} aria-hidden />
                 {t("summary.refundableByBank")}
               </span>
+              {" "}
               <span className="num" style={{ color: REFUNDABLE_BANK_ON_DARK }}>
                 {formatEURWhole(bankOutstandingTotal)}
               </span>
@@ -603,16 +751,28 @@ export function ExpensePursesSummary({
                   <span style={{ opacity: 0.72 }}>{monthYear.format(monthDate(lastMonth.key))}</span>
                   <span>
                     <span className="num">{formatEURWhole(lastMonth.total)}</span>
-                    {deltaPct !== null && prevMonth && (
+                    {comparison === "noSpend" && (
+                      <span style={{ opacity: 0.62 }} data-testid="monthly-spend-no-spend">
+                        {" · "}
+                        {t("summary.noSpendMonthInline", {
+                          m: monthDate(lastMonth.key).getMonth() + 1,
+                          month: monthLong.format(monthDate(lastMonth.key)),
+                        })}
+                      </span>
+                    )}
+                    {comparison === "noBase" && (
+                      <span style={{ opacity: 0.62 }} data-testid="monthly-spend-no-base">
+                        {" · "}
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">{t("summary.noComparison")}</span>
+                      </span>
+                    )}
+                    {comparison === "percent" && deltaPct !== null && prevMonth && (
                       <span style={{ opacity: 0.62 }}>
                         {" · "}
                         {(() => {
-                          // Locale-aware: "+12 %" in French, "+12%" in English.
-                          const delta = new Intl.NumberFormat(locale, {
-                            style: "percent",
-                            maximumFractionDigits: 0,
-                            signDisplay: "exceptZero",
-                          }).format(deltaPct / 100);
+                          // C6 in every language: "+12 %", "−56 %".
+                          const delta = formatPercent(deltaPct, { signed: true });
                           const month = monthOnly.format(monthDate(prevMonth.key));
                           return mtd?.toDay
                             ? t("summary.vsMonthToDate", { delta, day: mtd.toDay, month })

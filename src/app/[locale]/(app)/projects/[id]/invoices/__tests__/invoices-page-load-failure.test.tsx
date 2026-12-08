@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api/http";
 
 vi.mock("next-intl", () => ({
@@ -71,6 +71,37 @@ describe("InvoicesPage — failed load", () => {
 
     await waitFor(() => expect(screen.getByText("invoices.loadListFailed")).toBeInTheDocument());
     expect(screen.queryByText("invoices.noInvoices")).toBeNull();
+  });
+
+  it("offers \"Thử lại\" after a server failure and loads the list again (J1-003)", async () => {
+    mockFetch.mockRejectedValueOnce(new ApiError("HTTP 500: INTERNAL SERVER ERROR", 500, {}));
+    mockFetch.mockResolvedValueOnce({
+      invoices: [],
+      total: 0,
+      funds_released_total: 0,
+      funds_released_company_total: 0,
+      funds_released_personal_total: 0,
+      company_spent_total: 0,
+      personal_spent_total: 0,
+      company_name: null,
+    } as never);
+    render(<InvoicesPage />);
+
+    const retry = await screen.findByRole("button", { name: "errors.unavailable.retry" });
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(screen.getByText("invoices.noInvoices")).toBeInTheDocument());
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("invoices.loadListFailed")).toBeNull();
+    expect(screen.queryByRole("button", { name: "errors.unavailable.retry" })).toBeNull();
+  });
+
+  it("offers no retry when the project is out of reach (403)", async () => {
+    mockFetch.mockRejectedValue(new ApiError("HTTP 403: FORBIDDEN", 403, { error: "Forbidden" }));
+    render(<InvoicesPage />);
+
+    await waitFor(() => expect(screen.getByText("invoices.loadForbidden")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "errors.unavailable.retry" })).toBeNull();
   });
 
   it("still shows the empty card when the project simply has no expenses", async () => {

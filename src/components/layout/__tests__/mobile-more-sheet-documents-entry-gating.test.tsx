@@ -2,6 +2,9 @@
  * Mobile parity for the documents nav gate: the "More" sheet is the phone
  * counterpart of the desktop sidebar, so it must hide the documents entry for
  * the same callers (no effective `project:update`).
+ *
+ * L16: Tài liệu, Ảnh and Phân tích are one entry, "Ảnh & tài liệu", opening on
+ * Ảnh; it links Tài liệu only when Ảnh is hidden and the caller may open it.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -35,15 +38,16 @@ vi.mock("@/context/AuthContext", () => ({
 
 // ---- Helpers ----
 
-function setup(projectPerms: string[], globalPerms: string[] = ["project:read"]) {
-  const project = { id: "p-1", name: "Site A", my_permissions: projectPerms };
+function setup(projectPerms: string[], globalPerms: string[] = ["project:read"], hidden: string[] = []) {
+  const project = { id: "p-1", name: "Site A", company_id: "c-1", my_permissions: projectPerms };
   mockUseProject.mockReturnValue({
     projects: [project],
     selectedProjectId: "p-1",
     selectedProject: project,
     selectProject: vi.fn(),
   });
-  mockUseAuth.mockReturnValue({ user: { permissions: globalPerms, companies: [] } });
+  const companies = hidden.length ? [{ id: "c-1", role: "admin", hidden_sections: hidden }] : [];
+  mockUseAuth.mockReturnValue({ user: { permissions: globalPerms, companies } });
 }
 
 beforeEach(() => {
@@ -55,14 +59,22 @@ beforeEach(() => {
 describe("MobileMoreSheet — documents entry gating", () => {
   it("hides the documents entry for a member (no project:update)", () => {
     setup(["project:read"]);
-    render(<MobileMoreSheet open onClose={vi.fn()} />);
+    const { container } = render(<MobileMoreSheet open onClose={vi.fn()} />);
     expect(screen.queryByText("navigation.documents")).toBeNull();
+    expect(container.querySelector('a[href="/projects/p-1/documents"]')).toBeNull();
     expect(screen.getByText("navigation.notes")).toBeInTheDocument();
+    expect(screen.getByText("mediaTabs.title").closest("a")).toHaveAttribute("href", "/projects/p-1/photos");
   });
 
-  it("shows the documents entry for a manager (project:update)", () => {
-    setup(["project:read", "project:update"]);
+  it("links the documents page for a manager (project:update) when the company hides Ảnh", () => {
+    setup(["project:read", "project:update"], ["project:read"], ["photos"]);
     render(<MobileMoreSheet open onClose={vi.fn()} />);
-    expect(screen.getByText("navigation.documents")).toBeInTheDocument();
+    expect(screen.getByText("mediaTabs.title").closest("a")).toHaveAttribute("href", "/projects/p-1/documents");
+  });
+
+  it("skips the documents page for a member when the company hides Ảnh: the entry opens on Phân tích", () => {
+    setup(["project:read"], ["project:read"], ["photos"]);
+    render(<MobileMoreSheet open onClose={vi.fn()} />);
+    expect(screen.getByText("mediaTabs.title").closest("a")).toHaveAttribute("href", "/projects/p-1/analyses");
   });
 });

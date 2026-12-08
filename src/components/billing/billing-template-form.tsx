@@ -20,6 +20,7 @@
  */
 
 import { useState, useRef } from "react";
+import { useDirtySnapshot, useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { useRouter } from "next/navigation";
 import { firstTooLongField, MAX_BILLING_NOTES } from "@/lib/billing/text-limits";
 import { useLocale, useTranslations } from "next-intl";
@@ -138,6 +139,12 @@ export function BillingTemplateForm(props: BillingTemplateFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // B11: leaving with typed, unsaved input asks first (links, Back, back arrow, Cancel).
+  const unsaved = useDirtySnapshot(
+    JSON.stringify([kind, name, defaultVatRate, customVatRate, isCustomVat, notes, terms, items])
+  );
+  const guard = useUnsavedChangesGuard(unsaved.isDirty);
+
   // Double-submit guards
   const submittingRef = useRef(false);
 
@@ -198,6 +205,7 @@ export function BillingTemplateForm(props: BillingTemplateFormProps) {
           return;
         }
         toast.success(tToast("saved"));
+        unsaved.markSaved();
         router.push(listPath);
       } else {
         const result = await createBillingTemplateAction({
@@ -214,6 +222,7 @@ export function BillingTemplateForm(props: BillingTemplateFormProps) {
           return;
         }
         toast.success(tToast("created"));
+        unsaved.markSaved();
         router.push(listPath);
       }
     } catch {
@@ -256,14 +265,14 @@ export function BillingTemplateForm(props: BillingTemplateFormProps) {
   // ---------------------------------------------------------------------------
 
   return (
-    <div className="fade-up space-y-6 px-8 pb-16">
+    <div className="fade-up space-y-6 px-8 pb-16" {...unsaved.trackProps}>
       {/* 1. Header */}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="ghost"
           size="sm"
           aria-label={tForm("backToList")}
-          onClick={() => router.push(listPath)}
+          onClick={() => guard.leave(() => router.push(listPath))}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -415,7 +424,7 @@ export function BillingTemplateForm(props: BillingTemplateFormProps) {
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.push(listPath)}
+          onClick={() => guard.leave(() => router.push(listPath))}
           disabled={isSubmitting}
         >
           {tForm("actions.cancel")}
@@ -457,6 +466,7 @@ export function BillingTemplateForm(props: BillingTemplateFormProps) {
           </AlertDialog>
         )}
       </div>
+      {guard.dialog}
     </div>
   );
 }

@@ -13,7 +13,7 @@
  */
 
 import type { ReactNode } from "react";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { ExternalLink, X } from "lucide-react";
 import {
   Dialog,
@@ -24,7 +24,7 @@ import {
 import { ProductImage } from "@/components/bibliotheque/product-image";
 import { cn } from "@/lib/utils";
 import type { LibraryProduct, Supplier } from "@/lib/api/bibliotheque";
-import { formatDate } from "@/lib/utils/formatters";
+import { formatDate, formatUnitPrice } from "@/lib/utils/formatters";
 import { localizeCategory } from "@/lib/bibliotheque/categories";
 
 interface ProductCompareDialogProps {
@@ -43,16 +43,11 @@ export function ProductCompareDialog({
   onClose,
 }: ProductCompareDialogProps) {
   const t = useTranslations("bibliotheque");
-  const locale = useLocale();
 
   const fmtDate = (iso: string) => formatDate(iso);
 
-  const fmtPrice = (val: string) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: "EUR",
-      minimumFractionDigits: 2,
-    }).format(parseFloat(val));
+  // A unit price keeps its decimals (C6 exempt precision): "12,3456 €", "200,00 €".
+  const fmtPrice = (val: string) => formatUnitPrice(val);
 
   // Cheapest non-null last unit price across the set (for highlighting).
   const prices = products

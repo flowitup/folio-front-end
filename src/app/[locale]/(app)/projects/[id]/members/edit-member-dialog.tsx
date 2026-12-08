@@ -57,7 +57,9 @@ export function EditMemberDialog({
   if (!member) return null;
 
   const nameChanged = canEditIdentity && displayName.trim() !== (member.display_name ?? "");
-  const emailChanged = canEditIdentity && email.trim().toLowerCase() !== member.email.toLowerCase();
+  // The e-mail can come back null (a worker's view of another member, D1): never call into it.
+  const storedEmail = member.email ?? "";
+  const emailChanged = canEditIdentity && email.trim().toLowerCase() !== storedEmail.toLowerCase();
   const hasChanges = nameChanged || emailChanged;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -107,7 +109,7 @@ export function EditMemberDialog({
                   id="edit-name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder={member.email.split("@")[0]}
+                  placeholder={storedEmail.split("@")[0]}
                   disabled={isSubmitting}
                   maxLength={255}
                 />

@@ -12,6 +12,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { BillingDocumentItem } from "@/types/billing";
 import { formatBillingVatRate } from "@/lib/billing/vat-rate";
+import { formatMoney } from "@/lib/utils/formatters";
 
 // ---------------------------------------------------------------------------
 // Exact decimal helpers
@@ -140,10 +141,7 @@ export function computeTotals(items: BillingDocumentItem[]): ComputedTotals {
 // ---------------------------------------------------------------------------
 
 function formatEUR(n: number): string {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-  }).format(n);
+  return formatMoney(n);
 }
 
 // ---------------------------------------------------------------------------

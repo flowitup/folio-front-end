@@ -209,6 +209,15 @@ describe("RefundableInvoicesPage", () => {
     });
   });
 
+  it("draws the euro badge of its menu row beside the title, not lucide's dollar receipt (S-4)", async () => {
+    mockFetch.mockResolvedValue({ items: [], total: 0, summary: null });
+    render(<RefundableInvoicesPage />);
+    const heading = await screen.findByRole("heading", { level: 1 });
+    const icon = heading.parentElement?.querySelector("svg");
+    expect(icon?.getAttribute("class") ?? "").toContain("lucide-badge-euro");
+    expect(document.querySelector("svg.lucide-receipt")).toBeNull();
+  });
+
   it("calls setRefundableStatus(id, null) when Remove is selected and confirmed", async () => {
     const user = userEvent.setup();
     const expense = makeExpense();
@@ -559,6 +568,48 @@ describe("RefundableInvoicesPage — layouts", () => {
     const last = cells[cells.length - 1];
     expect(within(last as HTMLElement).getByRole("button", { name: /change status/i })).toBeInTheDocument();
     expect(last.querySelector(".stamp")).toBeNull();
+  });
+
+  it("keeps the headers and the status pill on one line from 1400 px, wrapping below (J3-010)", async () => {
+    mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
+    render(<RefundableInvoicesPage />);
+
+    await waitFor(() => table().getByText("Tower Block"));
+    const head = table().getByTestId("refundable-table-head");
+    expect(head.className).toContain("min-[1400px]:[&>th]:whitespace-nowrap");
+    // Eleven columns do not fit unwrapped at 1280: no unconditional nowrap.
+    expect(head.className.split(/\s+/)).not.toContain("whitespace-nowrap");
+    const status = table().getByTestId("refundable-row-status");
+    expect(status.querySelector(".stamp")?.textContent).toBe("Refundable");
+    // From 1280 px the pill holds one line (L0-06 b); below, it wraps as before.
+    expect(status.className.split(/\s+/)).toContain("xl:whitespace-nowrap");
+    expect(status.className.split(/\s+/)).not.toContain("whitespace-nowrap");
+    // The free-text cells still wrap.
+    const project = table().getByText("Tower Block").closest("td")!;
+    expect(project.className).not.toContain("whitespace-nowrap");
+  });
+
+  it("at 1280 px keeps the amount on one line and room for two-line company and site cells (L0-06 b)", async () => {
+    mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
+    render(<RefundableInvoicesPage />);
+
+    await waitFor(() => table().getByText("Tower Block"));
+    // Amount: never wraps, at any width. Number: already one line.
+    expect(table().getByTestId("refundable-row-amount").className.split(/\s+/)).toContain("whitespace-nowrap");
+    expect(table().getByText("INV-2026-001").closest("td")!.className.split(/\s+/)).toContain(
+      "whitespace-nowrap"
+    );
+    // Site: a floor from 1280 px so an address-long name takes two lines, not three.
+    const project = table().getByTestId("refundable-row-project");
+    expect(project.textContent).toBe("Tower Block");
+    expect(project.className.split(/\s+/)).toContain("xl:min-w-[160px]");
+    // The file chip gives back width between 1280 and 1399 px only, in one
+    // ranged rule; from 1400 px its own 140 px applies again. (A separate
+    // min-[1400px] rule is emitted before xl and never won.)
+    const invoice = table().getByTestId("refundable-row-invoice");
+    const classes = invoice.className.split(/\s+/);
+    expect(classes).toContain("xl:max-[1400px]:[&_button]:max-w-[100px]");
+    expect(classes.filter((c) => c.includes("max-w-"))).toEqual(["xl:max-[1400px]:[&_button]:max-w-[100px]"]);
   });
 });
 

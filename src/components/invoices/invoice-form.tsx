@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useDirtySnapshot, useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -96,6 +97,20 @@ const LINE_FIELDS = ["description", "quantity", "unit_price", "vat_rate"] as con
 function lineForTotals(item: LineItem) {
   const { quantity, unit_price, vat_rate } = parseLine(item);
   return { quantity: quantity ?? 0, unit_price: unit_price ?? 0, vat_rate: vat_rate ?? 0 };
+}
+
+/**
+ * The flag "Không phải tiền NH" in a create or update body (S3-BE-10 §5-§6):
+ * on create only when ticked (false is the default); on edit only when it
+ * changed, so an ordinary edit sends no key about it.
+ */
+export function notBankFlagChange(
+  wanted: boolean,
+  initial: boolean,
+  editing: boolean
+): { not_bank_money?: boolean } {
+  if (!editing) return wanted ? { not_bank_money: true } : {};
+  return wanted !== initial ? { not_bank_money: wanted } : {};
 }
 
 interface InvoiceFormProps {
@@ -211,6 +226,14 @@ export function InvoiceForm({
   const [isCashAdvance, setIsCashAdvance] = useState<boolean>(
     initialValues?.is_cash_advance ?? false
   );
+  // released_funds-only flag "Không phải tiền NH" (po.md §14.8, S3-BE-10): a
+  // manual release that is not bank money is not deducted from "Chưa giải
+  // ngân". Not ticked on a new row. On edit it is offered only when the API
+  // sent the flag; not offered for a cash advance (the server refuses it).
+  const initialNotBankMoney = initialValues?.not_bank_money ?? false;
+  const [notBankMoney, setNotBankMoney] = useState<boolean>(initialNotBankMoney);
+  const offersNotBankMoney =
+    type === "released_funds" && !isCashAdvance && (!editingInvoiceId || initialValues?.not_bank_money !== undefined);
   const [items, setItems] = useState<LineItem[]>(
     initialValues?.items && initialValues.items.length > 0
       ? initialValues.items.map((i) => ({
@@ -292,6 +315,16 @@ export function InvoiceForm({
   const [appliedToInvoiceId, setAppliedToInvoiceId] = useState<string | null>(
     initialValues?.applied_to_invoice_id ?? null
   );
+
+  // B11: leaving with typed, unsaved input asks first (links, Back, the page's
+  // back arrow and the site switcher through requestLeave).
+  const unsaved = useDirtySnapshot(
+    JSON.stringify([
+      type, issueDate, recipientName, recipientAddress, notes, paymentMethodId, serviceMonth,
+      workerId, isCashAdvance, items, refundsInvoiceId, settledVia, appliedToInvoiceId,
+    ])
+  );
+  const guard = useUnsavedChangesGuard(unsaved.isDirty);
 
   // List of invoices eligible as an avoir's "applied to" target — any type
   // except return/released_funds. Loaded when type === "return" && settledVia
@@ -533,10 +566,15 @@ export function InvoiceForm({
       // Include is_cash_advance only for released_funds (the BE rejects it on
       // every other type); false explicitly clears the flag on edit.
       ...(type === "released_funds" ? { is_cash_advance: isCashAdvance } : {}),
+      // The flag is sent only when it says something: ticked on a new row, or
+      // changed on an edit. A row made a cash advance or another type loses it
+      // on the server.
+      ...(notBankFlagChange(offersNotBankMoney && notBankMoney, initialNotBankMoney, !!editingInvoiceId)),
     };
 
     try {
       await onSubmit(payload);
+      unsaved.markSaved();
     } catch (err) {
       setError(classifySubmitError(
         err,
@@ -553,7 +591,8 @@ export function InvoiceForm({
   };
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-3">
+    <>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-3" {...unsaved.trackProps}>
       {error && (
         <div role="alert" className="rounded-md bg-destructive/10 px-4 py-2 text-sm text-destructive">
           {error}
@@ -577,7 +616,10 @@ export function InvoiceForm({
                   // it server-side too, so keeping stale FE state around
                   // would only mislead a switch-back.
                   if (newType !== "labor") setWorkerId(null);
-                  if (newType !== "released_funds") setIsCashAdvance(false);
+                  if (newType !== "released_funds") {
+                    setIsCashAdvance(false);
+                    setNotBankMoney(false);
+                  }
                 }}
                 className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 disabled={isLoading}
@@ -890,6 +932,25 @@ export function InvoiceForm({
               </span>
             </label>
           )}
+
+          {/* Manual release: the flag "Không phải tiền NH" (po.md §14.8). Saved
+              with the form; not offered for a cash advance. */}
+          {offersNotBankMoney && (
+            <label className="flex items-start gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={notBankMoney}
+                onChange={(e) => setNotBankMoney(e.target.checked)}
+                disabled={isLoading}
+                className="mt-0.5"
+                data-testid="not-bank-money-form-checkbox"
+              />
+              <span>
+                <span className="font-medium">{t("notBankMoney.label")}</span>
+                <span className="block text-muted-foreground">{t("notBankMoney.help")}</span>
+              </span>
+            </label>
+          )}
         </CardContent>
       </Card>
 
@@ -917,9 +978,9 @@ export function InvoiceForm({
               <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground px-1">
                 <div className="col-span-4">{t("description")}</div>
                 <div className="col-span-2">{t("quantity")}</div>
-                <div className="col-span-2">{t("unitPrice")}</div>
+                <div className="col-span-2">{t("unitPriceExclVat")}</div>
                 <div className="col-span-2">{t("vatRate")}</div>
-                <div className="col-span-2 text-right">{t("total")}</div>
+                <div className="col-span-2 text-right">{t("totalInclVat")}</div>
               </div>
 
               {/* Desktop items */}
@@ -961,7 +1022,7 @@ export function InvoiceForm({
                         onChange={(e) => updateItem(index, "unit_price", e.target.value)}
                         className={`w-full rounded-md border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-ring${errorBorder(`items.${index}.unit_price`)}`}
                         disabled={isLoading}
-                        aria-label={t("unitPrice")}
+                        aria-label={t("unitPriceExclVat")}
                         {...(isDesktop ? fieldProps(`items.${index}.unit_price`, `${index}-unit_price`) : { "data-field": `items.${index}.unit_price` })}
                       />
                     </div>
@@ -1055,7 +1116,7 @@ export function InvoiceForm({
                           htmlFor={`invoice-line-${index}-unit-price`}
                           className="block text-xs text-muted-foreground mb-0.5"
                         >
-                          {t("unitPrice")}
+                          {t("unitPriceExclVat")}
                         </label>
                         <input
                           id={`invoice-line-${index}-unit-price`}
@@ -1092,7 +1153,7 @@ export function InvoiceForm({
                     </div>
                     {/* Total (right) + Delete (right) */}
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">{t("total")}</span>
+                      <span className="text-xs text-muted-foreground">{t("totalInclVat")}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium">{formatEUR(rowTotal)}</span>
                         <Button
@@ -1132,6 +1193,8 @@ export function InvoiceForm({
         </Button>
       </div>
     </form>
+    {guard.dialog}
+    </>
   );
 }
 

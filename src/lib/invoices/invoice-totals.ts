@@ -1,3 +1,5 @@
+import { formatQuantity as formatQuantityC6, formatRate } from "@/lib/utils/formatters";
+
 /**
  * HT / VAT split of an expense, computed exactly.
  *
@@ -106,16 +108,15 @@ export function invoiceTotalTtc(lines: InvoiceVatLineLike[]): number {
   return Number(cents) / 100;
 }
 
-/** A quantity in the app's language ("1,5" in French), up to 4 decimals. */
-export function formatQuantity(quantity: number, locale: string): string {
-  // 4 decimals, as the form and the API keep them (1,2345; 0,0005).
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(quantity);
+/**
+ * A quantity, C6 form in every language ("1,5", "1 234,5"), up to 4 decimals
+ * as the form and the API keep them (1,2345; 0,0005): exempt precision.
+ */
+export function formatQuantity(quantity: number, _locale: string): string {
+  return formatQuantityC6(quantity, 4);
 }
 
-/** A VAT rate in the app's language ("5,5 %" in French). */
-export function formatVatRate(rate: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: 2,
-  }).format(rate / 100);
+/** A VAT rate as entered, C6 form in every language ("5,5 %", "20 %"). */
+export function formatVatRate(rate: number, _locale: string): string {
+  return formatRate(rate);
 }

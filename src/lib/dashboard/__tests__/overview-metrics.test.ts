@@ -16,6 +16,7 @@ import {
   buildReturnCredits,
   roundPartsToTotal,
   computeMonthToDateDelta,
+  monthComparison,
 } from "@/lib/dashboard/overview-metrics";
 
 let seq = 0;
@@ -575,5 +576,30 @@ describe("buildReturnCredits — applied avoirs", () => {
       mkInvoice({ type: "return", issue_date: "2026-06-03", total_amount: -40, applied_to_invoice_id: labor.id }),
     ]);
     expect(credits[0].type).toBe("labor");
+  });
+});
+
+describe("monthComparison (L0-18)", () => {
+  const empty = { total: 0, count: 0, credited: 0, creditCount: 0 };
+
+  it("words an empty month, whatever the calculation says", () => {
+    expect(monthComparison(empty, -100)).toBe("noSpend");
+    // Base empty too: still the words, never a bare "—".
+    expect(monthComparison(empty, null)).toBe("noSpend");
+    // The Expenses card's month points carry no credit count.
+    expect(monthComparison({ total: 0, count: 0 }, -100)).toBe("noSpend");
+  });
+
+  it("shows no percentage when the base is empty", () => {
+    expect(monthComparison({ ...empty, total: 9.6, count: 1 }, null)).toBe("noBase");
+  });
+
+  it("keeps every other percentage, as calculated", () => {
+    expect(monthComparison({ ...empty, total: 4806, count: 6 }, 752)).toBe("percent");
+    expect(monthComparison({ ...empty, total: 4815.6, count: 7 }, -56)).toBe("percent");
+    // Spend a return cancels, or spend dated after today: not an empty month.
+    expect(monthComparison({ total: 0, count: 1, creditCount: 1 }, -100)).toBe("percent");
+    expect(monthComparison({ total: -50, count: 0, creditCount: 1 }, -110)).toBe("percent");
+    expect(monthComparison({ total: 0, count: 1 }, -100)).toBe("percent");
   });
 });

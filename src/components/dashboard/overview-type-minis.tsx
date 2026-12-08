@@ -3,18 +3,20 @@
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { formatEURWhole, formatEURCompact } from "@/lib/utils/formatters";
+import { formatEURWhole, formatEURCompact, formatMonthName } from "@/lib/utils/formatters";
 import { formatPercent } from "@/lib/utils/format-percent";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
 import {
+  monthComparison,
   monthKeyToDate,
-  roundPartsToTotal,
+  roundCents,
   sharedMonthlyMax,
   type ExpenseType,
   type TypeMonthlyBucket,
 } from "@/lib/dashboard/overview-metrics";
+import { fitValueLabels, type LabelBox, type ValueLabel } from "@/lib/dashboard/chart-labels";
 
 // Same family as the Expense page's "Two purses" type bars (TYPE_BAR_COLOR
 // in expense-purses-summary.tsx) — kept as CSS-var strings so it tracks theme.
@@ -37,6 +39,7 @@ const PLOT_H = 80;
 const RETURN_MARKER_Y = 5;
 const RETURN_MARKER_HALF_W = 4;
 const RETURN_MARKER_H = 5;
+const VALUE_FONT = 8.5;
 
 interface OverviewTypeMinisProps {
   buckets: TypeMonthlyBucket[];
@@ -52,9 +55,10 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
   const t = useTranslations("dashboard");
   const tInvoices = useTranslations("invoices");
   const locale = useLocale();
-  const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthLongFmt = { format: (d: Date) => formatMonthName(d, locale) };
   // Same delegated hover tooltip the Expense summary uses on its month bars.
-  const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
+  const monthYearFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
   const { tipHandlers, overlay } = useDataTip();
   const chartLink = useChartLink();
   // Axis ticks sit 34 units apart: vi's short month ("Tháng 4") is too wide,
@@ -65,11 +69,15 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
   };
 
   const sharedMax = sharedMonthlyMax(buckets);
-  // Whole-euro type totals that add up to the whole-euro 6-month total.
-  const shownTotals = roundPartsToTotal(buckets.map((b) => b.total));
-  const sixMonthTotal = shownTotals.reduce((s, v) => s + v, 0);
+  // C6: type totals to the cent; to the cent they add up to the 6-month total.
+  const shownTotals = buckets.map((b) => roundCents(b.total));
+  const sixMonthTotal = roundCents(shownTotals.reduce((s, v) => s + v, 0));
   const first = buckets[0]?.monthly[0];
   const last = buckets[0]?.monthly[buckets[0].monthly.length - 1];
+  // Credits behind the ▼ markers drawn on the charts (none drawn: no legend entry).
+  const returnsShown = unavailable
+    ? 0
+    : buckets.reduce((n, b) => n + b.monthly.reduce((m, p) => m + p.creditCount, 0), 0);
 
   return (
     <div
@@ -108,10 +116,28 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
       <div className="grid flex-1 grid-cols-1 content-center gap-6 sm:grid-cols-3">
         {buckets.map((bucket, bucketIdx) => {
           const lastIdx = bucket.monthly.length - 1;
+          const comparison =
+            !unavailable && lastIdx > 0 ? monthComparison(bucket.monthly[lastIdx], bucket.deltaPct) : null;
           const heights = bucket.monthly.map((p) => Math.max((p.total / sharedMax) * PLOT_H, 2));
           const barX = (i: number) => 8 + i * 34;
           const midX = (i: number) => 20 + i * 34;
           const trendPoints = heights.map((h, i) => `${midX(i)},${(BASELINE_Y - h).toFixed(1)}`).join(" ");
+          // Month values print only where they fit: the current month and the
+          // largest always, a neighbour that would touch them is left to the
+          // tooltip ("146 N €155 N €" was unreadable).
+          const valueLabels = bucket.monthly.map((p, i): ValueLabel | null =>
+            p.total !== 0
+              ? { x: midX(i), y: Math.max(BASELINE_Y - heights[i] - 5, 20), text: formatEURCompact(locale, p.total), value: p.total }
+              : null
+          );
+          const returnMarkers = bucket.monthly.flatMap((p, i): LabelBox[] =>
+            p.creditCount > 0
+              ? [{ left: midX(i) - RETURN_MARKER_HALF_W, right: midX(i) + RETURN_MARKER_HALF_W, top: RETURN_MARKER_Y, bottom: RETURN_MARKER_Y + RETURN_MARKER_H }]
+              : []
+          );
+          const valueY = unavailable
+            ? new Map<number, number>()
+            : fitValueLabels(valueLabels, { fontSize: VALUE_FONT, obstacles: returnMarkers });
 
           return (
             <div key={bucket.type}>
@@ -137,10 +163,34 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
               </div>
               <div className="mb-2 text-[11px]" style={{ color: "var(--muted)" }}>
                 {unavailable ? "\u00a0" : tInvoices("invoiceCount", { n: bucket.count })}
+                {/* A type with nothing this month says so in words, never
+                    "−100 %". The count beside it covers six months, so the
+                    month is named. An empty base shows "—", heard as "nothing
+                    to compare with" (L0-18). */}
+                {comparison === "noSpend" && (
+                  <>
+                    {" · "}
+                    <span data-testid={`overview-type-no-spend-${bucket.type}`}>
+                      {tInvoices("summary.noSpendMonthInline", {
+                        m: monthKeyToDate(bucket.monthly[lastIdx].key).getMonth() + 1,
+                        month: monthLongFmt.format(monthKeyToDate(bucket.monthly[lastIdx].key)),
+                      })}
+                    </span>
+                  </>
+                )}
+                {comparison === "noBase" && (
+                  <>
+                    {" · "}
+                    <span data-testid={`overview-type-no-base-${bucket.type}`}>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{tInvoices("summary.noComparison")}</span>
+                    </span>
+                  </>
+                )}
                 {/* Neutral, and named: less labor this month can be unpaid
                     work, not a saving. While the month runs, both months are
                     cut at today's day. */}
-                {!unavailable && bucket.deltaPct !== null && lastIdx > 0 && (
+                {comparison === "percent" && bucket.deltaPct !== null && (
                   <>
                     {" · "}
                     <span className="num" data-testid={`overview-type-delta-${bucket.type}`}>
@@ -183,24 +233,6 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
                     {monthTick(p.key)}
                   </text>
                 ))}
-                {/* The value of each month, readable without hovering. */}
-                {!unavailable &&
-                  bucket.monthly.map((p, i) =>
-                    p.total !== 0 ? (
-                      <text
-                        key={`${p.key}-val`}
-                        x={midX(i)}
-                        y={Math.max(BASELINE_Y - heights[i] - 5, 20).toFixed(1)}
-                        textAnchor="middle"
-                        fontSize={8.5}
-                        fill="var(--muted)"
-                        aria-hidden="true"
-                        data-testid={`overview-type-value-${bucket.type}-${p.key}`}
-                      >
-                        {formatEURCompact(locale, p.total)}
-                      </text>
-                    ) : null
-                  )}
                 <polyline
                   points={trendPoints}
                   fill="none"
@@ -213,6 +245,30 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
                 {heights.map((h, i) => (
                   <circle key={`${bucket.monthly[i].key}-dot`} cx={midX(i)} cy={(BASELINE_Y - h).toFixed(1)} r={2.75} fill="var(--ink)" stroke="var(--card-paper)" strokeWidth={1.5} />
                 ))}
+                {/* The month values, readable without hovering where they fit.
+                    Painted over the trend line with a 3px halo in the card
+                    colour, so the line never runs through a figure (L0-07 a). */}
+                {bucket.monthly.map((p, i) => {
+                  const y = valueY.get(i);
+                  return y !== undefined ? (
+                    <text
+                      key={`${p.key}-val`}
+                      x={midX(i)}
+                      y={y.toFixed(1)}
+                      textAnchor="middle"
+                      fontSize={VALUE_FONT}
+                      fill="var(--muted)"
+                      stroke="var(--card-paper)"
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      paintOrder="stroke"
+                      aria-hidden="true"
+                      data-testid={`overview-type-value-${bucket.type}-${p.key}`}
+                    >
+                      {valueLabels[i]!.text}
+                    </text>
+                  ) : null;
+                })}
                 {/* Invisible per-month hit areas (painted last = on top) so the
                     target is the full column, not just the thin bar. Each opens
                     that type's expenses of that month. */}
@@ -293,7 +349,19 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
 
       <div className="my-2.5" style={{ height: 1, background: "var(--paper-2)" }} />
       <div className="flex items-center justify-between text-[12px]" style={{ color: "var(--muted)" }}>
-        <span>{t("spendByType.currentHighlighted")}</span>
+        <span className="flex flex-wrap items-center gap-x-1.5">
+          <span>{t("spendByType.currentHighlighted")}</span>
+          {/* The red ▼ marks a month a credit landed in: named here, as on its tooltip. */}
+          {returnsShown > 0 && (
+            <span className="flex items-center gap-1" data-testid="return-marker-legend">
+              <span aria-hidden="true">·</span>
+              <svg width={9} height={6} viewBox="0 0 8 5" aria-hidden="true" className="flex-none">
+                <path d="M 0,0 L 8,0 L 4,5 Z" fill="var(--negative)" />
+              </svg>
+              {tInvoices("summary.returnsReceived", { n: returnsShown })}
+            </span>
+          )}
+        </span>
         <span>
           {t("spendByType.sixMonthSpend")}{" "}
           <span className="num font-semibold" style={{ color: "var(--ink)" }}>

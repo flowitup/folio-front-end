@@ -12,10 +12,12 @@ import { Download, ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { fetchChatAttachmentBlob, type ChatAttachment } from "@/lib/api/chat-client";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { formatNumber } from "@/lib/utils/formatters";
 
 export function formatAttachmentSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  // C6 digits ("1,5 MB"), not "1.5 MB".
+  if (bytes >= 1024 * 1024) return `${formatNumber(bytes / 1024 / 1024, { minDecimals: 1, maxDecimals: 1 })} MB`;
+  return `${formatNumber(Math.max(1, Math.round(bytes / 1024)))} KB`;
 }
 
 export function ChatAttachmentImage({

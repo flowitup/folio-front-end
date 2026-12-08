@@ -13,7 +13,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import type { Invoice } from "@/types/invoice";
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
@@ -79,6 +79,11 @@ import { useParams, useSearchParams, useRouter, usePathname } from "next/navigat
 import { useAuth } from "@/context/AuthContext";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import InvoicesPage from "../page";
+
+/** The purses and the bank chart sit behind "Chi tiết quỹ & loại" (L45): open it. */
+async function openDetails(): Promise<void> {
+  fireEvent.click(await screen.findByTestId("expense-details-toggle", {}, { timeout: 5000 }));
+}
 
 const mockUseParams = vi.mocked(useParams);
 const mockUseSearchParams = vi.mocked(useSearchParams);
@@ -181,6 +186,7 @@ describe("InvoicesPage — company purse card", () => {
       company_name: "ACME",
     });
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await findPurseCard("invoices.summary.companyPurse");
     expect(card.textContent).toContain("invoices.summary.released");
@@ -200,6 +206,7 @@ describe("InvoicesPage — company purse card", () => {
       makeInvoice({ id: "rf-1", type: "released_funds", is_auto_generated: true }),
     ]);
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await findPurseCard("invoices.summary.companyPurse");
     expect(card.textContent).toContain('invoices.invoiceCount({"n":2})');
@@ -214,6 +221,7 @@ describe("InvoicesPage — personal purse card", () => {
       company_name: "ACME",
     });
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await findPurseCard("invoices.summary.personalPurse");
     expect(card.textContent).toMatch(/5[^\d]*000/);
@@ -227,6 +235,7 @@ describe("InvoicesPage — personal purse card", () => {
       makeInvoice({ id: "exp-personal-2", paid_by_personal: true }),
     ]);
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await findPurseCard("invoices.summary.personalPurse");
     expect(card.textContent).toContain('invoices.invoiceCount({"n":2})');
@@ -242,6 +251,7 @@ describe("InvoicesPage — personal purse card", () => {
       makeInvoice({ id: "p-4", paid_by_personal: true }),
     ]);
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await findPurseCard("invoices.summary.personalPurse");
     expect(card.textContent).toContain('invoices.summary.refundableCountCompany({"n":2})');
@@ -268,6 +278,7 @@ describe("InvoicesPage — purse type attribution", () => {
       }),
     ]);
     render(<InvoicesPage />);
+    await openDetails();
 
     const summary = await waitFor(() => screen.getByTestId("expense-purses-summary"));
     const companyCard = within(summary)
@@ -324,6 +335,7 @@ describe("InvoicesPage — expenses-by-type breakdown", () => {
       { company_spent_total: 45000, personal_spent_total: 30000 },
     );
     render(<InvoicesPage />);
+    await openDetails();
 
     const block = await waitFor(() => screen.getByTestId("expense-type-breakdown"));
 

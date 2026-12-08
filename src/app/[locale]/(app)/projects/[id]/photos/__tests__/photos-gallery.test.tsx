@@ -237,8 +237,8 @@ describe("PhotosGallery — date groups", () => {
       />
     );
 
-    // The useFormatter mock returns "formatted:YYYY-MM-DD"
-    expect(screen.getByText("formatted:2024-06-15")).toBeDefined();
+    // C6: the day heading reads dd/MM/yyyy
+    expect(screen.getByText("15/06/2024")).toBeDefined();
   });
 
   it("files a photo taken just after midnight in Paris under the Paris day", () => {
@@ -252,8 +252,8 @@ describe("PhotosGallery — date groups", () => {
       />
     );
 
-    expect(screen.getByText("formatted:2026-09-27")).toBeDefined();
-    expect(screen.queryByText("formatted:2026-09-26")).toBeNull();
+    expect(screen.getByText("27/09/2026")).toBeDefined();
+    expect(screen.queryByText("26/09/2026")).toBeNull();
   });
 
   it("groups photos with the same date into one section", async () => {
@@ -294,8 +294,8 @@ describe("PhotosGallery — date groups", () => {
 
     const headings = screen.getAllByRole("heading", { level: 2 });
     // First heading should be the newer date
-    expect(headings[0].textContent).toBe("formatted:2024-06-15");
-    expect(headings[1].textContent).toBe("formatted:2024-06-14");
+    expect(headings[0].textContent).toBe("15/06/2024");
+    expect(headings[1].textContent).toBe("14/06/2024");
   });
 
   it("renders '—' label for photos with unknown/missing capturedAt", async () => {

@@ -1,5 +1,11 @@
 {
   "common": {
+    "unsavedChanges": {
+      "title": "Quitter cette page ?",
+      "description": "Vous avez des modifications non enregistrées. Si vous partez, elles seront perdues.",
+      "stay": "Rester",
+      "leave": "Quitter"
+    },
     "appName": "Folio",
     "appTagline": "Journal de chantier",
     "accessChanged": "Vos accès ont changé. L'affichage a été mis à jour.",
@@ -127,6 +133,11 @@
     "membersSubtitle": "Qui travaille sur ce projet, et avec quel rôle."
   },
   "sidebar": {
+    "groups": {
+      "site": "Ce chantier",
+      "companies": "Entreprises",
+      "company": "Entreprise"
+    },
     "todayConditions": "{temp}° / {weather}",
     "billing": {
       "title": "Facturation",
@@ -228,11 +239,18 @@
       "laborEarned": "Salaires dus",
       "laborPaid": "Payé",
       "projectChartTitle": "Dépenses par projet",
-      "budgetShort": "budget"
+      "budgetShort": "budget",
+      "closedChip": "Mois clôturé"
     },
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
-      "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}"
+      "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",
+      "customerPaidBankRefunded": "remboursé par la banque {amount}",
+      "notBankMoney": "Hors banque : {amount} · {count, plural, one {# déblocage} other {# déblocages}}"
+    },
+    "needsAction": {
+      "title": "À traiter",
+      "loadFailed": "Chargement impossible"
     }
   },
   "projects": {
@@ -325,7 +343,12 @@
       "settingsCardTitle": "Budget / crédit du chantier",
       "settingsCardHint": "Montant initial accordé par la banque. Les déblocages de fonds en sont déduits.",
       "headlineMetaOver": "au-delà des <c>{credit}</c> de crédit · <p>{pct}</p> débloqués",
-      "drawsMetaSingle": "{count, plural, one {# déblocage} other {# déblocages}} · {month}"
+      "drawsMetaSingle": "{count, plural, one {# déblocage} other {# déblocages}} · {month}",
+      "drawKind": {
+        "manual": "Déblocage",
+        "bank_refund": "Remboursement d'une dépense par la banque",
+        "client_payment": "Paiement client · remboursé au client par la banque"
+      }
     },
     "team": "Équipe",
     "openDashboard": "Ouvrir le tableau de bord",
@@ -555,7 +578,11 @@
     "personalPayment": "Paiement personnel",
     "loadError": "Impossible de charger les moyens de paiement. Veuillez réessayer.",
     "saveEditAria": "Enregistrer les modifications",
-    "confirmPurseChange": "{count, plural, one {# dépense passée payée avec ce moyen va changer de caisse.} other {# dépenses passées payées avec ce moyen vont changer de caisse.}} Continuer ?"
+    "confirmPurseChange": "{count, plural, one {# dépense passée payée avec ce moyen va changer de caisse.} other {# dépenses passées payées avec ce moyen vont changer de caisse.}} Continuer ?",
+    "wageDefault": {
+      "label": "Par défaut pour les salaires",
+      "hint": "Par défaut pour les salaires · modifiable"
+    }
   },
   "errors": {
     "unauthorized": "Non autorisé",
@@ -603,6 +630,8 @@
     "unitPrice": "Prix unitaire",
     "vatRate": "TVA %",
     "total": "Total",
+    "unitPriceExclVat": "Prix unitaire HT",
+    "totalInclVat": "Total TTC",
     "notes": "Notes",
     "colTva": "TVA",
     "totalHt": "Total HT",
@@ -807,6 +836,9 @@
       "refundableByBank": "Remboursable · banque",
       "vsMonth": "{delta} vs {month}",
       "vsMonthToDate": "{delta} vs 1–{day} {month}",
+      "noSpendMonth": "Aucune dépense en {month}",
+      "noSpendMonthInline": "aucune dépense en {month}",
+      "noComparison": "aucune base de comparaison",
       "byType": "Dépenses par type",
       "netOfReturns": "net des avoirs",
       "paidByCompany": "entreprise",
@@ -892,7 +924,43 @@
     "deleteConfirmBody": "La dépense de {amount} ({recipient}) sera supprimée du chantier. Cette action est irréversible.",
     "deleteConfirmBodyNoRecipient": "La dépense de {amount} sera supprimée du chantier. Cette action est irréversible.",
     "attachmentDeleteTitle": "Supprimer le fichier « {name} » ?",
-    "attachmentDeleteBody": "Le fichier sera retiré de cette dépense. Cette action est irréversible."
+    "attachmentDeleteBody": "Le fichier sera retiré de cette dépense. Cette action est irréversible.",
+    "listFirst": {
+      "details": "Détail des caisses et des types",
+      "searchLabel": "Rechercher bénéficiaire, code, montant",
+      "searchResult": "{n, plural, one {# dépense} other {# dépenses}} · {sum}",
+      "searchEmpty": "Aucune dépense ne correspond à « {q} ».",
+      "searchClear": "Effacer la recherche",
+      "rowDetails": "Détails de {number}",
+      "purseBalance": "solde",
+      "strip": {
+        "awaitingCompany": "À rembourser par l’entreprise",
+        "awaitingBank": "À rembourser par la banque",
+        "items": "{n, plural, one {# élément} other {# éléments}}"
+      }
+    },
+    "bankTick": {
+      "label": "La banque a remboursé le client",
+      "help": "Une fois cochée, ce paiement est déduit du crédit bancaire restant à débloquer.",
+      "caption": "Cochée par {name} · {date}",
+      "captionNoName": "Cochée · {date}",
+      "ticked": "Cochée : la banque a remboursé le client.",
+      "unticked": "Coche retirée.",
+      "saveFailed": "Non enregistré.",
+      "offline": "Non enregistré : pas de réseau",
+      "stamp": "Remboursé par la banque"
+    },
+    "notBankMoney": {
+      "label": "Pas de l'argent de la banque",
+      "help": "Une fois cochée, ce déblocage n'est pas déduit du crédit bancaire restant à débloquer. La caisse ne change pas.",
+      "caption": "Cochée par {name} · {date}",
+      "captionNoName": "Cochée · {date}",
+      "flagged": "Cochée : pas de l'argent de la banque.",
+      "unflagged": "Coche retirée.",
+      "saveFailed": "Non enregistré.",
+      "offline": "Non enregistré : pas de réseau",
+      "stamp": "Hors banque"
+    }
   },
   "planning": {
     "assigneeOtherShort": "Hors équipe",
@@ -1382,7 +1450,66 @@
       "retrySearch": "Réessayer"
     },
     "newPersonHint": "Nouvelle personne : elle sera créée avec l'ouvrier, une fois enregistré.",
-    "confirmDeactivateBody": "{name} sera arrêté(e) sur tous les chantiers de l'entreprise que vous gérez et ne pourra plus y pointer. Ses journées et ce qui lui reste dû restent visibles et payables ; vous pourrez le/la réactiver."
+    "confirmDeactivateBody": "{name} sera arrêté(e) sur tous les chantiers de l'entreprise que vous gérez et ne pourra plus y pointer. Ses journées et ce qui lui reste dû restent visibles et payables ; vous pourrez le/la réactiver.",
+    "monthClose": {
+      "closeButton": "Clôturer {month}",
+      "closeTitle": "Clôturer le mois {month} ?",
+      "closeIntro": "Vérifiez avant de clôturer. La clôture ne verrouille rien : on peut encore modifier, mais chaque modification affiche un avertissement et est enregistrée (qui, quand).",
+      "checkPending": "Jours en attente de validation",
+      "checkUnassigned": "Paiements de main-d'œuvre sans ouvrier ou sans mois",
+      "checkOwed": "Reste dû aux ouvriers",
+      "checkCounting": "Calcul…",
+      "checkOk": "Aucun",
+      "checkWarning": "Vous pouvez clôturer quand même, mais mieux vaut régler ces points d'abord.",
+      "closeConfirm": "Clôturer",
+      "closedToast": "Mois {month} clôturé",
+      "closeFailed": "Impossible de clôturer le mois. Réessayez.",
+      "closedBadge": "Mois {month} clôturé",
+      "closedBy": "par {name}, le {date}",
+      "reopen": "Rouvrir",
+      "reopenTitle": "Rouvrir le mois {month} ?",
+      "reopenDescription": "Le mois ne sera plus marqué comme clôturé et la liste des modifications après clôture sera effacée.",
+      "reopenedToast": "Mois {month} rouvert",
+      "reopenFailed": "Impossible de rouvrir le mois. Réessayez.",
+      "editedAfterClose": "Modifié après clôture : {count} fois, dernière fois par {name} le {time}",
+      "showEdits": "Voir le détail",
+      "hideEdits": "Masquer le détail",
+      "unknownUser": "inconnu",
+      "writeTitle": "Le mois {months} est clôturé. Enregistrer quand même ?",
+      "writeDescription": "La modification sera enregistrée et notée (qui, quand), visible dans l'onglet Résumé du mois.",
+      "writeConfirm": "Enregistrer quand même",
+      "inClosedMonth": "Mois {month} clôturé : l'enregistrement sera noté.",
+      "closedStamp": "Clôturé",
+      "closedStampEdited": "Clôturé · modifié {count} fois",
+      "kinds": {
+        "entry_created": "Jour ajouté",
+        "entry_updated": "Jour modifié",
+        "entry_deleted": "Jour supprimé",
+        "entry_self_logged": "Jour saisi par l'ouvrier",
+        "entry_self_edited": "Jour modifié par l'ouvrier",
+        "entry_validated": "Jour validé",
+        "entry_rejected": "Jour refusé",
+        "change_approved": "Demande de modification acceptée",
+        "payment_created": "Paiement enregistré",
+        "payment_updated": "Paiement modifié",
+        "payment_deleted": "Paiement supprimé",
+        "rate_changed": "Taux journalier modifié",
+        "rate_change_deleted": "Taux journalier supprimé",
+        "other": "Modification"
+      }
+    },
+    "payMonth": {
+      "button": "Payer tout le mois ({monthName})",
+      "nothingOwed": "Tout est payé pour {monthName}.",
+      "title": "Payer tout {monthYear} · {site}",
+      "totalLine": "{count, plural, one {# ouvrier} other {# ouvriers}} · {amount}",
+      "submit": "Payer {count, plural, one {# ouvrier} other {# ouvriers}} · {amount}",
+      "doneToast": "{count, plural, one {# paiement de salaire enregistré} other {# paiements de salaire enregistrés}} pour {monthName} · {amount}",
+      "failed": "Paiement impossible. Aucun paiement n’a été enregistré.",
+      "failedUnsure": "Paiement impossible.",
+      "stale": "Les chiffres viennent de changer. Vérifiez-les.",
+      "offline": "Non enregistré : pas de réseau"
+    }
   },
   "acceptInvite": {
     "title": "Vous êtes invité à rejoindre {projectName}",
@@ -1924,6 +2051,10 @@
         "noResults": "Aucun document ne correspond à cette recherche.",
         "loadMore": "Afficher plus de documents"
       },
+      "confirmConvert": {
+        "title": "Convertir le devis en facture ?",
+        "description": "Une nouvelle facture sera créée à partir du devis {number}."
+      },
       "confirmStatus": {
         "title": "Passer au statut « {status} » ?",
         "paid": "Si la facture est liée à un chantier, ce montant y sera enregistré comme payé par le client. Ensuite, la facture ne pourra plus qu'être annulée.",
@@ -2045,7 +2176,7 @@
       "failedExpenses": "Non ajoutées (toujours sélectionnées, réessayez) : {numbers}"
     },
     "import": {
-      "button": "Importer",
+      "button": "Importer un fichier",
       "description": {
         "devis": "Reprenez les devis émis avant Folio, avec leur numéro d'origine. Les numéros déjà présents dans Folio sont ignorés.",
         "facture": "Reprenez les factures émises avant Folio, avec leur numéro d'origine. Les numéros déjà présents dans Folio sont ignorés."
@@ -3245,6 +3376,22 @@
     "errorRateLimited": "Trop de requêtes. Patientez un instant puis réessayez.",
     "errorGeneric": "Une erreur s'est produite. Veuillez réessayer.",
     "dragOtherRoom": "Utilisez Modifier pour déplacer un article vers une autre pièce",
+    "phase": "Phase",
+    "phases": "Phases",
+    "managePhases": "Phases de ce poste",
+    "phasesDialogHint": "Chaque poste a ses propres phases (ex. phase 1 gaines, phase 2 appareillage). Le chiffrage et la liste d’achats suivent cet ordre. Faites glisser une phase ou utilisez les flèches pour la déplacer.",
+    "noPhasesYet": "Ce poste n’a pas encore de phase. Ajoutez la première ci-dessous.",
+    "phaseName": "Nom de la phase",
+    "renamePhase": "Renommer la phase",
+    "deletePhase": "Supprimer la phase",
+    "confirmDeletePhase": "Supprimer la phase « {name} » ? Ses lignes sont conservées et passent dans « Sans phase ».",
+    "addPhase": "Ajouter une phase",
+    "addPhasePlaceholder": "ex. Gaines et boîtiers",
+    "noPhase": "Sans phase",
+    "stageAll": "Toutes les phases",
+    "stageChip": "P{n}",
+    "stageFilterLabel": "Filtrer par phase",
+    "dragOtherPhase": "Utilisez Modifier pour déplacer un article vers une autre phase",
     "unitSac": "sac",
     "unitBoite": "boîte",
     "unitRouleau": "rouleau",
@@ -3603,5 +3750,77 @@
   "legalLinks": {
     "support": "Aide et support",
     "privacy": "Confidentialité"
+  },
+  "mobileNav": {
+    "menu": "Menu"
+  },
+  "projectSwitcher": {
+    "searchLabel": "Rechercher un chantier",
+    "searchPlaceholder": "Nom ou adresse",
+    "otherSites": "Autres chantiers",
+    "noMatch": "Aucun chantier ne correspond"
+  },
+  "mediaTabs": {
+    "title": "Photos et documents"
+  },
+  "grantsRoleBase": {
+    "title": "Le rôle {role} a déjà, sur les chantiers attribués",
+    "has": "Oui",
+    "hasNot": "Non"
+  },
+  "offlinePage": {
+    "title": "Pas de connexion",
+    "body": "Cette page n'a pas pu s'ouvrir : la connexion est perdue. Une fois la connexion revenue, appuyez sur Réessayer."
+  },
+  "companyLegalMentions": {
+    "title": "Mentions légales sur les devis et factures",
+    "intro": "Ces lignes s'impriment sur les devis et les factures telles que vous les saisissez : rédigez-les en français. Un champ vide n'imprime rien.",
+    "newOnlyHint": "Imprimées uniquement sur les documents créés à partir de maintenant. Les documents existants ne changent pas.",
+    "fields": {
+      "forme_juridique_capital": "Forme juridique et capital",
+      "immatriculation": "Immatriculation (RCS, RNE ou Répertoire des métiers)",
+      "decennale_assureur": "Assurance décennale : nom de l'assureur",
+      "decennale_coordonnees": "Assurance décennale : coordonnées de l'assureur ou du garant",
+      "decennale_couverture": "Assurance décennale : couverture géographique",
+      "decennale_contrat": "Assurance décennale : n° de contrat",
+      "rc_pro": "Assurance RC professionnelle (assureur, n°)",
+      "penalites_retard": "Taux des pénalités de retard",
+      "indemnite_recouvrement": "Indemnité forfaitaire de recouvrement",
+      "escompte": "Escompte pour paiement anticipé",
+      "mention_tva": "Mention de TVA particulière",
+      "devis_gratuit_ou_payant": "Devis gratuit ou payant",
+      "mediateur": "Médiateur de la consommation",
+      "gestion_dechets": "Gestion des déchets",
+      "categorie_operation": "Catégorie de l'opération",
+      "option_tva_debits": "Option TVA sur les débits"
+    },
+    "printsWithLabel": "Imprimé sur {where} sous la forme : {label} : …",
+    "printsValueOnly": "Imprimé sur {where}, votre texte seul.",
+    "where": {
+      "both": "les devis et les factures",
+      "facture": "les factures",
+      "devis": "les devis"
+    },
+    "hints": {
+      "penalites_retard": "Indiquez uniquement le taux des pénalités de retard.",
+      "indemnite_recouvrement": "Si ce champ reste vide, les nouvelles factures impriment toujours la ligne par défaut sur l'indemnité forfaitaire de 40 €. Si vous le remplissez, votre ligne remplace la ligne par défaut."
+    },
+    "extra": {
+      "title": "Autres mentions",
+      "hint": "{max} lignes au maximum. Chaque ligne s'imprime telle que saisie.",
+      "lineLabel": "Ligne {n}",
+      "printsOn": "Imprimer sur",
+      "option": {
+        "devis": "Devis",
+        "facture": "Factures",
+        "both": "Les deux"
+      },
+      "add": "Ajouter une ligne",
+      "remove": "Supprimer la ligne {n}",
+      "removeShort": "Supprimer la ligne"
+    },
+    "tooLong": "{max} caractères au maximum. Cette ligne en compte {count}.",
+    "offline": "Non enregistré : pas de réseau",
+    "retry": "Réessayer"
   }
 }

@@ -6,9 +6,10 @@ import { useParams, useRouter, useSearchParams, usePathname } from "next/navigat
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { can, isCompanyAdmin } from "@/lib/auth/permissions";
-import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X } from "lucide-react";
+import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X, Search, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiError } from "@/lib/api/http";
 import type { Invoice, InvoiceType } from "@/types/invoice";
@@ -18,8 +19,11 @@ import {
   type ExpenseSummaryMeta,
 } from "@/components/invoices/expense-purses-summary";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
+import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { InvoiceDetailRow } from "@/components/invoices/invoice-detail-row";
 import { InvoiceMobileCard } from "@/components/invoices/invoice-mobile-card";
+import { BankRefundedStamp } from "@/components/invoices/bank-refunded-stamp";
+import { NotBankMoneyStamp } from "@/components/invoices/not-bank-money-stamp";
 import { InvoiceHighlightPicker } from "@/components/invoices/invoice-highlight-picker";
 import { highlightRowTint } from "@/lib/invoices/highlight-colors";
 import { InvoiceExportDialog } from "@/components/invoices/invoice-export-dialog";
@@ -34,6 +38,7 @@ import {
   refundStatusI18nKey,
 } from "@/lib/invoices/refundable-status-display";
 import {
+  countsTowardSpend,
   groupInvoicesByMonth,
   ledgerTypeOf,
   monthKeyForInvoice,
@@ -44,11 +49,14 @@ import { useConfirm } from "@/hooks/use-confirm";
 import { invoiceTotals } from "@/lib/invoices/invoice-totals";
 import {
   matchesExpenseFilters,
+  matchesExpenseSearch,
   readExpenseListFilters,
 } from "@/lib/invoices/expense-filters";
 import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
+import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 
 type TabType = "all" | InvoiceType;
+type SortKey = "date" | "payee" | "amount";
 
 // Tabs that show a TVA column (computed from invoice items). Labor and "all" are excluded:
 // labor expenses are typically time-based and VAT-exempt in construction;
@@ -96,9 +104,14 @@ interface TableSection {
 
 export default function InvoicesPage() {
   const t = useTranslations("invoices");
+  const tErrors = useTranslations("errors.unavailable");
   const tBuiltins = useTranslations("paymentMethods.builtins");
   const { ask, dialog: confirmDialog } = useConfirm();
   const locale = useLocale();
+  // A month stamp or a month header starts its own line, so it starts with a
+  // capital ("Tháng 11 năm 2026", "Novembre 2026"); the formatter keeps the
+  // lower case it needs inside a sentence.
+  const monthLabel = (month: string) => capitalizeFirst(formatMonthYear(month, locale), locale);
   const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -199,6 +212,8 @@ export default function InvoicesPage() {
   const [summary, setSummary] = useState<{
     invoices: Invoice[];
     meta: ExpenseSummaryMeta;
+    /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
+    bankCredit: BankCreditMeta;
   } | null>(null);
   // The table's rows are derived from the one unfiltered list, so switching tabs
   // never refetches and a slow response can never land under the wrong tab. Tabs
@@ -206,11 +221,84 @@ export default function InvoicesPage() {
   // listed under "Others".
   const filterMonth = urlFilters.month;
   const filterPurse = urlFilters.purse;
-  const invoices = useMemo(() => {
-    const all = summary?.invoices ?? [];
-    const byTab = activeTab === "all" ? all : all.filter((inv) => ledgerTypeOf(inv) === activeTab);
-    return byTab.filter((inv) => matchesExpenseFilters(inv, { month: filterMonth, purse: filterPurse }));
-  }, [summary, activeTab, filterMonth, filterPurse]);
+  // L46: the search box filters the list (payee, code, amount). The strip
+  // above and the export ignore it, as they ignore the tab and the filters.
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  // Rows of every type that pass the URL filters and the search: the chips
+  // count them per tab, the table shows the active tab's share.
+  const matchingRows = useMemo(
+    () =>
+      (summary?.invoices ?? []).filter(
+        (inv) =>
+          matchesExpenseFilters(inv, { month: filterMonth, purse: filterPurse }) && matchesExpenseSearch(inv, query)
+      ),
+    [summary, filterMonth, filterPurse, query]
+  );
+  const invoices = useMemo(
+    () => (activeTab === "all" ? matchingRows : matchingRows.filter((inv) => ledgerTypeOf(inv) === activeTab)),
+    [matchingRows, activeTab]
+  );
+  const searchSpend = useMemo(() => {
+    const spend = invoices.filter((inv) => countsTowardSpend(inv.type));
+    return { n: spend.length, sum: spend.reduce((total, inv) => total + inv.total_amount, 0) };
+  }, [invoices]);
+  const tabCounts = useMemo(() => {
+    const counts = new Map<TabType, number>([["all", matchingRows.length]]);
+    for (const inv of matchingRows) {
+      const type = ledgerTypeOf(inv);
+      counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    return counts;
+  }, [matchingRows]);
+  // "Chi tiết quỹ & loại": the purse cards, the types and the bank card, folded
+  // by default so the list is on the first screen (L45).
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // L48: sort by date (default, newest first), payee or amount. Months and
+  // their type bands stay; the rows inside them follow the sort.
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
+  const sortRows = useCallback(
+    (rows: Invoice[]): Invoice[] => {
+      if (sort.key === "date" && sort.dir === "desc") return rows;
+      const sign = sort.dir === "asc" ? 1 : -1;
+      const compare = (a: Invoice, b: Invoice): number => {
+        if (sort.key === "amount") return a.total_amount - b.total_amount;
+        if (sort.key === "payee") return (a.recipient_name ?? "").localeCompare(b.recipient_name ?? "", locale);
+        return a.issue_date.localeCompare(b.issue_date);
+      };
+      return [...rows].sort(
+        (a, b) => sign * compare(a, b) || b.invoice_number.localeCompare(a.invoice_number)
+      );
+    },
+    [sort, locale]
+  );
+  const toggleSort = (key: SortKey) =>
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "payee" ? "asc" : "desc" }
+    );
+  const sortHeader = (key: SortKey, label: string, alignRight = false) => {
+    const active = sort.key === key;
+    const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <th
+        style={alignRight ? { textAlign: "right" } : undefined}
+        aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      >
+        <button
+          type="button"
+          onClick={() => toggleSort(key)}
+          className="inline-flex items-center gap-1 rounded-[6px] hover:underline"
+          style={{ font: "inherit", color: "inherit", textTransform: "inherit", letterSpacing: "inherit" }}
+          data-testid={`invoices-sort-${key}`}
+        >
+          {label}
+          <Icon size={12} aria-hidden style={active ? undefined : { opacity: 0.5 }} />
+        </button>
+      </th>
+    );
+  };
 
   const toggleMonth = (monthKey: string) => {
     const isCollapsing = !collapsedMonths.has(monthKey);
@@ -234,10 +322,13 @@ export default function InvoicesPage() {
   const [restricted, setRestricted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // J1-003: a list that failed to load (not a 403/404) can be asked again.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadInvoices = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setLoadFailed(false);
     try {
       // One UNFILTERED fetch serves both the project-level purses summary and
       // the table (see `invoices` above) — a server `?type=` filter would put a
@@ -255,12 +346,14 @@ export default function InvoicesPage() {
           personalSpentTotal: sum.personal_spent_total ?? 0,
           companyCashAdvancedTotal: sum.company_cash_advanced_total ?? 0,
         },
+        bankCredit: readBankCreditMeta(sum),
       });
     } catch (err) {
       // 403/404: a project the caller cannot open (not on it, or another
       // company's) — say so rather than a generic retry-able failure.
       const noAccess = err instanceof ApiError && (err.status === 403 || err.status === 404);
       setError(noAccess ? t("loadForbidden") : t("loadListFailed"));
+      setLoadFailed(!noAccess);
     } finally {
       setIsLoading(false);
     }
@@ -347,9 +440,13 @@ export default function InvoicesPage() {
   // Month → category sections for the "all" tab, computed client-side over
   // whatever the fetch returned (tag filters compose for free). Labor buckets
   // by service_month (fallback issue_date), everything else by issue_date.
+  // "Ngày" ascending lists the months oldest first too, so the whole list is
+  // in date order, as its header says.
+  const monthGroups = activeTab === "all" ? groupInvoicesByMonth(invoices) : [];
+  if (sort.key === "date" && sort.dir === "asc") monthGroups.reverse();
   const sections: TableSection[] =
     activeTab === "all"
-      ? groupInvoicesByMonth(invoices).flatMap((mg) =>
+      ? monthGroups.flatMap((mg) =>
           mg.categories.map((c, idx) => ({
             key: `${mg.monthKey}-${c.type}`,
             monthKey: mg.monthKey,
@@ -363,7 +460,7 @@ export default function InvoicesPage() {
                 : null,
             type: c.type,
             typeSubtotal: c.subtotal,
-            items: c.items,
+            items: sortRows(c.items),
           }))
         )
       : [
@@ -373,34 +470,60 @@ export default function InvoicesPage() {
             monthHeader: null,
             type: null,
             typeSubtotal: null,
-            items: invoices,
+            items: sortRows(invoices),
           },
         ];
 
   return (
     <div className="fade-up space-y-6 px-4 pb-12 lg:px-8">
       {confirmDialog}
-      {/* "Two purses" summary (design Expense Dataviz 1b) — project-level,
-          fed by an unfiltered fetch so tab/tag filters below never change it. */}
+      {/* List first (L45): four figures in one strip — project-level, fed by
+          the unfiltered fetch so the tab, the filters and the search below never
+          change them — then the list. Every figure of the former summary is
+          under "Chi tiết quỹ & loại". */}
       {summary && canViewBudget && (
         <ExpensePursesSummary
+          variant="strip"
           invoices={summary.invoices}
           meta={summary.meta}
           listHref={`/${locale}/projects/${projectId}/invoices`}
           refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+          detailsToggle={
+            <button
+              type="button"
+              className="text-step-2 inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 font-medium hover:underline"
+              style={{ color: "var(--accent-ink)" }}
+              aria-expanded={detailsOpen}
+              aria-controls="expense-details"
+              onClick={() => setDetailsOpen((open) => !open)}
+              data-testid="expense-details-toggle"
+            >
+              {t("listFirst.details")}
+              {detailsOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+            </button>
+          }
         />
       )}
 
-      {/* Bank draw-down — what the bank still holds of the project's credit.
-          Same figures the Overview shows, so the two pages never disagree. */}
-      {summary && canViewBudget && (
-        <BankReleaseChart
-          credit={project?.budget}
-          releasedTotal={summary.meta.fundsReleasedTotal}
-          invoices={summary.invoices}
-          settingsHref={`/${locale}/projects/${projectId}/settings`}
-          expensesHref={`/${locale}/projects/${projectId}/invoices`}
-        />
+      {summary && canViewBudget && detailsOpen && (
+        <div id="expense-details" className="space-y-6" data-testid="expense-details">
+          {/* "Two purses" summary (design Expense Dataviz 1b). */}
+          <ExpensePursesSummary
+            invoices={summary.invoices}
+            meta={summary.meta}
+            listHref={`/${locale}/projects/${projectId}/invoices`}
+            refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+          />
+          {/* Bank draw-down — what the bank still holds of the project's credit.
+              Same figures the Overview shows, so the two pages never disagree. */}
+          <BankReleaseChart
+            credit={project?.budget}
+            bankCredit={summary.bankCredit}
+            invoices={summary.invoices}
+            settingsHref={`/${locale}/projects/${projectId}/settings`}
+            expensesHref={`/${locale}/projects/${projectId}/invoices`}
+          />
+        </div>
       )}
 
       {/* Tabs, export and list need a loaded list: after a failed first load
@@ -412,18 +535,48 @@ export default function InvoicesPage() {
       )}
 
       {!isRestrictedMember && (isLoading || summary) && (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="seg">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="relative block w-full sm:w-[280px]" data-testid="expense-search">
+          <span className="sr-only">{t("listFirst.searchLabel")}</span>
+          <Search
+            size={15}
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "var(--muted)" }}
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("listFirst.searchLabel")}
+            className="text-step-3 h-10 w-full rounded-[8px] border bg-[var(--card)] pl-9 pr-3 outline-none focus-visible:outline-2"
+            style={{ borderColor: "var(--line-strong, var(--line))" }}
+            data-testid="expense-search-input"
+          />
+        </label>
+        <div className="seg" data-testid="expense-type-chips">
           {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
               className={activeTab === tab ? "on" : ""}
+              aria-pressed={activeTab === tab}
             >
               {tab === "all" ? t("all") : t(`types.${tab}`)}
+              {/* The count after a real space: read "Khác 2", not "Khác2". */}
+              {summary ? (
+                <>
+                  {" "}
+                  <span className="num" style={{ opacity: 0.7 }} data-testid={`expense-chip-count-${tab}`}>
+                    {tabCounts.get(tab) ?? 0}
+                  </span>
+                </>
+              ) : null}
             </button>
           ))}
+        </div>
         </div>
         {canExport && (
           <div className="flex items-center gap-2">
@@ -440,7 +593,7 @@ export default function InvoicesPage() {
       {summary && hasRowFilter && (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="expense-filter-chips">
           <span style={{ color: "var(--muted)" }}>{t("filters.label")}</span>
-          {urlFilters.month && <span className="stamp">{formatMonthYear(urlFilters.month, locale)}</span>}
+          {urlFilters.month && <span className="stamp">{monthLabel(urlFilters.month)}</span>}
           {urlFilters.purse && <span className="stamp">{t(`filters.purse.${urlFilters.purse}`)}</span>}
           <button
             type="button"
@@ -450,6 +603,16 @@ export default function InvoicesPage() {
             <X size={12} aria-hidden /> {t("filters.clear")}
           </button>
         </div>
+      )}
+
+      {/* What the search found: count and sum of the expenses among the rows
+          shown, by the month headers' rule (releases and cash advances are money
+          in, never added to spend; returns net it down). A search that found no
+          expense (only releases) shows no line rather than "0 khoản chi". */}
+      {summary && searching && searchSpend.n > 0 && (
+        <p className="text-[13px]" style={{ color: "var(--muted)" }} role="status" data-testid="expense-search-result">
+          {t("listFirst.searchResult", { n: searchSpend.n, sum: formatEUR(searchSpend.sum) })}
+        </p>
       )}
 
       {canExport && (
@@ -464,7 +627,14 @@ export default function InvoicesPage() {
 
       {error && (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            {loadFailed && !isLoading && (
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadInvoices()}>
+                {tErrors("retry")}
+              </Button>
+            )}
+          </AlertDescription>
         </Alert>
       )}
 
@@ -494,7 +664,21 @@ export default function InvoicesPage() {
               className="flex items-center justify-center py-12 text-[13px]"
               style={{ color: "var(--muted)" }}
             >
-              {hasRowFilter
+              {searching ? (
+                // WA's empty piece (L12): words and one way out.
+                <div role="status" className="w-full">
+                  <EmptyState
+                    icon={Search}
+                    title={t("listFirst.searchEmpty", { q: query.trim() })}
+                    action={
+                      <Button type="button" variant="outline" size="sm" onClick={() => setQuery("")}>
+                        {t("listFirst.searchClear")}
+                      </Button>
+                    }
+                    data-testid="expense-search-empty"
+                  />
+                </div>
+              ) : hasRowFilter
                 ? t("filters.empty")
                 : isRestrictedMember
                   ? t("memberView.empty")
@@ -506,7 +690,7 @@ export default function InvoicesPage() {
         ) : (
           <>
           {/* Mobile card list */}
-          <div className="space-y-3 lg:hidden">
+          <div className="space-y-3 xl:hidden">
             {activeTab === "labor" ? (
               <LaborInvoicesByWorker
                 invoices={invoices}
@@ -545,7 +729,7 @@ export default function InvoicesPage() {
                             ) : (
                               <ChevronDown size={14} style={{ color: "var(--muted)" }} aria-hidden="true" />
                             )}
-                            {formatMonthYear(monthHeader.monthKey, locale)}
+                            {monthLabel(monthHeader.monthKey)}
                           </button>
                         </h3>
                         {/* Expenses-only figure: released-funds rows sit in the
@@ -615,7 +799,7 @@ export default function InvoicesPage() {
               scroller kills position:sticky. The labor tab renders its own
               nested layout with no sticky parts, so it keeps corner clipping. */}
           <div
-            className={`folio-card hidden lg:block${activeTab === "labor" ? " overflow-hidden" : ""}`}
+            className={`folio-card hidden xl:block${activeTab === "labor" ? " overflow-hidden" : ""}`}
             data-testid="invoices-table-desktop"
           >
             {activeTab === "labor" ? (
@@ -642,13 +826,13 @@ export default function InvoicesPage() {
                     <tr>
                       <th style={{ width: 32 }}></th>
                       <th>{t("invoiceNumber")}</th>
-                      <th>{t("issueDate")}</th>
-                      <th>{t("recipient")}</th>
+                      {sortHeader("date", t("issueDate"))}
+                      {sortHeader("payee", t("recipient"))}
                       <th>{t("paymentMethod.label")}</th>
                       {showTvaCol && (
                         <th style={{ textAlign: "right" }}>{t("colTva")}</th>
                       )}
-                      <th style={{ textAlign: "right" }}>{t("totalAmount")}</th>
+                      {sortHeader("amount", t("totalAmount"), true)}
                       <th style={{ textAlign: "right" }}>{t("actions")}</th>
                     </tr>
                   </thead>
@@ -693,7 +877,7 @@ export default function InvoicesPage() {
                                       ) : (
                                         <ChevronDown size={14} style={{ color: "var(--muted)" }} aria-hidden="true" />
                                       )}
-                                      {formatMonthYear(monthHeader.monthKey, locale)}
+                                      {monthLabel(monthHeader.monthKey)}
                                       <span style={{ fontWeight: 500, color: "var(--muted)" }}>
                                         · {t("monthEntries", { n: monthHeader.count })}
                                       </span>
@@ -750,10 +934,6 @@ export default function InvoicesPage() {
                             return (
                               <Fragment key={invoice.id}>
                                 <tr
-                                  role="button"
-                                  tabIndex={0}
-                                  aria-expanded={isOpen}
-                                  aria-controls={detailId}
                                   className="cursor-pointer"
                                   style={
                                     isOpen
@@ -762,16 +942,26 @@ export default function InvoicesPage() {
                                         ? { background: highlightRowTint(invoice.highlight_color) }
                                         : undefined
                                   }
+                                  // A click anywhere on the row still opens it; the
+                                  // keyboard and screen readers use the button (J1-015:
+                                  // the row is not a button holding other buttons).
                                   onClick={() => toggleInvoice(invoice.id)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.preventDefault();
-                                      toggleInvoice(invoice.id);
-                                    }
-                                  }}
                                 >
                                   <td style={{ color: "var(--muted)" }}>
-                                    {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    <button
+                                      type="button"
+                                      className="-m-1.5 inline-flex h-7 w-7 items-center justify-center rounded-[6px]"
+                                      aria-expanded={isOpen}
+                                      aria-controls={detailId}
+                                      aria-label={t("listFirst.rowDetails", { number: invoice.invoice_number })}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleInvoice(invoice.id);
+                                      }}
+                                      data-testid={`invoice-row-toggle-${invoice.id}`}
+                                    >
+                                      {isOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+                                    </button>
                                   </td>
                                   <td className="num text-[12.5px]">
                                     {invoice.invoice_number}
@@ -785,6 +975,16 @@ export default function InvoicesPage() {
                                         {isClientPayment(invoice) ? t("clientPaidAuto") : t("auto")}
                                       </span>
                                     )}
+                                    <BankRefundedStamp
+                                      invoice={invoice}
+                                      className="ml-2"
+                                      data-testid={`bank-refunded-stamp-${invoice.id}`}
+                                    />
+                                    <NotBankMoneyStamp
+                                      invoice={invoice}
+                                      className="ml-2"
+                                      data-testid={`not-bank-money-stamp-${invoice.id}`}
+                                    />
                                     {invoice.type === "released_funds" && invoice.is_cash_advance && (
                                       <span
                                         className="stamp accent ml-2"
@@ -804,7 +1004,7 @@ export default function InvoicesPage() {
                                         style={{ fontSize: 10, verticalAlign: "middle" }}
                                         data-testid="labor-service-month-desktop"
                                       >
-                                        {formatMonthYear(invoice.service_month, locale)}
+                                        {monthLabel(invoice.service_month)}
                                       </span>
                                     )}
                                     {/* A return row always sits under its type's stamp (month

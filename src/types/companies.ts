@@ -5,6 +5,46 @@
  * accepts both forms as a plain string (or null when unset).
  */
 
+/** C3 (S3-BE-3): where a legal line prints. */
+export type LegalMentionPrintsOn = "devis" | "facture" | "both";
+
+/** C3: one of the company's free lines ("Autres mentions", at most five). */
+export interface LegalMentionExtraLine {
+  text: string;
+  prints_on: LegalMentionPrintsOn;
+}
+
+/**
+ * C3: a company's legal lines as the API stores them: registry keys with a filled
+ * value, plus `extra_lines` when one is filled. PUT replaces every line; `{}` clears.
+ */
+export interface LegalMentions {
+  [key: string]: string | LegalMentionExtraLine[] | undefined;
+  extra_lines?: LegalMentionExtraLine[];
+}
+
+/** C3: one known legal line of the back-end registry (`app/domain/billing/legal_mentions.py`). */
+export interface LegalMentionsSchemaField {
+  key: string;
+  /** The French legal term, shown in brackets after the field's label. */
+  name: string;
+  /** The French label printed before the value ("" = the value prints alone). */
+  label: string;
+  prints_on: LegalMentionPrintsOn;
+  max_length: number;
+  order: number;
+}
+
+export interface LegalMentionsSchema {
+  fields: LegalMentionsSchemaField[];
+  extra_lines: {
+    key: string;
+    max_lines: number;
+    max_length: number;
+    prints_on: LegalMentionPrintsOn[];
+  };
+}
+
 export interface Company {
   id: string;
   legal_name: string;
@@ -25,6 +65,14 @@ export interface Company {
   join_code?: string | null;
   /** Sections the company hides from every member's navigation (see lib/companies/hidden-sections). */
   hidden_sections?: string[];
+  /**
+   * C3 (S3-BE-3): the legal lines the company prints on its NEW quotes and invoices,
+   * stored form (only the filled keys, then `extra_lines`). Sent by GET /companies and
+   * GET /companies/<id>; absent from an API older than S3-BE-3.
+   */
+  legal_mentions?: LegalMentions;
+  /** C3: the registry the form is drawn from. Sent by GET /companies/<id> only. */
+  legal_mentions_schema?: LegalMentionsSchema;
   created_by: string;
   created_at: string;
   updated_at: string;

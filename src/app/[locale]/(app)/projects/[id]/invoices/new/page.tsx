@@ -18,6 +18,7 @@ import { ApiError } from "@/lib/api/http";
 import { useAuth } from "@/context/AuthContext";
 import { can } from "@/lib/auth/permissions";
 import type { CreateInvoicePayload } from "@/types/invoice";
+import { requestLeave } from "@/hooks/use-unsaved-changes-guard";
 
 export default function NewInvoicePage() {
   const t = useTranslations("invoices");
@@ -94,7 +95,7 @@ export default function NewInvoicePage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push(`/${locale}/projects/${projectId}/invoices`)}
+          onClick={() => requestLeave(() => router.push(`/${locale}/projects/${projectId}/invoices`))}
           aria-label={t("backToExpenses")}
           title={t("backToExpenses")}
         >

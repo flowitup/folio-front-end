@@ -33,6 +33,10 @@ vi.mock("@/lib/api/invoice-api", () => ({
   createInvoice: vi.fn(),
 }));
 
+vi.mock("@/app/[locale]/(app)/settings/companies/[id]/_actions/payment-methods-actions", () => ({
+  listPaymentMethodsAction: vi.fn(),
+}));
+
 vi.mock("@/components/invoices/labor-worker-select", () => ({
   LaborWorkerSelect: ({
     id,
@@ -79,6 +83,7 @@ vi.mock("@/components/invoices/payment-method-select", () => ({
     >
       <option value="">None</option>
       <option value="pm-1">Cash</option>
+      <option value="pm-2">Bank transfer</option>
     </select>
   ),
 }));
@@ -86,8 +91,42 @@ vi.mock("@/components/invoices/payment-method-select", () => ({
 import { createInvoice } from "@/lib/api/invoice-api";
 import { ApiError } from "@/lib/api/http";
 import { toast } from "sonner";
+import { listPaymentMethodsAction } from "@/app/[locale]/(app)/settings/companies/[id]/_actions/payment-methods-actions";
+import type { PaymentMethod } from "@/lib/api/payment-methods-api";
 
 const mockCreateInvoice = vi.mocked(createInvoice);
+const mockListMethods = vi.mocked(listPaymentMethodsAction);
+
+function method(id: string, label: string, extra: Partial<PaymentMethod> = {}): PaymentMethod {
+  return {
+    id,
+    companyId: "co-1",
+    label,
+    isBuiltin: false,
+    isActive: true,
+    usageCount: 0,
+    isCompanyPayment: false,
+    isPersonalPayment: false,
+    isDefault: false,
+    ...extra,
+  };
+}
+
+/** The company's methods with "pm-2" as its "Mặc định khi trả lương". */
+const WITH_WAGE_DEFAULT = [method("pm-1", "Cash"), method("pm-2", "Bank transfer", { isDefault: true })];
+
+// No method list unless a test says otherwise: the field then opens empty.
+beforeEach(() => {
+  mockListMethods.mockReset();
+  mockListMethods.mockResolvedValue({ ok: true, data: [] });
+});
+
+/** Save is held while the wage default is read; wait until it is usable. */
+async function saveWhenReady() {
+  const save = screen.getByText("invoices.save").closest("button")!;
+  await waitFor(() => expect(save).not.toBeDisabled());
+  fireEvent.click(save);
+}
 
 const WORKER: Worker = {
   id: "worker-9",
@@ -225,21 +264,132 @@ describe("RecordLaborPaymentDialog — optional payment method picker", () => {
 
     fireEvent.change(screen.getByTestId("payment-method-select-mock"), { target: { value: "pm-1" } });
     fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
-    fireEvent.click(screen.getByText("invoices.save"));
+    await saveWhenReady();
 
     await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
     expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: "pm-1" });
   });
 
-  it("still posts null when the picker is left untouched", async () => {
+  it("still posts null when the picker is left untouched and the company has no wage default", async () => {
     mockCreateInvoice.mockResolvedValue({ id: "inv-1" } as never);
     render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
 
     fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
-    fireEvent.click(screen.getByText("invoices.save"));
+    await saveWhenReady();
 
     await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
     expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: null });
+    expect(screen.queryByTestId("record-payment-wage-default")).not.toBeInTheDocument();
+  });
+});
+
+describe("RecordLaborPaymentDialog — the company's wage default (po.md §2.2)", () => {
+  beforeEach(() => {
+    mockCreateInvoice.mockReset();
+    mockCreateInvoice.mockResolvedValue({ id: "inv-1" } as never);
+  });
+
+  it("opens on the default, says so, and sends it", async () => {
+    mockListMethods.mockResolvedValue({ ok: true, data: WITH_WAGE_DEFAULT });
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+
+    await waitFor(() => expect(screen.getByTestId("payment-method-select-mock")).toHaveValue("pm-2"));
+    expect(mockListMethods).toHaveBeenCalledWith("co-1");
+    expect(screen.getByTestId("record-payment-wage-default")).toHaveTextContent("paymentMethods.wageDefault.hint");
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
+    await saveWhenReady();
+
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: "pm-2" });
+  });
+
+  it("the user may change it: the choice is sent and the caption goes", async () => {
+    mockListMethods.mockResolvedValue({ ok: true, data: WITH_WAGE_DEFAULT });
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+    await waitFor(() => expect(screen.getByTestId("payment-method-select-mock")).toHaveValue("pm-2"));
+
+    fireEvent.change(screen.getByTestId("payment-method-select-mock"), { target: { value: "pm-1" } });
+    expect(screen.queryByTestId("record-payment-wage-default")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
+    await saveWhenReady();
+
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: "pm-1" });
+  });
+
+  it("the user may empty it: null is sent", async () => {
+    mockListMethods.mockResolvedValue({ ok: true, data: WITH_WAGE_DEFAULT });
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+    await waitFor(() => expect(screen.getByTestId("payment-method-select-mock")).toHaveValue("pm-2"));
+
+    fireEvent.change(screen.getByTestId("payment-method-select-mock"), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
+    await saveWhenReady();
+
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: null });
+  });
+
+  it("an archived default is not preselected: the field stays empty", async () => {
+    mockListMethods.mockResolvedValue({
+      ok: true,
+      data: [method("pm-1", "Cash"), method("pm-2", "Bank transfer", { isDefault: true, isActive: false })],
+    });
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
+    await saveWhenReady();
+
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: null });
+    expect(screen.getByTestId("payment-method-select-mock")).toHaveValue("");
+  });
+
+  it("Save waits for the read, so a quick click never sends without the default", async () => {
+    let answer: (value: Awaited<ReturnType<typeof listPaymentMethodsAction>>) => void = () => {};
+    mockListMethods.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
+
+    const save = screen.getByText("invoices.save").closest("button")!;
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
+
+    answer({ ok: true, data: WITH_WAGE_DEFAULT });
+    await saveWhenReady();
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: "pm-2" });
+  });
+
+  it("a failed read leaves the field empty and Save usable", async () => {
+    mockListMethods.mockResolvedValue({ ok: false, error: { code: "generic", message: "x" } });
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "500" } });
+    await saveWhenReady();
+
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1]).toMatchObject({ payment_method_id: null });
+  });
+
+  it("each opening reads the default again and forgets the last opening's choice", async () => {
+    mockListMethods.mockResolvedValue({ ok: true, data: WITH_WAGE_DEFAULT });
+    const { rerender } = render(
+      <RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />,
+    );
+    await waitFor(() => expect(screen.getByTestId("payment-method-select-mock")).toHaveValue("pm-2"));
+    fireEvent.change(screen.getByTestId("payment-method-select-mock"), { target: { value: "pm-1" } });
+
+    rerender(<RecordLaborPaymentDialog {...BASE_PROPS} open={false} worker={PRESELECTED_WORKER} companyId="co-1" />);
+    rerender(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} companyId="co-1" />);
+
+    await waitFor(() => expect(mockListMethods).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId("payment-method-select-mock")).toHaveValue("pm-2"));
+  });
+
+  it("no company: no read, no field", () => {
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
+    expect(mockListMethods).not.toHaveBeenCalled();
+    expect(screen.getByText("invoices.save").closest("button")).not.toBeDisabled();
   });
 });
 

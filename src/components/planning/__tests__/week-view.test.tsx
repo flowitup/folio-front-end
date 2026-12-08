@@ -74,8 +74,8 @@ describe("WeekView", () => {
   it("shows the current week range and 'This week' control", () => {
     renderWeek({ tasks: [] });
     expect(screen.getByText("This week")).toBeInTheDocument();
-    // Range label for 2026-06-01 → 2026-06-07.
-    expect(screen.getByText(/Jun/)).toBeInTheDocument();
+    // Range label for 2026-06-01 → 2026-06-07, C6 form.
+    expect(screen.getByText("01/06 – 07/06/2026")).toBeInTheDocument();
   });
 
   it("clicking a task chip invokes onTaskClick with that task", () => {

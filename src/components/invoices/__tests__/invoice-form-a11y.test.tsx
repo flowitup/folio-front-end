@@ -35,7 +35,7 @@ describe("expense form and export dialog accessibility", () => {
   it("names the line inputs in both the desktop row and the mobile card", () => {
     render(<InvoiceForm onSubmit={vi.fn()} />);
 
-    for (const name of ["invoices.description", "invoices.quantity", "invoices.unitPrice", "invoices.vatRate"]) {
+    for (const name of ["invoices.description", "invoices.quantity", "invoices.unitPriceExclVat", "invoices.vatRate"]) {
       expect(screen.getAllByRole("textbox", { name })).toHaveLength(2);
     }
   });

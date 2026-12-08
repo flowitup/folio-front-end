@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, Loader2, Maximize2, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatPercent } from "@/lib/utils/formatters";
 
 // ---- Types ----
 
@@ -495,7 +496,7 @@ export function PdfCanvasViewer({ src, data, label, onLoadError }: PdfCanvasView
               aria-label={t("fitWidth")}
               title={t("fitWidth")}
             >
-              {zoom === 1 ? <Maximize2 className="size-4" aria-hidden /> : `${Math.round(zoom * 100)} %`}
+              {zoom === 1 ? <Maximize2 className="size-4" aria-hidden /> : formatPercent(zoom * 100)}
             </Button>
             <Button
               type="button"

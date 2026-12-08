@@ -28,7 +28,7 @@ import { TaskCreateDialog } from "@/components/planning/task-create-dialog";
 import { WeekView } from "@/components/planning/week-view";
 import { fetchTasks, moveTask } from "@/lib/api/task-api";
 import { fetchProjectUsers } from "@/lib/api/projects";
-import { userDisplayName } from "@/lib/auth/user-display";
+import { memberLabel } from "@/lib/auth/user-display";
 import { weekOffsetFromParam } from "@/lib/planning/week";
 import { pointerFirstCollision } from "@/lib/planning/collision";
 import { dropNeighbours } from "@/lib/planning/drop";
@@ -39,6 +39,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { can } from "@/lib/auth/permissions";
 import type { Task, TaskAssignee, TaskStatus } from "@/types/task";
+import type { ProjectUser } from "@/types/project";
 
 type PlanningView = "board" | "week";
 
@@ -81,9 +82,10 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
   const [loadedProjectId, setLoadedProjectId] = useState<string | null>(null);
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [createState, setCreateState] = useState<CreateState | null>(null);
-  // People a task can be assigned to (the project team); the cards show
-  // their names. Without the list the board still works, nameless.
-  const [assignees, setAssignees] = useState<TaskAssignee[]>([]);
+  const tMembers = useTranslations("members");
+  // The project team; the cards and the assignee picker show their names.
+  // Without the list the board still works, nameless.
+  const [team, setTeam] = useState<ProjectUser[]>([]);
   // Only a team that actually loaded can say an assignee is not on it.
   const [assigneesLoaded, setAssigneesLoaded] = useState(false);
 
@@ -92,17 +94,25 @@ export function KanbanBoard({ projectId }: KanbanBoardProps) {
     fetchProjectUsers(projectId)
       .then(({ users }) => {
         if (cancelled) return;
-        setAssignees(users.map((u) => ({ id: u.id, name: userDisplayName(u) || u.email })));
+        setTeam(users);
         setAssigneesLoaded(true);
       })
       .catch(() => {
         if (!cancelled) {
-          setAssignees([]);
+          setTeam([]);
           setAssigneesLoaded(false);
         }
       });
     return () => { cancelled = true; };
   }, [projectId]);
+
+  // People a task can be assigned to. A worker gets the others' e-mail and
+  // phone as null (D1): someone without a name reads by their role word, not
+  // as an empty option nor as "outside the team".
+  const assignees = useMemo<TaskAssignee[]>(
+    () => team.map((u) => ({ id: u.id, name: memberLabel(u, (role) => tMembers(`roles.${role}`)) })),
+    [team, tMembers]
+  );
 
   const assigneeNames = useMemo(() => {
     const names = new Map(assignees.map((a) => [a.id, a.name]));

@@ -64,3 +64,32 @@ describe("ExpensePursesSummary breakdown labels", () => {
     }
   });
 });
+
+describe("ExpensePursesSummary purse card header", () => {
+  it("keeps each purse title on one line and lets the stamps wrap beside it (D1-032)", () => {
+    render(
+      <ExpensePursesSummary
+        invoices={[]}
+        meta={{
+          fundsReleasedTotal: 0,
+          fundsReleasedCompanyTotal: 0,
+          fundsReleasedPersonalTotal: 0,
+          companySpentTotal: 0,
+          personalSpentTotal: 0,
+        }}
+      />
+    );
+    for (const key of ["company", "personal"] as const) {
+      const title = screen.getByTestId(`purse-title-${key}`);
+      const classes = title.className.split(/\s+/);
+      // One line, never squeezed by the stamps; an ellipsis past 60% of the row.
+      expect(classes).toEqual(expect.arrayContaining(["truncate", "flex-none", "max-w-[60%]"]));
+      expect(title).toHaveAttribute("title", title.textContent);
+      // The stamps take the rest of the row and may wrap inside it.
+      const stamps = screen.getByTestId(`purse-stamps-${key}`);
+      expect(stamps.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-w-0", "flex-1", "justify-end"]));
+      expect(stamps.querySelector(".stamp")).not.toBeNull();
+      expect(title.parentElement).toBe(stamps.parentElement);
+    }
+  });
+});

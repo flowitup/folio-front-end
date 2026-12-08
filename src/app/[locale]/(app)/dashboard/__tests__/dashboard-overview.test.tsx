@@ -248,20 +248,22 @@ describe("DashboardPage — money panel figures", () => {
     // company purse also happens to show "500 €" for its own spent figure.
     const spentThisMonthLabel = moneyPanel.getByText("Spent this month");
     expect(spentThisMonthLabel.nextElementSibling?.textContent).toBe(formatEURWhole(500));
-    // +25% vs June (400 → 500).
-    expect(moneyPanel.getByText(/\+25% vs Jun/)).toBeInTheDocument();
+    // +25 % vs June (400 → 500).
+    expect(moneyPanel.getByText(/\+25\s% vs Jun/)).toBeInTheDocument();
 
-    // Refundable pills: the single 400 € expense is owed back by BOTH channels
-    // (company hasn't reimbursed, bank hasn't refunded), so it counts in each.
-    // The two pills are separate balances and are never summed.
+    // "Cần xử lý" (L52): the single 400 € expense is owed back by BOTH
+    // channels (company hasn't reimbursed, bank hasn't refunded), so it counts
+    // in each row. The two rows are separate balances and are never summed;
+    // the hero no longer carries them as pills.
+    expect(moneyPanel.queryByTestId("dashboard-refundable-by-company")).toBeNull();
     // Normalize NBSP/narrow-NBSP from the currency formatter to plain spaces.
     const norm = (s: string | null) => (s ?? "").replace(/\s/g, " ");
-    expect(norm(moneyPanel.getByTestId("dashboard-refundable-by-company").textContent)).toBe(
-      norm(`Refundable · company · ${eur(400)}`)
-    );
-    expect(norm(moneyPanel.getByTestId("dashboard-refundable-by-bank").textContent)).toBe(
-      norm(`Refundable · bank · ${eur(400)}`)
-    );
+    const needs = within(screen.getByTestId("overview-needs-action"));
+    expect(needs.getByTestId("needs-action-company").textContent).toContain("Awaiting company refund");
+    expect(norm(needs.getByTestId("needs-action-company-amount").textContent)).toBe(eur(400));
+    expect(needs.getByTestId("needs-action-bank").textContent).toContain("Awaiting bank refund");
+    expect(norm(needs.getByTestId("needs-action-bank-amount").textContent)).toBe(eur(400));
+    expect(norm(screen.getByTestId("overview-needs-action").textContent)).not.toContain(eur(800));
 
     // Company purse: released 3500 (3500 = 5000 - 1500), spent 500 → left 3000.
     expect(moneyPanel.getByText(eur(3000))).toBeInTheDocument();
@@ -517,7 +519,7 @@ describe("DashboardPage — remaining is the credit minus total expenses", () =>
     await waitFor(() =>
       expect(norm(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent)).toBe(eur(6500))
     );
-    expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toBe(`35% of credit spent · ${eur(3500)} (all expenses)`);
+    expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toBe(`35 % of credit spent · ${eur(3500)} (all expenses)`);
   });
 
   it("shows a remaining that adds up with the spent and credit, to the cent", async () => {
@@ -576,5 +578,55 @@ describe("DashboardPage — while loading", () => {
     expect(await screen.findByTestId("overview-agenda-loading")).toBeInTheDocument();
     expect(screen.queryByText("Nothing on the agenda this week.")).toBeNull();
     expect(screen.queryByText(/no expenses/i)).toBeNull();
+  });
+});
+
+describe("DashboardPage — while the project list loads (D3-002)", () => {
+  beforeEach(() => {
+    mockUseProject.mockReturnValue({ selectedProject: null, projects: [], isLoading: true });
+  });
+
+  it("shows placeholders, not final-looking zeros or empty-state copy", () => {
+    renderDashboard();
+
+    expect(mockFetchInvoicesWithMeta).not.toHaveBeenCalled();
+    // Every panel is in its loading state…
+    expect(screen.getByTestId("overview-money-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("overview-agenda-loading")).toBeInTheDocument();
+    // …so no amount at all ("0 €" read as the project's real spend)…
+    expect(document.body.textContent).not.toContain("€");
+    // …and none of the empty states, which are only true once the data says so.
+    expect(screen.queryByText(enMessages.projects.bankRelease.noCredit)).toBeNull();
+    expect(screen.queryByText(enMessages.projects.bankRelease.noReleases)).toBeNull();
+    expect(screen.queryByText("Nothing on the agenda this week.")).toBeNull();
+    expect(screen.queryByText(/no expenses/i)).toBeNull();
+  });
+});
+
+describe("DashboardPage — retry after a failed load (J1-003)", () => {
+  it("offers a retry that loads the expenses and tasks again", async () => {
+    mockUseProject.mockReturnValue({ selectedProject: { id: "p-1", name: "Villa", budget: 10000 } });
+    mockFetchInvoicesWithMeta.mockRejectedValueOnce(new Error("HTTP 500")).mockResolvedValue({
+      invoices: [mkInvoice({ type: "labor", issue_date: "2026-07-05", total_amount: 500, paid_by_personal: false })],
+      funds_released_total: 0,
+      company_spent_total: 500,
+      personal_spent_total: 0,
+      company_name: null,
+    });
+    renderDashboard();
+
+    const alert = await screen.findByTestId("overview-load-error");
+    expect(alert).toHaveTextContent(enMessages.dashboard.loadError);
+    fireEvent.click(within(alert).getByRole("button", { name: enMessages.projects.retry }));
+
+    await waitFor(() => expect(screen.queryByTestId("overview-load-error")).toBeNull());
+    expect(mockFetchInvoicesWithMeta).toHaveBeenCalledTimes(2);
+    expect(mockFetchTasks).toHaveBeenCalledTimes(2);
+    const moneyPanel = within(screen.getByTestId("overview-money-panel"));
+    await waitFor(() =>
+      expect(
+        moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent?.replace(/[  ]/g, " ")
+      ).toBe(eur(9500))
+    );
   });
 });

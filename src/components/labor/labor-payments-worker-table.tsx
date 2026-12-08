@@ -8,6 +8,7 @@
  * data orchestration (CLAUDE.md's 200-line modularization guidance).
  */
 
+import type { ReactNode } from "react";
 import { MonthPickerPopover } from "@/components/ui/month-picker";
 import { useLocale, useTranslations } from "next-intl";
 import { Calendar, ChevronDown, Loader2, Plus } from "lucide-react";
@@ -37,6 +38,8 @@ export interface LaborPaymentsWorkerTableProps {
   monthSplit?: { company: number; personal: number };
   reloadSignal: number;
   onOpenRecordDialog: () => void;
+  /** Drawn before "Ghi nhận thanh toán" for who may record a payment: "Trả cả tháng" (C2). */
+  payMonthAction?: ReactNode;
   onRecordPaymentForWorker: (workerId: string) => void;
   /** Viewed month's notes keyed by worker id. */
   notes?: Record<string, string>;
@@ -55,6 +58,7 @@ export function LaborPaymentsWorkerTable({
   monthSplit,
   reloadSignal,
   onOpenRecordDialog,
+  payMonthAction,
   onRecordPaymentForWorker,
   notes,
   onEditNoteForWorker,
@@ -72,14 +76,17 @@ export function LaborPaymentsWorkerTable({
         <h3 className="font-display text-[18px] font-medium tracking-tight">{t("tab")}</h3>
         <div className="flex items-center gap-2">
           {/* The app's own month picker (the hidden <input type="month"> +
-              showPicker() did nothing in Firefox and Safari on macOS). */}
+              showPicker() did nothing in Firefox and Safari on macOS).
+              Named by the month it shows ("tháng 12 năm 2026"), so the
+              spoken name holds the visible text (J1-015, WCAG 2.5.3). */}
           <MonthPickerPopover value={month} onChange={(v) => v && onMonthChange(v)}>
-            <button type="button" className="folio-month-picker" aria-label={tLabor("filterMonth")}>
+            <button type="button" className="folio-month-picker">
               <Calendar size={14} aria-hidden="true" />
               <span className="num">{periodLabel}</span>
               <ChevronDown size={14} aria-hidden="true" style={{ color: "var(--muted)", marginLeft: 2 }} />
             </button>
           </MonthPickerPopover>
+          {canManage && payMonthAction}
           {canManage && (
             <Button type="button" size="sm" onClick={onOpenRecordDialog}>
               <Plus className="h-4 w-4" />
@@ -100,7 +107,7 @@ export function LaborPaymentsWorkerTable({
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto lg:block" data-testid="labor-payments-desktop">
+          <div className="hidden overflow-x-auto xl:block" data-testid="labor-payments-desktop">
             <table className="ledger">
               <thead>
                 <tr>
@@ -170,7 +177,7 @@ export function LaborPaymentsWorkerTable({
           </div>
 
           {/* Mobile cards */}
-          <div className="space-y-3 p-4 lg:hidden" data-testid="labor-payments-mobile">
+          <div className="space-y-3 p-4 xl:hidden" data-testid="labor-payments-mobile">
             {rows.map((row) => (
               <LaborPaymentRow
                 key={row.worker_id}

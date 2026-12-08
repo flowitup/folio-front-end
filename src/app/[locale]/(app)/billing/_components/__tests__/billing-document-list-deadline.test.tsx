@@ -79,7 +79,8 @@ describe("BillingDocumentList due date, project and overdue", () => {
     ]);
     expect(within(rowOf("FAC-1")).queryByTestId("billing-overdue-days")).toBeNull();
     expect(within(rowOf("FAC-2")).queryByTestId("billing-overdue-days")).toBeNull();
-    expect(within(rowOf("FAC-1")).getByTestId("billing-row-project").textContent).toBe("—");
+    // No site: the table row has no second line under the recipient (J3-010).
+    expect(within(rowOf("FAC-1")).queryByTestId("billing-row-project")).toBeNull();
   });
 
   it("shows the days on a facture marked overdue by hand, in place of its plain pill", () => {

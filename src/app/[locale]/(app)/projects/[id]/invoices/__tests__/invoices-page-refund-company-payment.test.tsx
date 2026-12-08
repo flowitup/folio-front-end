@@ -116,6 +116,11 @@ import { toast } from "sonner";
 import { ApiError } from "@/lib/api/http";
 import InvoicesPage from "../page";
 
+/** The purses and the bank chart sit behind "Chi tiết quỹ & loại" (L45): open it. */
+async function openDetails(): Promise<void> {
+  fireEvent.click(await screen.findByTestId("expense-details-toggle", {}, { timeout: 5000 }));
+}
+
 const mockUseParams = vi.mocked(useParams);
 const mockUseSearchParams = vi.mocked(useSearchParams);
 const mockUseRouter = vi.mocked(useRouter);
@@ -221,6 +226,7 @@ describe("InvoicesPage — headline total reads the BE spent meta", () => {
     ];
     setupFetchMock(invoices, { company_spent_total: 10000, personal_spent_total: 5000 });
     render(<InvoicesPage />);
+    await openDetails();
 
     await waitFor(() => expect(screen.queryByText("invoices.noInvoices")).toBeNull(), {
       timeout: 5000,
@@ -256,6 +262,7 @@ describe("InvoicesPage — company purse shows company_spent / funds_released_co
       company_name: "ANN ECO CONSTRUCTION",
     });
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await waitFor(
       () => {
@@ -279,6 +286,7 @@ describe("InvoicesPage — company purse shows company_spent / funds_released_co
       company_name: "ANN ECO CONSTRUCTION",
     });
     render(<InvoicesPage />);
+    await openDetails();
 
     const fundsCard = await waitFor(
       () => {

@@ -77,7 +77,7 @@ describe("PhotoLightbox caption edit", () => {
         onUpdated={vi.fn()}
       />,
     );
-    expect(screen.getByText("27 September 2026")).toBeInTheDocument();
+    expect(screen.getByText("27/09/2026")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /photos\.edit/ }));
     expect(screen.getByDisplayValue("2026-09-27")).toBeInTheDocument();
   });

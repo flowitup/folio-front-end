@@ -1,9 +1,9 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { formatEURWhole } from "@/lib/utils/formatters";
+import { useTranslations } from "next-intl";
+import { formatEURWhole, formatMoneyCompact } from "@/lib/utils/formatters";
 import Link from "next/link";
-import { roundCents, roundPartsToTotal } from "@/lib/dashboard/overview-metrics";
+import { roundCents } from "@/lib/dashboard/overview-metrics";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type PurseFilter } from "@/lib/invoices/expense-filters";
 
@@ -125,7 +125,6 @@ export function ExpenseTypeBreakdown({
   listHref = null,
 }: ExpenseTypeBreakdownProps) {
   const t = useTranslations("invoices");
-  const locale = useLocale();
   const chartLink = useChartLink({ scroll: false });
 
   const rows: TypeRow[] = EXPENSE_TYPES.map((type) => {
@@ -157,10 +156,10 @@ export function ExpenseTypeBreakdown({
   // that is what makes the rows comparable, and the axis what makes them legible.
   const scale = niceAxisMax(largest);
   const grandTotal = roundCents(rows.reduce((sum, r) => sum + r.total, 0));
-  // Whole-euro row figures that add up to the whole-euro total, rounded the
-  // way the Overview's type totals are (largest remainder).
-  const shownTotals = roundPartsToTotal(rows.map((r) => r.total));
-  const shownGrandTotal = shownTotals.reduce((sum, v) => sum + v, 0);
+  // C6: row figures to the cent, the way the Overview's type totals are; to
+  // the cent they add up to the total.
+  const shownTotals = rows.map((r) => roundCents(r.total));
+  const shownGrandTotal = roundCents(shownTotals.reduce((sum, v) => sum + v, 0));
 
   /** Absolute amount → % of the shared scale. Over-refunded (negative)
    * categories collapse to 0 rather than rendering a backwards bar. */
@@ -169,12 +168,9 @@ export function ExpenseTypeBreakdown({
     return Math.min(100, Math.max(MIN_SEGMENT_PCT, (amount / scale) * 100));
   };
 
-  // Three significant digits print every tick niceAxisMax can produce exactly
-  // (1.2K, 1.8K, 2.25K); whole thousands turned 1 800 and 2 400 into "2K" twice.
-  const tickFmt = new Intl.NumberFormat(locale, {
-    notation: "compact",
-    maximumSignificantDigits: 3,
-  });
+  // Two decimals of k€ print every tick niceAxisMax can produce exactly
+  // (1,2 k€, 1,8 k€, 2,25 k€); whole thousands turned 1 800 and 2 400 into "2K" twice.
+  const tickFmt = { format: (amount: number) => formatMoneyCompact(amount, { maxDecimals: 2 }) };
 
   // Hover tooltips are delegated — the parent summary owns the single
   // useDataTip listener and overlay for every mark inside it.
@@ -211,7 +207,8 @@ export function ExpenseTypeBreakdown({
                       : tick === 100
                         ? "translateX(-100%)"
                         : "translateX(-50%)",
-                  color: "var(--muted-2)",
+                  // --muted, 5.06:1 on paper (--muted-2 was 3.7:1; L0-14 d).
+                  color: "var(--muted)",
                 }}
               >
                 {tickFmt.format((scale * tick) / 100)}
@@ -317,7 +314,7 @@ export function ExpenseTypeBreakdown({
                 </span>
                 <span
                   className="num text-[11px]"
-                  style={{ color: "var(--muted-2)" }}
+                  style={{ color: "var(--muted)" }}
                   data-testid={`type-share-${row.type}`}
                 >
                   {sharePct}%

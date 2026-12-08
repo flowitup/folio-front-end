@@ -123,9 +123,9 @@ describe("ProductCompareDialog", () => {
       />
     );
     // The cheapest (12.50) is wrapped in a positive stamp; the dearer one is not.
-    const cheapest = screen.getByText("€12.50");
+    const cheapest = screen.getByText("12,50 €");
     expect(cheapest.className).toContain("positive");
-    const dearer = screen.getByText("€30.00");
+    const dearer = screen.getByText("30,00 €");
     expect(dearer.className).not.toContain("positive");
   });
 

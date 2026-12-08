@@ -11,10 +11,11 @@
  *   - checked: filled background + primary border + reveals shift
  *     dropdown
  *
- * Uses the same personColor + personInitials helpers as the calendar
- * cell chips, so a given worker's color is identical across the
- * dialog tile, the calendar chip, and the worker list — recognition
- * reinforced everywhere.
+ * Uses the same workerColor helper as the calendar cell chips (role
+ * colour first, then the person's hash colour), so a given worker's
+ * color is identical across the dialog tile, the calendar chip, and the
+ * worker list — recognition reinforced everywhere. The colour is a dot
+ * beside the whole name (no initials avatar: J1-014, J2-021).
  *
  * Pure presentational. Parent (LogDayDialog, cook 3c) owns the
  * checked/shift_type/expanded state and supplies callbacks.
@@ -36,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { personColor, personInitials } from "@/lib/utils/person-color";
+import { workerColor } from "@/lib/utils/person-color";
 import type { ConflictGroup, ShiftType, Worker } from "@/types/labor";
 import { MAX_DAILY_AMOUNT } from "@/lib/numeric-bounds";
 import { MoneyInput } from "./money-input";
@@ -85,7 +86,6 @@ export function WorkerTile({
 }: WorkerTileProps) {
   const t = useTranslations("labor");
   const tTile = useTranslations("labor.logDayDialog.tile");
-  const colorKey = worker.person_id ?? worker.id;
   const displayName = worker.person_name ?? worker.name;
   const shiftLabels: Record<ShiftType, string> = {
     full: t("shiftFull"),
@@ -115,23 +115,31 @@ export function WorkerTile({
         aria-disabled={locked}
       >
         <div className="flex items-center gap-2 min-w-0">
+          {/* The worker's colour as a dot, the same colour as their calendar chip
+              (role colour first). No initials in white on a bright fill: they were
+              10 px at 2.5 to 3.5:1 (J1-014); the whole name is beside it. */}
           <span
-            className="text-[10px] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-medium text-white"
-            style={{ backgroundColor: personColor(colorKey) }}
+            className="inline-block size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: workerColor(worker) }}
             aria-hidden="true"
+            data-testid={`worker-tile-dot-${worker.id}`}
+          />
+          {/* The whole name, on two lines when the tile is narrow (390 px): never cut (J2-021). */}
+          <span
+            className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]"
+            data-testid={`worker-tile-name-${worker.id}`}
           >
-            {personInitials(displayName)}
+            {displayName}
           </span>
-          <span className="truncate text-sm font-medium">{displayName}</span>
         </div>
         {locked && (
-          <Badge variant="outline" className="text-[10px] shrink-0">
+          <Badge variant="outline" className="text-step-1 shrink-0">
             {tTile("alreadyLogged")}
           </Badge>
         )}
         {!locked && conflict && (
           <span
-            className="text-[var(--warning)] inline-flex items-center gap-1 text-[10px] shrink-0"
+            className="text-[var(--warning)] inline-flex items-center gap-1 text-step-1 shrink-0"
             title={conflict.entries
               .map((e) =>
                 `${e.project_name}: ${e.shift_type ? shiftLabels[e.shift_type] : t("supplement.standaloneShiftLabel")}`,
@@ -189,9 +197,11 @@ export function WorkerTile({
 
       {checked && expanded && !locked && (
         <div className="space-y-2 border-t pt-2">
-          <div className="grid grid-cols-2 gap-2">
+          {/* items-end: when one label takes two lines (French "Supplément (h)" at 12 px on screen, 390 px),
+              the two inputs still stand on one line. */}
+          <div className="grid grid-cols-2 items-end gap-2">
             <div className="space-y-1">
-              <Label className="text-[10px]" htmlFor={`override-${worker.id}`}>
+              <Label className="text-step-1" htmlFor={`override-${worker.id}`}>
                 {tTile("overrideLabel")}
               </Label>
               <MoneyInput
@@ -209,7 +219,7 @@ export function WorkerTile({
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-[10px]" htmlFor={`supplement-${worker.id}`}>
+              <Label className="text-step-1" htmlFor={`supplement-${worker.id}`}>
                 {tTile("supplementLabel")}
               </Label>
               <Input
@@ -228,7 +238,7 @@ export function WorkerTile({
             </div>
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px]" htmlFor={`note-${worker.id}`}>
+            <Label className="text-step-1" htmlFor={`note-${worker.id}`}>
               {tTile("noteLabel")}
             </Label>
             <Input

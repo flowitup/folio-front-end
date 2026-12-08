@@ -79,3 +79,41 @@ export function matchesExpenseFilters(
   if (purse && invoicePurse(inv) !== purse) return false;
   return true;
 }
+
+/** Lower case, no accents, "đ" read as "d": "Khánh" and "khanh" match. */
+function foldText(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase();
+}
+
+/**
+ * The search box of the Chi phí list (L46): a row matches when its payee or
+ * its code ("Mã") holds the words typed, accents ignored, or when its amount
+ * starts with the number typed ("2755", "2 755,2" and "2755.20" all find
+ * 2 755,20 €; the sign is ignored). An empty search matches every row.
+ */
+export function matchesExpenseSearch(
+  inv: Pick<Invoice, "recipient_name" | "invoice_number" | "total_amount">,
+  query: string
+): boolean {
+  const q = query.trim();
+  if (!q) return true;
+  const folded = foldText(q);
+  if (foldText(inv.recipient_name ?? "").includes(folded)) return true;
+  if (foldText(inv.invoice_number ?? "").includes(folded)) return true;
+  // A number: spaces (also the narrow and no-break ones), "€" and a leading
+  // minus dropped, comma or point as the decimal mark.
+  const digits = q.replace(/[\s  €]/g, "").replace(/^[-−]/, "").replace(",", ".");
+  if (/^\d+(\.\d{0,2})?$/.test(digits)) {
+    const amount = Math.abs(inv.total_amount).toFixed(2);
+    const [int, dec = ""] = digits.split(".");
+    const [aInt, aDec] = amount.split(".");
+    if (digits.includes(".")) return aInt === int && aDec.startsWith(dec);
+    return aInt.startsWith(int);
+  }
+  return false;
+}

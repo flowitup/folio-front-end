@@ -15,9 +15,22 @@
  * placeholder, typing a value replaces what is stored, and its Remove button
  * sends null so the save clears it. An emptied plain field is sent as null,
  * which clears it too.
+ *
+ * C3 (owner card 3 = A; po.md §3.3): the section "Dòng pháp lý trên báo giá và
+ * hóa đơn" (`CompanyLegalMentionsSection`) is saved by the same "Lưu". Its
+ * fields are drawn from the API's registry (`legal_mentions_schema`, sent by
+ * GET /companies/<id> only, so it is fetched here when the company came from
+ * the list). `legal_mentions` is sent only when a line changed, and then whole
+ * (PUT replaces every line): a registry that failed to load, or an untouched
+ * section, never clears what is stored. An API without the registry (older than
+ * S3-BE-3) gets no section and no error (PO Note 2, wave 6).
+ *
+ * B11: typed, unsaved input (the profile or its legal lines) asks "Rời trang
+ * này?" before the page is left. B16: a save without network says "Chưa lưu
+ * được vì mất mạng" and keeps the text.
  */
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2, Save } from "lucide-react";
@@ -26,9 +39,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { isMaskedValue } from "@/components/companies/mask-display";
-import { updateCompanyAction } from "@/app/[locale]/(app)/settings/_actions/companies-actions";
-import type { Company } from "@/types/companies";
+import {
+  fetchCompanyAction,
+  updateCompanyAction,
+} from "@/app/[locale]/(app)/settings/_actions/companies-actions";
+import {
+  CompanyLegalMentionsSection,
+  legalExtraInputId,
+  legalFieldInputId,
+  type LegalMentionsLoadState,
+} from "@/components/companies/company-legal-mentions-section";
+import { useDirtySnapshot, useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import {
+  draftFromMentions,
+  extraLineId,
+  isDraftChanged,
+  lengthErrors,
+  mentionsFromDraft,
+  orderedFields,
+  type LegalMentionsDraft,
+} from "@/lib/companies/legal-mentions";
+import type { Company, LegalMentionsSchema } from "@/types/companies";
 import type { UpdateCompanyPayload } from "@/lib/api/companies/companies";
+
+const EMPTY_DRAFT: LegalMentionsDraft = { fields: {}, extra: [] };
 
 const SENSITIVE_FIELDS = ["siret", "tva_number", "iban", "bic"] as const;
 type SensitiveField = (typeof SENSITIVE_FIELDS)[number];
@@ -106,6 +140,7 @@ interface CompanyProfileFormProps {
 
 export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps) {
   const t = useTranslations("companies");
+  const tl = useTranslations("companyLegalMentions");
 
   const [values, setValues] = useState<CompanyProfileValues>(() => initialProfileValues(company));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -113,6 +148,83 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
   const [removed, setRemoved] = useState<ReadonlySet<SensitiveField>>(() => new Set());
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
+
+  // C3 legal lines: the registry, the stored lines as loaded, and the inputs.
+  // "absent": the API sends no registry (older than S3-BE-3): no section at all.
+  const [legalState, setLegalState] = useState<LegalMentionsLoadState | "absent">(() =>
+    company.legal_mentions_schema ? "ready" : "loading"
+  );
+  const [legalSchema, setLegalSchema] = useState<LegalMentionsSchema | null>(
+    () => company.legal_mentions_schema ?? null
+  );
+  const [legalInitial, setLegalInitial] = useState<LegalMentionsDraft>(() =>
+    company.legal_mentions_schema
+      ? draftFromMentions(company.legal_mentions_schema, company.legal_mentions)
+      : EMPTY_DRAFT
+  );
+  const [legalDraft, setLegalDraft] = useState<LegalMentionsDraft>(legalInitial);
+
+  // B11: leaving with typed, unsaved input asks first. The legal lines count
+  // only when they differ from the stored ones, so the registry arriving (it
+  // fills the inputs with the stored lines) changes nothing and input typed
+  // before it arrived is still guarded.
+  const legalToSend =
+    legalState === "ready" && legalSchema !== null && isDraftChanged(legalSchema, legalInitial, legalDraft)
+      ? mentionsFromDraft(legalSchema, legalDraft)
+      : null;
+  const unsaved = useDirtySnapshot(JSON.stringify([values, [...removed].sort(), legalToSend]));
+  const guard = useUnsavedChangesGuard(unsaved.isDirty);
+  const { markSaved } = unsaved;
+
+  // The list (GET /companies) carries the lines but not the registry: read the
+  // company once (GET /companies/<id>) and start the inputs from its lines.
+  const loadLegal = useCallback(async () => {
+    setLegalState("loading");
+    try {
+      const result = await fetchCompanyAction(company.id);
+      if (!result.ok) {
+        setLegalState("error");
+        return;
+      }
+      const schema = result.data.legal_mentions_schema;
+      if (!schema) {
+        setLegalState("absent");
+        return;
+      }
+      const draft = draftFromMentions(schema, result.data.legal_mentions);
+      setLegalSchema(schema);
+      setLegalInitial(draft);
+      setLegalDraft(draft);
+      setLegalState("ready");
+    } catch {
+      setLegalState("error");
+    }
+  }, [company.id]);
+
+  useEffect(() => {
+    if (!company.legal_mentions_schema) void loadLegal();
+  }, [company.legal_mentions_schema, loadLegal]);
+
+  const legalErrors = legalSchema ? lengthErrors(legalSchema, legalDraft) : {};
+
+  function updateLegal(next: (prev: LegalMentionsDraft) => LegalMentionsDraft) {
+    setLegalDraft(next);
+  }
+
+  /** The first legal line over its limit, in screen order, gets the focus (PO Note 2). */
+  function focusFirstLegalError() {
+    if (!legalSchema) return;
+    const field = orderedFields(legalSchema).find((f) => legalErrors[f.key]);
+    const extraIndex = legalDraft.extra.findIndex((_, i) => legalErrors[extraLineId(i)]);
+    const id = field
+      ? legalFieldInputId(field.key)
+      : extraIndex >= 0
+        ? legalExtraInputId(extraIndex)
+        : null;
+    if (id) document.getElementById(id)?.focus();
+  }
+
+  const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
   function update(field: keyof CompanyProfileValues, value: string) {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -148,16 +260,27 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
         errors.prefix_override = t("form.errors.prefixInvalidChars");
     }
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    // A too-long legal line is said under its field as it is typed, and blocks the
+    // save (po.md §3.3: never cut silently); the focus goes to the first one.
+    const legalOk = Object.keys(legalErrors).length === 0;
+    if (!legalOk && Object.keys(errors).length === 0) focusFirstLegalError();
+    return Object.keys(errors).length === 0 && legalOk;
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!validate() || savingRef.current) return;
+    if (isOffline()) {
+      toast.error(tl("offline"));
+      return;
+    }
     savingRef.current = true;
     setIsSaving(true);
     try {
-      const result = await updateCompanyAction(company.id, buildCompanyUpdatePayload(company, values, removed));
+      const payload = buildCompanyUpdatePayload(company, values, removed);
+      // Only a changed section is sent, and then whole: PUT replaces every line.
+      if (legalToSend) payload.legal_mentions = legalToSend;
+      const result = await updateCompanyAction(company.id, payload);
       if (!result.ok) {
         const errors: Record<string, string> = {};
         for (const field of result.error.fields ?? []) {
@@ -165,13 +288,24 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
           if (key) errors[field] = t(key, { max: MAX_LENGTH[field as keyof typeof MAX_LENGTH] ?? 0 });
         }
         if (Object.keys(errors).length > 0) setFieldErrors(errors);
-        toast.error(result.error.message);
+        // A refusal of the legal lines the web's own check did not catch: the form's
+        // existing error; the typed text stays (PO Note 2).
+        toast.error(
+          result.error.fields?.includes("legal_mentions") ? t("form.errors.generic") : result.error.message
+        );
         return;
       }
+      if (legalToSend && legalSchema) {
+        // What is stored now: the next save compares against it.
+        const saved = draftFromMentions(legalSchema, result.data.legal_mentions ?? payload.legal_mentions);
+        setLegalInitial(saved);
+        setLegalDraft(saved);
+      }
+      markSaved();
       toast.success(t("admin.manage.edit.savedToast"));
       onSaved?.(result.data);
     } catch {
-      toast.error(t("form.errors.generic"));
+      toast.error(isOffline() ? tl("offline") : t("form.errors.generic"));
     } finally {
       setIsSaving(false);
       savingRef.current = false;
@@ -241,7 +375,7 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-4">
+    <form onSubmit={handleSave} className="space-y-4" {...unsaved.trackProps}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="mp-legal-name">
@@ -337,6 +471,33 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
         </div>
       </div>
 
+      {legalState !== "absent" && (
+        <CompanyLegalMentionsSection
+          state={legalState}
+          schema={legalSchema}
+          draft={legalDraft}
+          errors={legalErrors}
+          disabled={isSaving}
+          loadErrorTitle={t("form.errors.generic")}
+          onFieldChange={(key, value) =>
+            updateLegal((prev) => ({ ...prev, fields: { ...prev.fields, [key]: value } }))
+          }
+          onExtraChange={(index, patch) =>
+            updateLegal((prev) => ({
+              ...prev,
+              extra: prev.extra.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+            }))
+          }
+          onExtraAdd={() =>
+            updateLegal((prev) => ({ ...prev, extra: [...prev.extra, { text: "", prints_on: "both" }] }))
+          }
+          onExtraRemove={(index) =>
+            updateLegal((prev) => ({ ...prev, extra: prev.extra.filter((_, i) => i !== index) }))
+          }
+          onRetry={() => void loadLegal()}
+        />
+      )}
+
       <div className="flex justify-end pt-2">
         <Button type="submit" disabled={isSaving}>
           {isSaving ? (
@@ -347,6 +508,7 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
           {t("admin.manage.edit.save")}
         </Button>
       </div>
+      {guard.dialog}
     </form>
   );
 }

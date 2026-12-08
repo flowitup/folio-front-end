@@ -54,7 +54,13 @@ import { DeleteProjectDialog } from "@/components/project/delete-project-dialog"
 import type { Project, ProjectUser } from "@/types/project";
 import { fmtEUR, computeBudgetMeta, personalSpendRows } from "@/lib/projects/budget-display";
 import { formatShare } from "@/lib/utils/format-percent";
-import { userContact, userDisplayName, userInitial } from "@/lib/auth/user-display";
+import {
+  memberLabel,
+  userContact,
+  userDisplayName,
+  userInitial,
+  type MemberRole,
+} from "@/lib/auth/user-display";
 import { toast } from "sonner";
 
 const COVER_GRADIENTS = [
@@ -90,6 +96,8 @@ function coverFor(id: string): string {
 export default function ProjectsPage() {
   const t = useTranslations("projects");
   const tMembers = useTranslations("members");
+  // The members table's word for a role: the label of a teammate without a name or a contact.
+  const roleWord = (role: MemberRole) => tMembers(`roles.${role}`);
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -701,16 +709,18 @@ export default function ProjectsPage() {
                               {userInitial(member)}
                             </div>
                             <div className="min-w-0">
-                              {/* The name first: a list of phone numbers made the wrong person easy to remove. */}
+                              {/* The name first: a list of phone numbers made the wrong person easy to remove.
+                                  Without a name or a contact (a worker's view, D1) the role word stands in. */}
                               <div className="truncate text-[13px] font-medium">
-                                {userDisplayName(member)}
+                                {memberLabel(member, roleWord)}
                               </div>
                               {member.display_name?.trim() && userContact(member) && (
                                 <div className="truncate text-[11px]" style={{ color: "var(--muted)" }}>
                                   {userContact(member)}
                                 </div>
                               )}
-                              {member.role_name && (
+                              {/* Not twice: the line above already reads by the role word. */}
+                              {member.role_name && userDisplayName(member) && (
                                 <div className="text-[11px]" style={{ color: "var(--muted)" }}>
                                   {tMembers(`roles.${member.role_name}`)}
                                 </div>
@@ -723,13 +733,14 @@ export default function ProjectsPage() {
                                   setRemoveMember({
                                     projectId: project.id,
                                     userId: member.id,
-                                    email: member.display_name?.trim()
-                                      ? `${userDisplayName(member)} (${userContact(member)})`
-                                      : userContact(member),
+                                    email:
+                                      member.display_name?.trim() && userContact(member)
+                                        ? `${userDisplayName(member)} (${userContact(member)})`
+                                        : memberLabel(member, roleWord),
                                   })
                                 }
                                 className="btn btn-quiet shrink-0"
-                                aria-label={tMembers("edit.removeAria", { name: userDisplayName(member) })}
+                                aria-label={tMembers("edit.removeAria", { name: memberLabel(member, roleWord) })}
                               >
                                 <Trash2 size={14} style={{ color: "var(--negative)" }} />
                               </button>

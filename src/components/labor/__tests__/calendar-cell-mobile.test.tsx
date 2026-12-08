@@ -38,7 +38,8 @@ describe("CalendarCell — phone width", () => {
     );
 
     const compact = container.querySelector(".sm\\:hidden.tabular-nums");
-    expect(compact?.textContent?.replace(/\s/g, " ")).toMatch(/^1,17 k\s?€$/);
+    // C6 chart form, one decimal: "1,2 k€".
+    expect(compact?.textContent?.replace(/\s/g, " ")).toMatch(/^1,2 k€$/);
     expect(screen.getByText("LV")).toHaveClass("sm:hidden");
     expect(screen.getByText("Laurent Vasseur")).toHaveClass("hidden");
   });

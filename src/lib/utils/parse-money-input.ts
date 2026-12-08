@@ -116,6 +116,18 @@ export function parseMoneyInput(raw: string, options: ParseMoneyInputOptions = {
 const INPUT_LOCALE_TAG: Record<string, string> = { en: "en-GB", fr: "fr-FR", vi: "vi-VN" };
 
 /**
+ * An amount as the amount field pre-fills it, grouped and to the cent in the
+ * UI language: "1 425,00" (fr), "1.425,00" (vi), "1,425.00" (en). Typing is
+ * exempt from C6 (po.md §5): a field shows what it accepts.
+ */
+export function formatGroupedMoneyInput(value: number, locale: string): string {
+  return new Intl.NumberFormat(INPUT_LOCALE_TAG[locale] ?? "fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+/**
  * A stored number as the text of an input in `locale`: the locale's decimal
  * mark, no thousands separator, at most `maxDecimals` (float noise dropped), and
  * at least `minDecimals` once the value has a fraction: 12500.5 -> "12500,50"

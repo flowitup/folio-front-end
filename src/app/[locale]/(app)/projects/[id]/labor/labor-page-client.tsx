@@ -10,6 +10,7 @@ import { Plus, Loader2, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/ui/error-state";
 
 import { WorkerList } from "@/components/labor/worker-list";
 import { AddWorkerDialog } from "@/components/labor/add-worker-dialog";
@@ -27,7 +28,7 @@ import { LaborExportDialog } from "@/components/labor/labor-export-dialog";
 import { ChangeRequestsPanel, RefuseChangeDialog, RejectEntryDialog } from "@/components/labor/change-requests-panel";
 import type { ChangeRequestActions } from "@/components/labor/labor-entry-card";
 
-import type { Worker, LaborEntry, LaborActivity, LaborDayDescription, LaborSummaryResponse, LaborMonthlySummaryResponse, LaborPaymentsSummaryResponse, CreateWorkerPayload, UpdateWorkerPayload, UpdateAttendancePayload } from "@/types/labor";
+import type { AttendanceChangeRequest, Worker, LaborEntry, LaborActivity, LaborDayDescription, LaborSummaryResponse, LaborMonthlySummaryResponse, LaborPaymentsSummaryResponse, CreateWorkerPayload, UpdateWorkerPayload, UpdateAttendancePayload } from "@/types/labor";
 import type { LaborRole } from "@/types/labor-role";
 import {
   fetchWorkers,
@@ -57,6 +58,7 @@ import { fetchLaborRolesAction } from "@/components/labor/labor-role-actions";
 import { upsertLaborRole } from "@/components/labor/labor-role-helpers";
 import { useAttendanceChangeRequests } from "./use-attendance-change-requests";
 import { DayRoster } from "@/components/labor/day-roster";
+import { LaborMonthClosureContext, useLaborMonthClosuresState } from "@/components/labor/month-closure-context";
 
 type TabType = "workers" | "attendance" | "summary" | "payments" | "roster";
 
@@ -86,6 +88,7 @@ interface LaborPageClientProps {
 export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   const t = useTranslations("labor");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors.unavailable");
   const params = useParams();
   const projectId = params.id as string;
   const router = useRouter();
@@ -118,6 +121,16 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   // the Payments tab, even without labor visibility.
   const isMemberPersona = !canManageLabor && !canViewPay && !canManageInvoices;
 
+  // Closed months ("Chốt tháng", QĐ-10): readable by whoever sees the whole
+  // project's labor; closing / reopening needs manage_labor. Every save into a
+  // closed month below asks "Tháng X đã chốt. Vẫn lưu?" first.
+  const monthClosures = useLaborMonthClosuresState({
+    projectId,
+    enabled: !isProjectContextLoading && (canManageLabor || canViewPay),
+    canManage: canManageLabor,
+  });
+  const { confirmWrite: confirmClosedMonthWrite, refresh: refreshClosures } = monthClosures.api;
+
   // State. `activeTab` is seeded with a placeholder and corrected by the
   // persona effect below the FIRST time ProjectContext resolves — never
   // derived from `isMemberPersona` here, since that reads as true (member)
@@ -141,6 +154,11 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isTabLoading, setIsTabLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A failed read shows "Thử lại" in place of what it feeds, never empty lists
+  // or "0,00 €" as if they were the site's figures (J1-002, po.md §7.1).
+  const [workersFailed, setWorkersFailed] = useState(false);
+  const [entriesFailed, setEntriesFailed] = useState(false);
+  const [summaryFailed, setSummaryFailed] = useState(false);
 
   // Workers state
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -273,10 +291,10 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
       const data = await fetchWorkers(projectId, { includeInactive: true });
       setWorkers(data);
       setWorkersLoaded(true);
+      setWorkersFailed(false);
     } catch {
-      setError(t("errors.loadWorkersFailed"));
+      setWorkersFailed(true);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only formats the error text; a new t must not refetch
   }, [projectId]);
 
   // Load entries.
@@ -292,12 +310,12 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         worker_id: entriesWorkerFilter !== "all" ? entriesWorkerFilter : undefined,
       });
       setEntries(data);
+      setEntriesFailed(false);
     } catch {
-      setError(t("errors.loadEntriesFailed"));
+      setEntriesFailed(true);
     } finally {
       setIsTabLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only formats the error text; a new t must not refetch
   }, [projectId, entriesMonth, entriesWorkerFilter]);
 
   const loadActivities = useCallback(async () => {
@@ -343,12 +361,12 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         setSummary(data);
       }
       await todayPromise;
+      setSummaryFailed(false);
     } catch {
-      setError(t("errors.loadSummaryFailed"));
+      setSummaryFailed(true);
     } finally {
       setIsTabLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only formats the error text; a new t must not refetch
   }, [projectId, summaryMonth]);
 
   // Initial load — workers + roles + payments summary in parallel. Member
@@ -392,6 +410,11 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
     if (activeTab === "summary") loadSummary();
   }, [activeTab, loadSummary]);
 
+  // The Summary tab shows "changed after closing": refresh it whenever the tab opens.
+  useEffect(() => {
+    if (activeTab === "summary") void refreshClosures();
+  }, [activeTab, refreshClosures]);
+
   // Worker change requests on validated days (proposed from the mobile app).
   // Managers only — the same permission the backend checks on the decide routes.
   const changeRequests = useAttendanceChangeRequests({
@@ -401,16 +424,26 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
     onDecided: loadEntries,
   });
   const reloadChangeRequests = changeRequests.reload;
+  // Applying a worker's change rewrites a validated day: ask first when its month is closed.
+  const approveRequest = changeRequests.approve;
+  const approveChangeRequest = useCallback(
+    (request: AttendanceChangeRequest) => {
+      void (async () => {
+        if (await confirmClosedMonthWrite([request.date])) await approveRequest(request);
+      })();
+    },
+    [approveRequest, confirmClosedMonthWrite],
+  );
   const changeRequestActions = useMemo<ChangeRequestActions | undefined>(
     () =>
       canManageLabor
         ? {
-            onApprove: changeRequests.approve,
+            onApprove: approveChangeRequest,
             onRefuse: changeRequests.requestRefuse,
             busyIds: changeRequests.settlingIds,
           }
         : undefined,
-    [canManageLabor, changeRequests.approve, changeRequests.requestRefuse, changeRequests.settlingIds],
+    [canManageLabor, approveChangeRequest, changeRequests.requestRefuse, changeRequests.settlingIds],
   );
   const changeRequestCount = changeRequests.requests.length;
 
@@ -507,6 +540,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   };
 
   const handleDeleteEntry = async (entry: LaborEntry) => {
+    if (!(await confirmClosedMonthWrite([entry.date]))) return;
     try {
       await deleteAttendance(projectId, entry.id);
       toast.success(t("entryDeleted"));
@@ -524,6 +558,8 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   const settlingEntryIds = useRef(new Set<string>());
 
   const handleValidateEntry = async (entry: LaborEntry) => {
+    if (settlingEntryIds.current.has(entry.id)) return;
+    if (!(await confirmClosedMonthWrite([entry.date]))) return;
     if (settlingEntryIds.current.has(entry.id)) return;
     settlingEntryIds.current.add(entry.id);
     try {
@@ -635,6 +671,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   };
 
   return (
+    <LaborMonthClosureContext.Provider value={monthClosures.api}>
     <div className="fade-up flex min-h-full flex-col gap-4 px-4 pb-12 lg:gap-6 lg:px-8">
       {/* Segmented tabs — member persona (D3) gets the single roster tab, no
           segmented control needed since there is nothing to switch between. */}
@@ -698,7 +735,19 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         <DayRoster projectId={projectId} initialDate={initialDate} />
       )}
 
-      {showContent && !isMemberPersona && activeTab === "workers" && (
+      {/* Workers and Payments both list the workers: a failed read shows the block, never "no workers". */}
+      {showContent && !isMemberPersona && (activeTab === "workers" || activeTab === "payments") && workersFailed && (
+        <div className="folio-card p-5">
+          <ErrorState
+            title={t("errors.loadWorkersFailed")}
+            retryLabel={tErrors("retry")}
+            onRetry={() => void loadWorkers()}
+            data-testid="labor-workers-load-failed"
+          />
+        </div>
+      )}
+
+      {showContent && !isMemberPersona && activeTab === "workers" && !workersFailed && (
         <WorkerList
           workers={workers}
           canManage={canManageLabor}
@@ -773,7 +822,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
               isLoading={changeRequests.isLoading}
               loadFailed={changeRequests.loadFailed}
               settlingIds={changeRequests.settlingIds}
-              onApprove={changeRequests.approve}
+              onApprove={approveChangeRequest}
               onRefuse={changeRequests.requestRefuse}
               onRetry={() => void reloadChangeRequests()}
             />
@@ -787,7 +836,17 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
               setPendingActivityDelete(null);
             }}
           />
-          {attendanceView === "calendar" ? (
+          {entriesFailed ? (
+            <div className="folio-card p-5">
+              <ErrorState
+                title={t("errors.loadEntriesFailed")}
+                retryLabel={tErrors("retry")}
+                onRetry={() => void loadEntries()}
+                retrying={isTabLoading}
+                data-testid="labor-entries-load-failed"
+              />
+            </div>
+          ) : attendanceView === "calendar" ? (
             <AttendanceCalendar
               entries={entries}
               workers={workers}
@@ -836,7 +895,23 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         </div>
       )}
 
-      {showContent && !isMemberPersona && activeTab === "summary" && (
+      {/* The summary's figures need both reads: either failing shows the block, not zeros. */}
+      {showContent && !isMemberPersona && activeTab === "summary" && (summaryFailed || workersFailed) && (
+        <div className="folio-card p-5">
+          <ErrorState
+            title={t(summaryFailed ? "errors.loadSummaryFailed" : "errors.loadWorkersFailed")}
+            retryLabel={tErrors("retry")}
+            onRetry={() => {
+              if (workersFailed) void loadWorkers();
+              if (summaryFailed) void loadSummary();
+            }}
+            retrying={isTabLoading}
+            data-testid="labor-summary-load-failed"
+          />
+        </div>
+      )}
+
+      {showContent && !isMemberPersona && activeTab === "summary" && !summaryFailed && !workersFailed && (
         <LaborSummary
           projectId={projectId}
           summary={summary}
@@ -850,12 +925,13 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         />
       )}
 
-      {showContent && !isMemberPersona && activeTab === "payments" && (
+      {showContent && !isMemberPersona && activeTab === "payments" && !workersFailed && (
         <LaborPaymentsTab
           projectId={projectId}
           canManage={canManageInvoices}
           workers={workers}
           companyId={companyId}
+          projectName={projects.find((p) => p.id === projectId)?.name ?? ""}
           paymentsSummary={paymentsSummary}
           onReloadPaymentsSummary={loadPaymentsSummary}
         />
@@ -945,6 +1021,8 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         editActivity={editActivity}
         onSave={handleSaveActivity}
       />
+      {monthClosures.dialog}
     </div>
+    </LaborMonthClosureContext.Provider>
   );
 }

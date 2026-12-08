@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import type { Invoice } from "@/types/invoice";
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
@@ -75,6 +75,11 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import InvoicesPage from "../page";
+
+/** The purses and the bank chart sit behind "Chi tiết quỹ & loại" (L45): open it. */
+async function openDetails(): Promise<void> {
+  fireEvent.click(await screen.findByTestId("expense-details-toggle", {}, { timeout: 5000 }));
+}
 
 const mockUseParams = vi.mocked(useParams);
 const mockUseSearchParams = vi.mocked(useSearchParams);
@@ -174,6 +179,10 @@ describe("InvoicesPage — financing side without project:view_budget", () => {
     expect(
       screen.queryByTestId("expense-purses-summary"),
     ).not.toBeInTheDocument();
+    // Nor the list-first strip and its "Chi tiết quỹ & loại" door (L45).
+    expect(await screen.findAllByText("INV-2026-0001")).not.toHaveLength(0);
+    expect(screen.queryByTestId("expense-strip")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("expense-details-toggle")).not.toBeInTheDocument();
     expect(
       screen.queryByText("invoices.summary.companyPurse"),
     ).not.toBeInTheDocument();
@@ -198,6 +207,8 @@ describe("InvoicesPage — financing side without project:view_budget", () => {
     expect(
       screen.getByRole("button", { name: /invoices\.types\.released_funds/i }),
     ).toBeInTheDocument();
+    expect(await screen.findByTestId("expense-strip")).toBeInTheDocument();
+    await openDetails();
     expect(
       await screen.findByTestId("expense-purses-summary"),
     ).toBeInTheDocument();

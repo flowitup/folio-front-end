@@ -13,6 +13,8 @@ import { SessionFreshness } from "@/components/layout/session-freshness";
 import { ChatProvider } from "@/context/ChatContext";
 import { ChatFab } from "@/components/chat/chat-fab";
 import { ChatDrawer } from "@/components/chat/chat-drawer";
+import { ZoomContent } from "@/components/layout/zoom-content";
+import { OfflineNavigationGuard } from "@/components/layout/offline-navigation-guard";
 
 export default async function AppLayout({
   children,
@@ -63,7 +65,7 @@ export default async function AppLayout({
         <Sidebar canViewBilling={canViewBilling} />
         <div className="flex flex-1 flex-col overflow-hidden">
           <Topbar />
-          {/* On desktop (≥1024px) content is scaled down (--app-zoom, 0.8) so
+          {/* On desktop (≥1024px) content is scaled down (--app-zoom, 0.9) so
               less scrolling is needed; zoom reflows layout (shrinks scroll
               height) unlike transform: scale. Sidebar and Topbar stay at 100%.
               Phones and tablets are NOT scaled: there the zoom made text 8-10px
@@ -71,20 +73,25 @@ export default async function AppLayout({
               h-full so pages can opt into filling the visible scroll area with
               their own h-full (percentages resolve across the zoom boundary;
               taller pages simply overflow and scroll as before). */}
-          <main id="main-content" tabIndex={-1} className="scroll-area flex-1 pb-16 outline-none lg:pb-0">
-            <div className="app-zoom h-full">
+          <main id="main-content" tabIndex={-1} className="scroll-area flex-1 pb-[calc(132px+env(safe-area-inset-bottom,0px))] outline-none lg:pb-0">
+            {/* From 1360 px the zoom box keeps a 96 px right lane for the chat
+                button (ZoomContent, globals.css), except on the Dự toán page. */}
+            <ZoomContent>
               {children}
-              {/* main's pb-16 only pads the h-full box, not a long page that
-                  overflows it; this spacer keeps a long page's end (e.g. a
-                  pager) above the fixed mobile bottom nav. Below lg nothing is
-                  zoomed, so its 64px equals pb-16 and an h-full page still fits. */}
-              <div aria-hidden className="h-16 lg:hidden" />
-            </div>
-
-            {/* Desktop: the floating chat button (52px, 24px from the corner) covers the
-                last 76px of the screen; this unzoomed spacer lets the end of a long page
-                (the last row's delete button) scroll clear of it. */}
-            <div aria-hidden className="hidden h-[88px] lg:block" />
+              {/* main's bottom padding only pads the h-full box, not a long page
+                  that overflows it; this spacer keeps a long page's end (e.g. a
+                  pager, the last row's delete button) clear of the floating chat
+                  button, which sits above the mobile bottom nav: 72px + safe area
+                  up, 52px tall, plus 8px air. Below lg nothing is zoomed, so the
+                  spacer equals main's padding and an h-full page still fits. */}
+              <div aria-hidden data-testid="mobile-end-spacer" className="h-[calc(132px+env(safe-area-inset-bottom,0px))] lg:hidden" />
+              {/* Desktop: the chat button (52px, 24px from the corner) covers the
+                  last 76px of the screen. Inside the zoom box this spacer follows
+                  a long page's end (a sibling of the h-full box sits under the
+                  first screen only): 76px plus 16px of air, in screen pixels, so
+                  divided by the zoom it is drawn at. */}
+              <div aria-hidden data-testid="desktop-end-spacer" className="hidden h-[calc(92px/var(--app-zoom))] lg:block" />
+            </ZoomContent>
           </main>
         </div>
         <MobileBottomNav />
@@ -92,6 +99,8 @@ export default async function AppLayout({
             fixed offsets stay true. */}
         <ChatFab />
         <ChatDrawer />
+        {/* Offline, a click on an app link opens the "Mất mạng" page instead of the browser's error (J1-019). */}
+        <OfflineNavigationGuard />
       </div>
       </ChatProvider>
     </ProjectProvider>

@@ -24,6 +24,7 @@ vi.mock("@/lib/api/payment-methods-api", () => ({
   createPaymentMethod: vi.fn(),
   updatePaymentMethod: vi.fn(),
   deletePaymentMethod: vi.fn(),
+  setDefaultPaymentMethod: vi.fn(),
 }));
 
 // Server-action session guard is mocked as authenticated by default so
@@ -53,6 +54,7 @@ const {
   createPaymentMethodAction,
   updatePaymentMethodAction,
   deletePaymentMethodAction,
+  setWageDefaultMethodAction,
 } = await import("../payment-methods-actions");
 
 const {
@@ -60,12 +62,14 @@ const {
   createPaymentMethod,
   updatePaymentMethod,
   deletePaymentMethod,
+  setDefaultPaymentMethod,
 } = await import("@/lib/api/payment-methods-api");
 
 const mockFetch = vi.mocked(fetchPaymentMethods);
 const mockCreate = vi.mocked(createPaymentMethod);
 const mockUpdate = vi.mocked(updatePaymentMethod);
 const mockDelete = vi.mocked(deletePaymentMethod);
+const mockSetDefault = vi.mocked(setDefaultPaymentMethod);
 
 // ---- Helpers ----
 
@@ -349,5 +353,49 @@ describe("deletePaymentMethodAction", () => {
     const result = await deletePaymentMethodAction(COMPANY_ID, PM_ID);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe("unauthorized");
+  });
+});
+
+describe("setWageDefaultMethodAction (\"Mặc định khi trả lương\")", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("sets the method, then returns the refreshed list", async () => {
+    mockSetDefault.mockResolvedValueOnce(undefined);
+    mockFetch.mockResolvedValueOnce([{ ...PAYMENT_METHOD, isDefault: true }]);
+    const result = await setWageDefaultMethodAction(COMPANY_ID, PM_ID);
+    expect(mockSetDefault).toHaveBeenCalledWith(COMPANY_ID, PM_ID);
+    expect(result).toEqual({ ok: true, data: [{ ...PAYMENT_METHOD, isDefault: true }] });
+  });
+
+  it("null clears it", async () => {
+    mockSetDefault.mockResolvedValueOnce(undefined);
+    mockFetch.mockResolvedValueOnce(METHODS_LIST);
+    const result = await setWageDefaultMethodAction(COMPANY_ID, null);
+    expect(mockSetDefault).toHaveBeenCalledWith(COMPANY_ID, null);
+    expect(result.ok).toBe(true);
+  });
+
+  it("400 (a method that is not active in this company) → validation, in the caller's words", async () => {
+    mockSetDefault.mockRejectedValueOnce(httpError(400, { error: "ValidationError" }));
+    const result = await setWageDefaultMethodAction(COMPANY_ID, PM_ID);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "validation", message: "Saisie invalide. Vérifiez votre saisie et réessayez." },
+    });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("403 (a manager) → forbidden", async () => {
+    mockSetDefault.mockRejectedValueOnce(httpError(403));
+    const result = await setWageDefaultMethodAction(COMPANY_ID, PM_ID);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("forbidden");
+  });
+
+  it("a non-UUID method id is refused before any call", async () => {
+    const result = await setWageDefaultMethodAction(COMPANY_ID, "not-a-uuid");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe("validation");
+    expect(mockSetDefault).not.toHaveBeenCalled();
   });
 });

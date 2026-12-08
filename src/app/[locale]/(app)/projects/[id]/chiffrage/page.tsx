@@ -13,7 +13,8 @@ import { getLocale } from "next-intl/server";
 import { getSession } from "@/lib/auth/session";
 import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { getChiffrage, listUnits, type ChiffrageTree, type ChiffrageUnit } from "@/lib/api/chiffrage";
-import { getProjectById } from "@/lib/api/projects-server";
+import { loadProjectForPage } from "@/lib/api/project-load";
+import { ProjectLoadError } from "@/components/projects/project-load-error";
 import { ChiffragePageClient } from "./chiffrage-page-client";
 import { pageTitle } from "@/lib/i18n/page-title";
 
@@ -46,9 +47,13 @@ export default async function ChiffragePage({ params }: PageProps) {
     redirect(`/${locale}/login`);
   }
 
-  // Access gate, as on the other project tabs: the project fetch fails
-  // (403/404) for anyone who cannot see it.
-  const project = await getProjectById(projectId).catch(() => null);
+  // Access gate, as on the other project tabs: the API answers 403/404 for
+  // anyone who cannot see it. Any other failure is a retry, never a silent
+  // bounce to the list (J1-035).
+  const load = await loadProjectForPage(projectId);
+  if (load.kind === "unauthenticated") redirect(`/${locale}/login`);
+  if (load.kind === "error") return <ProjectLoadError />;
+  const project = load.kind === "ok" ? load.project : null;
   if (!project && !isPlatformOps(session.user.permissions)) {
     redirect(`/${locale}/projects`);
   }

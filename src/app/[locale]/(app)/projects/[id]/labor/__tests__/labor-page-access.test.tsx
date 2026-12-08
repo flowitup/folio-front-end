@@ -3,6 +3,7 @@
  * projects list instead of the manager shell with "Failed to load workers."
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ApiError } from "@/lib/api/http";
 
 const REDIRECT = new Error("NEXT_REDIRECT");
 vi.mock("next/navigation", () => ({
@@ -32,7 +33,7 @@ beforeEach(() => {
 
 describe("LaborPage", () => {
   it("redirects a company manager who is not assigned to the project", async () => {
-    vi.mocked(getProjectById).mockRejectedValue(new Error("403"));
+    vi.mocked(getProjectById).mockRejectedValue(new ApiError("HTTP 403", 403));
     await expect(LaborPage({ params })).rejects.toBe(REDIRECT);
     expect(redirect).toHaveBeenCalledWith("/fr/projects");
   });

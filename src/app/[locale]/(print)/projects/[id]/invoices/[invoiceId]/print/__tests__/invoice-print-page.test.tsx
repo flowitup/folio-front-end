@@ -79,6 +79,45 @@ describe("InvoicePrintPage", () => {
     expect(screen.getAllByText(/300,00\s€/).length).toBe(2);
   });
 
+  it("keeps the plain column words and total on a document without VAT (a wage row)", async () => {
+    fetchInvoice.mockResolvedValueOnce(invoice);
+    renderFr();
+
+    await screen.findByText("F-001");
+    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headers).toEqual([
+      frMessages.invoices.description,
+      frMessages.invoices.quantity,
+      frMessages.invoices.unitPrice,
+      frMessages.invoices.total,
+    ]);
+    expect(headers.join(" ")).not.toMatch(/TVA|HT|TTC/);
+    const totalRow = document.querySelector("tr.total-row") as HTMLElement;
+    expect(totalRow.firstElementChild?.textContent).toBe(frMessages.invoices.total);
+  });
+
+  it("labels the line columns before / incl. VAT when a line carries VAT", async () => {
+    fetchInvoice.mockResolvedValueOnce({
+      ...invoice,
+      type: "materials_services",
+      items: [{ description: "Carrelage", quantity: 2, unit_price: 150, vat_rate: 20, total: 360 }],
+      total_amount: 360,
+    });
+    renderFr();
+
+    await screen.findByText("F-001");
+    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headers).toEqual([
+      frMessages.invoices.description,
+      frMessages.invoices.quantity,
+      frMessages.invoices.unitPriceExclVat,
+      `${frMessages.invoices.colTva} %`,
+      frMessages.invoices.totalInclVat,
+    ]);
+    const totalRow = document.querySelector("tr.total-row") as HTMLElement;
+    expect(totalRow.firstElementChild?.textContent).toBe(frMessages.invoices.totalTtc);
+  });
+
   it("keeps the items table inside its own scroller on phone screens", async () => {
     fetchInvoice.mockResolvedValueOnce(invoice);
     const { container } = renderFr();

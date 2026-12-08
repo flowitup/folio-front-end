@@ -32,7 +32,7 @@ import { revokeInviteAction, removeMemberAction } from "./actions";
 import type { ProjectMember } from "@/lib/api/members";
 import type { PendingInvitation } from "@/lib/api/invitations";
 import { formatDate } from "@/lib/utils/formatters";
-import { realEmail, userContact } from "@/lib/auth/user-display";
+import { realEmail, userContact, type MemberRole } from "@/lib/auth/user-display";
 
 interface MembersTableProps {
   projectId: string;
@@ -74,13 +74,15 @@ function memberInitials(member: ProjectMember): string {
 
 /**
  * Name shown for a member. Phone-only accounts have a synthetic address, so
- * without a display name their phone stands in, never that address.
+ * without a display name their phone stands in, never that address. A worker
+ * gets the others' e-mail and phone as null (D1): someone without a name then
+ * reads by their role word, never by an empty cell.
  */
-function memberName(member: ProjectMember): string {
+function memberName(member: ProjectMember, roleWord: (role: MemberRole) => string): string {
   const name = member.display_name?.trim();
   if (name) return name;
   const email = realEmail(member);
-  return email ? email.split("@")[0] : userContact(member);
+  return (email ? email.split("@")[0] : userContact(member)) || roleWord(member.role_name ?? "member");
 }
 
 export function MembersTable({
@@ -128,6 +130,7 @@ export function MembersTable({
       : member.role_name
         ? t(`roles.${member.role_name}`)
         : null;
+  const roleWord = (role: MemberRole) => t(`roles.${role}`);
 
   const handleRevoke = async (invitationId: string) => {
     setRevokingId(invitationId);
@@ -224,7 +227,7 @@ export function MembersTable({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">
-                        {memberName(member)}
+                        {memberName(member, roleWord)}
                       </div>
                       <div className="truncate text-[12px]" style={{ color: "var(--muted)" }}>
                         {userContact(member)}
@@ -306,7 +309,7 @@ export function MembersTable({
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">
-                      {memberName(member)}
+                      {memberName(member, roleWord)}
                     </TableCell>
                     <TableCell style={{ color: "var(--muted)" }}>
                       {userContact(member) || "—"}
@@ -464,7 +467,7 @@ export function MembersTable({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pendingRemove ? t("edit.removeConfirm", { name: memberName(pendingRemove) }) : ""}
+              {pendingRemove ? t("edit.removeConfirm", { name: memberName(pendingRemove, roleWord) }) : ""}
             </AlertDialogTitle>
             <AlertDialogDescription className="sr-only">{t("edit.removeDescription")}</AlertDialogDescription>
           </AlertDialogHeader>

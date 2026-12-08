@@ -16,11 +16,13 @@ import { buildTypeMonthlyBuckets, EXPENSE_TYPES, monthKeyToDate, type TypeMonthl
 import { companyLabor, type ProjectLaborInput } from "@/lib/projects/company-labor";
 import type { CompanyProjectCard } from "@/lib/dashboard/company-overview";
 import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
+import { ErrorState } from "@/components/ui/error-state";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { formatDays } from "@/components/labor/format-days";
 import { fmtEUR } from "@/lib/projects/budget-display";
-import { formatEURCompact } from "@/lib/utils/formatters";
+import { formatEURCompact, formatMonthName } from "@/lib/utils/formatters";
 import { parisDayKey } from "@/lib/utils/paris-day";
+import { fitValueLabels, type ValueLabel } from "@/lib/dashboard/chart-labels";
 import { projectDisplayName } from "@/lib/projects/project-display-name";
 
 const MONTHS = 6;
@@ -78,7 +80,11 @@ interface Props {
 
 export function CompanyCharts({ projects, laborInputs, cards }: Props) {
   const t = useTranslations("dashboard.company");
+  const tInvoices = useTranslations("invoices");
+  const tErrors = useTranslations("errors");
   const [spend, setSpend] = useState<{ invoices: Invoice[]; failed: number } | null>(null);
+  // Bumped by "Thử lại" when no project's expenses could be loaded.
+  const [reloadKey, setReloadKey] = useState(0);
   const ids = projects.map((p) => p.id).join(",");
   const thisMonth = parisDayKey().slice(0, 7);
 
@@ -93,7 +99,10 @@ export function CompanyCharts({ projects, laborInputs, cards }: Props) {
     };
     // Keyed on the project ids: the list object changes on every silent refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
+  }, [ids, reloadKey]);
+  // J1-003: every project's expenses failed, so there is no figure to draw.
+  // The chart shows "—" and an error with "Thử lại", never 0 €.
+  const allFailed = spend !== null && projects.length > 0 && spend.failed >= projects.length;
 
   const buckets = useMemo(() => {
     if (!spend) return EMPTY_BUCKETS;
@@ -108,8 +117,16 @@ export function CompanyCharts({ projects, laborInputs, cards }: Props) {
   return (
     <section className="flex flex-col gap-5" data-testid="company-charts">
       <div>
-        <OverviewTypeMinis buckets={buckets} viewExpenseHref={null} unavailable={!spend} />
-        {spend && spend.failed > 0 && (
+        <OverviewTypeMinis buckets={buckets} viewExpenseHref={null} unavailable={!spend || allFailed} />
+        {allFailed ? (
+          <ErrorState
+            className="mt-3"
+            title={tInvoices("loadListFailed")}
+            retryLabel={tErrors("unavailable.retry")}
+            onRetry={() => setReloadKey((k) => k + 1)}
+            data-testid="company-spend-error"
+          />
+        ) : spend && spend.failed > 0 && (
           <p className="mt-2 text-[13px]" style={{ color: "var(--muted)" }}>
             {t("spendPartial", { count: spend.failed })}
           </p>
@@ -127,6 +144,18 @@ const L_W = 360;
 const L_H = 170;
 const L_BASE = 140;
 const L_PLOT = 105;
+const DAYS_FONT = 10;
+const EARNED_FONT = 9;
+
+/**
+ * Day counts on this card use the grouping of the euro amounts next to them:
+ * fmtEUR is fr-FR in every UI language, so the chart reads "1 039,5 công"
+ * beside "1 061 000 €" (vi-VN grouping printed "1.039,5", J1-020). Same
+ * precision as formatDays everywhere else.
+ */
+export function formatCardDays(days: number): string {
+  return formatDays(days, "fr-FR");
+}
 
 /** Wages earned (light) and paid (dark) per month, with the days above. */
 function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
@@ -134,13 +163,32 @@ function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
   const tDash = useTranslations("dashboard");
   const locale = useLocale();
   const { tipHandlers, overlay } = useDataTip();
-  const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
-  const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+  const monthFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthYearFmt = { format: (d: Date) => formatMonthName(d, locale, { year: true }) };
   const max = Math.max(1, ...(points ?? []).flatMap((p) => [p.earned, p.paid]));
   const step = L_W / MONTHS;
   const barW = 18;
   const h = (v: number) => (v > 0 ? Math.max((v / max) * L_PLOT, 2) : 0);
   const totalDays = (points ?? []).reduce((s, p) => s + p.days, 0);
+  const cxOf = (i: number) => step * i + step / 2;
+  // The days above the bars and the wages under the axis print only where they
+  // fit: the current month and the largest always, a neighbour that would touch
+  // them is left to the tooltip ("1.039,5 công1.011,5 công" ran together).
+  const dayLabels = (points ?? []).map((p, i): ValueLabel | null =>
+    p.days > 0
+      ? {
+          x: cxOf(i),
+          y: Math.max(L_BASE - Math.max(h(p.earned), h(p.paid)) - 6, 10),
+          text: t("daysChip", { days: formatCardDays(p.days) }),
+          value: p.days,
+        }
+      : null
+  );
+  const earnedLabels = (points ?? []).map((p, i): ValueLabel | null =>
+    p.earned > 0 ? { x: cxOf(i), y: L_BASE + 26, text: formatEURCompact(locale, p.earned), value: p.earned } : null
+  );
+  const dayY = fitValueLabels(dayLabels, { fontSize: DAYS_FONT });
+  const earnedY = fitValueLabels(earnedLabels, { fontSize: EARNED_FONT, minTop: L_BASE + 16 });
 
   return (
     <div className="rounded-[20px] p-5" style={CARD_STYLE} data-testid="company-labor-chart" {...tipHandlers}>
@@ -148,7 +196,7 @@ function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
         <h2 className="font-display text-[18px] font-semibold tracking-tight">{t("laborChartTitle")}</h2>
         {points && (
           <span className="text-[13px] tabular-nums" style={{ color: "var(--muted)" }}>
-            {t("laborChartDays", { days: formatDays(totalDays, locale) })}
+            {t("laborChartDays", { days: formatCardDays(totalDays) })}
           </span>
         )}
       </div>
@@ -170,23 +218,24 @@ function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
         <svg viewBox={`0 0 ${L_W} ${L_H}`} className="mx-auto block h-auto w-full max-w-[480px]" role="group" aria-label={t("laborChartTitle")}>
           <line x1={0} x2={L_W} y1={L_BASE} y2={L_BASE} stroke="var(--line)" strokeWidth={1} />
           {points.map((p, i) => {
-            const cx = step * i + step / 2;
+            const cx = cxOf(i);
             const he = h(p.earned);
             const hp = h(p.paid);
-            const top = L_BASE - Math.max(he, hp);
-            const tip = `${monthYearFmt.format(monthKeyToDate(p.key))}|${t("laborEarned")}: ${fmtEUR(p.earned)} · ${t("laborPaid")}: ${fmtEUR(p.paid)}|${t("daysChip", { days: formatDays(p.days, locale) })}`;
+            const dy = dayY.get(i);
+            const ey = earnedY.get(i);
+            const tip = `${monthYearFmt.format(monthKeyToDate(p.key))}|${t("laborEarned")}: ${fmtEUR(p.earned)} · ${t("laborPaid")}: ${fmtEUR(p.paid)}|${t("daysChip", { days: formatCardDays(p.days) })}`;
             return (
               <g key={p.key} data-testid={`company-labor-month-${p.key}`}>
                 <rect x={cx - barW - 1} y={L_BASE - he} width={barW} height={he} rx={2} fill="var(--accent)" opacity={0.45} />
                 <rect x={cx + 1} y={L_BASE - hp} width={barW} height={hp} rx={2} fill="var(--accent)" />
-                {p.days > 0 && (
-                  <text x={cx} y={Math.max(top - 6, 10)} textAnchor="middle" fontSize={10} fill="var(--ink-2)">
-                    {t("daysChip", { days: formatDays(p.days, locale) })}
+                {dy !== undefined && (
+                  <text x={cx} y={dy} textAnchor="middle" fontSize={DAYS_FONT} fill="var(--ink-2)" data-testid={`company-labor-days-${p.key}`}>
+                    {dayLabels[i]!.text}
                   </text>
                 )}
-                {p.earned > 0 && (
-                  <text x={cx} y={L_BASE + 26} textAnchor="middle" fontSize={9} fill="var(--muted)">
-                    {formatEURCompact(locale, p.earned)}
+                {ey !== undefined && (
+                  <text x={cx} y={ey} textAnchor="middle" fontSize={EARNED_FONT} fill="var(--muted)" data-testid={`company-labor-earned-${p.key}`}>
+                    {earnedLabels[i]!.text}
                   </text>
                 )}
                 <text x={cx} y={L_BASE + 14} textAnchor="middle" fontSize={10} fill="var(--muted)">

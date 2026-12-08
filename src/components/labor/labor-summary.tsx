@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
 import { personInitials } from "@/lib/utils/person-color";
-import { Calendar, ChevronRight, ChevronDown, Loader2, StickyNote, X } from "lucide-react";
+import { Calendar, ChevronRight, ChevronDown, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MonthPickerPopover } from "@/components/ui/month-picker";
 import type {
@@ -16,6 +16,7 @@ import type {
   MonthlySummaryRow,
   Worker,
 } from "@/types/labor";
+import { PaymentNote } from "@/components/labor/payment-note";
 import { fetchLaborPaymentNotes, formatEUR } from "@/lib/api/labor";
 import { LaborExportDialog } from "@/components/labor/labor-export-dialog";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
@@ -23,6 +24,9 @@ import { resolveDefaultRoleI18nKey } from "@/lib/utils/default-role-names";
 import { findMonthBucket } from "@/components/labor/labor-payments-tab-state";
 import { PaidSplitCaption } from "@/components/labor/paid-split-caption";
 import { monthSettlement } from "@/lib/labor/month-settlement";
+import { formatClosureMonth, unsettledPaymentCount } from "@/lib/labor/month-closure";
+import { MonthClosurePanel } from "@/components/labor/month-closure-panel";
+import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
 
 interface LaborSummaryProps {
   projectId: string;
@@ -135,29 +139,6 @@ function MiniBar({
   );
 }
 
-/** Read-only payment note shown under a worker's name (edited on the Payments tab).
- *  Clamped to two lines; tapping it expands the full text (touch has no tooltip). */
-function PaymentNoteText({ note, testId }: { note: string; testId: string }) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        setExpanded((v) => !v);
-      }}
-      aria-expanded={expanded}
-      className="mt-0.5 flex max-w-[260px] items-start gap-1 text-left text-[11.5px] font-normal"
-      style={{ color: "var(--muted)" }}
-      title={note}
-      data-testid={testId}
-    >
-      <StickyNote size={11} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-      <span className={`min-w-0 whitespace-pre-line break-words ${expanded ? "" : "line-clamp-2"}`}>{note}</span>
-    </button>
-  );
-}
-
 export function LaborSummary({
   projectId,
   summary,
@@ -172,6 +153,7 @@ export function LaborSummary({
   const t = useTranslations("labor");
   const tRole = useTranslations("labor.role.defaults");
   const locale = useLocale();
+  const { closureFor } = useLaborMonthClosures();
   const [exportOpen, setExportOpen] = useState(false);
   // Payment notes written on the Payments tab (one per worker per month),
   // keyed "YYYY-MM|workerId" and shown read-only next to each worker row.
@@ -482,6 +464,17 @@ export function LaborSummary({
         </div>
       )}
 
+      {/* "Chốt tháng" for the viewed month: close button + checklist, or the
+          closed badge, reopen, and the changes made after closing. */}
+      {!isAllHistory && (
+        <MonthClosurePanel
+          projectId={projectId}
+          month={month}
+          owed={summary ? footerBalance : null}
+          unsettledPayments={unsettledPaymentCount(paymentsSummary, month)}
+        />
+      )}
+
       {/* Summary table */}
       <div className="folio-card overflow-hidden">
         <div
@@ -547,10 +540,11 @@ export function LaborSummary({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              {/* Phones drop the crew avatars (3rd column) and the cost bar
-                  (5th) so TOTAL and PAID fit without a sideways scroll. */}
+              {/* Phones drop the crew avatars (3rd column); below 1280px the cost
+                  bar (5th) goes too, so TOTAL and PAID fit without a sideways scroll
+                  on tablets and small laptops. */}
               <table
-                className="ledger [&_tr>*:nth-child(3)]:hidden [&_tr>*:nth-child(5)]:hidden sm:[&_tr>*:nth-child(3)]:table-cell sm:[&_tr>*:nth-child(5)]:table-cell"
+                className="ledger [&_tr>*:nth-child(3)]:hidden [&_tr>*:nth-child(5)]:hidden sm:[&_tr>*:nth-child(3)]:table-cell xl:[&_tr>*:nth-child(5)]:table-cell"
                 data-testid="labor-monthly-table"
               >
                 <thead>
@@ -587,6 +581,7 @@ export function LaborSummary({
                     // anomalous even mid-month, so the current month is not
                     // excluded. Same 1-cent epsilon as the shortfall check.
                     const showOverpaidWarning = monthOverpay > 0.01;
+                    const closure = closureFor(ym);
                     const rows: React.ReactNode[] = [
                       <tr
                         key={`row-${ym}`}
@@ -646,6 +641,17 @@ export function LaborSummary({
                           >
                             {formatYearMonthLabel(row, locale)}
                           </button>
+                          {closure && (
+                            <span
+                              className={`stamp num ml-2 whitespace-nowrap ${closure.edited_after_close > 0 ? "warning" : "positive"}`}
+                              title={t("monthClose.closedBadge", { month: formatClosureMonth(ym) })}
+                              data-testid={`month-closed-stamp-${ym}`}
+                            >
+                              {closure.edited_after_close > 0
+                                ? t("monthClose.closedStampEdited", { count: closure.edited_after_close })
+                                : t("monthClose.closedStamp")}
+                            </span>
+                          )}
                           {(showUnpaidWarning || showOverpaidWarning) && (
                             // Under the month on a phone, beside it from sm up; a stamp
                             // never wraps inside its pill.
@@ -808,12 +814,6 @@ export function LaborSummary({
                                   style={{ color: "var(--ink-2)", lineHeight: 1.2 }}
                                 >
                                   {w.worker_name}
-                                  {paymentNotes[`${ym}|${w.worker_id}`] && (
-                                    <PaymentNoteText
-                                      note={paymentNotes[`${ym}|${w.worker_id}`]}
-                                      testId={`summary-payment-note-${ym}-${w.worker_id}`}
-                                    />
-                                  )}
                                 </div>
                               </div>
                             </td>
@@ -869,6 +869,23 @@ export function LaborSummary({
                             </td>
                           </tr>,
                         );
+                        const subNote = paymentNotes[`${ym}|${w.worker_id}`];
+                        if (subNote) {
+                          // Own full-width row so the note never lives in the narrow name column.
+                          rows.push(
+                            <tr key={`note-${ym}-${w.worker_id}`} style={{ background: "rgba(0,0,0,.015)" }}>
+                              <td />
+                              <td colSpan={6} style={{ border: "none", paddingTop: 0, paddingBottom: 8, paddingLeft: 16 }}>
+                                <PaymentNote
+                                  note={subNote}
+                                  workerName={w.worker_name}
+                                  testId={`summary-payment-note-${ym}-${w.worker_id}`}
+                                  className="sticky left-4 !max-w-none !w-[min(480px,calc(100vw-6rem))]"
+                                />
+                              </td>
+                            </tr>,
+                          );
+                        }
                       }
                     }
                     return rows;
@@ -975,20 +992,14 @@ export function LaborSummary({
                   // minus Paid — never recompute the cost side.
                   const rowPaid = paidByWorkerId.get(row.worker_id) ?? 0;
                   const rowBalance = row.total_cost - rowPaid;
+                  const rowNote = paymentNotes[`${month}|${row.worker_id}`];
                   return (
-                    <tr key={row.worker_id}>
+                    <Fragment key={row.worker_id}>
+                    <tr>
                       <td>
                         <div className="flex items-center gap-3">
                           <div className="avatar">{initials}</div>
-                          <div className="min-w-0">
-                            <span>{row.worker_name}</span>
-                            {paymentNotes[`${month}|${row.worker_id}`] && (
-                              <PaymentNoteText
-                                note={paymentNotes[`${month}|${row.worker_id}`]}
-                                testId={`summary-payment-note-${month}-${row.worker_id}`}
-                              />
-                            )}
-                          </div>
+                          <span>{row.worker_name}</span>
                         </div>
                       </td>
                       <td style={{ color: "var(--muted)" }}>{roleName ?? "—"}</td>
@@ -1034,6 +1045,19 @@ export function LaborSummary({
                         )}
                       </td>
                     </tr>
+                    {rowNote && (
+                      <tr>
+                        <td colSpan={7} style={{ borderTop: "none", paddingTop: 0 }}>
+                          <PaymentNote
+                            note={rowNote}
+                            workerName={row.worker_name}
+                            testId={`summary-payment-note-${month}-${row.worker_id}`}
+                            className="sticky left-10 !max-w-none !w-[min(480px,calc(100vw-7rem))]"
+                          />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
               </tbody>

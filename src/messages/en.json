@@ -1,5 +1,11 @@
 {
   "common": {
+    "unsavedChanges": {
+      "title": "Leave this page?",
+      "description": "You have unsaved changes. If you leave, they will be lost.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
     "appName": "Folio",
     "appTagline": "Build journal",
     "accessChanged": "Your access has changed. The page has been updated.",
@@ -127,6 +133,11 @@
     "membersSubtitle": "Who's on this project, with what role."
   },
   "sidebar": {
+    "groups": {
+      "site": "This site",
+      "companies": "Companies",
+      "company": "Company"
+    },
     "todayConditions": "{temp}° / {weather}",
     "billing": {
       "title": "Billing",
@@ -228,11 +239,18 @@
       "laborEarned": "Wages earned",
       "laborPaid": "Paid",
       "projectChartTitle": "Spend by project",
-      "budgetShort": "budget"
+      "budgetShort": "budget",
+      "closedChip": "Month closed"
     },
     "bankRelease": {
       "headlineNoDraws": "remaining of <c>{credit}</c> credit · nothing drawn yet",
-      "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}"
+      "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}",
+      "customerPaidBankRefunded": "refunded by the bank {amount}",
+      "notBankMoney": "Not bank money: {amount} · {count, plural, one {# release} other {# releases}}"
+    },
+    "needsAction": {
+      "title": "Needs action",
+      "loadFailed": "Could not load"
     }
   },
   "projects": {
@@ -325,7 +343,12 @@
       "settingsCardTitle": "Project budget / credit",
       "settingsCardHint": "Initial amount granted by the bank. Funds releases are deducted from it.",
       "headlineMetaOver": "over the <c>{credit}</c> credit · <p>{pct}</p> released",
-      "drawsMetaSingle": "{count, plural, one {# draw} other {# draws}} · {month}"
+      "drawsMetaSingle": "{count, plural, one {# draw} other {# draws}} · {month}",
+      "drawKind": {
+        "manual": "Release",
+        "bank_refund": "Bank refund of an expense",
+        "client_payment": "Client payment · refunded to the client by the bank"
+      }
     },
     "team": "Team",
     "openDashboard": "Open dashboard",
@@ -555,7 +578,11 @@
     "personalPayment": "Personal payment",
     "loadError": "Could not load payment methods. Please try again.",
     "saveEditAria": "Save changes",
-    "confirmPurseChange": "{count, plural, one {# past expense paid with this method will move to the other purse.} other {# past expenses paid with this method will move to the other purse.}} Continue?"
+    "confirmPurseChange": "{count, plural, one {# past expense paid with this method will move to the other purse.} other {# past expenses paid with this method will move to the other purse.}} Continue?",
+    "wageDefault": {
+      "label": "Default for wages",
+      "hint": "Default for wages · can be changed"
+    }
   },
   "errors": {
     "unauthorized": "Unauthorized",
@@ -603,6 +630,8 @@
     "unitPrice": "Unit price",
     "vatRate": "VAT %",
     "total": "Total",
+    "unitPriceExclVat": "Unit price (excl. VAT)",
+    "totalInclVat": "Total (incl. VAT)",
     "notes": "Notes",
     "colTva": "VAT",
     "totalHt": "Subtotal (excl. VAT)",
@@ -807,6 +836,9 @@
       "refundableByBank": "Refundable · bank",
       "vsMonth": "{delta} vs {month}",
       "vsMonthToDate": "{delta} vs {month} 1–{day}",
+      "noSpendMonth": "No expense in {month} yet",
+      "noSpendMonthInline": "no expense in {month} yet",
+      "noComparison": "nothing to compare with",
       "byType": "Expenses by type",
       "netOfReturns": "net of returns",
       "paidByCompany": "company",
@@ -892,7 +924,43 @@
     "deleteConfirmBody": "The {amount} expense ({recipient}) will be removed from the project. This cannot be undone.",
     "deleteConfirmBodyNoRecipient": "The {amount} expense will be removed from the project. This cannot be undone.",
     "attachmentDeleteTitle": "Delete the file “{name}”?",
-    "attachmentDeleteBody": "The file will be removed from this expense. This cannot be undone."
+    "attachmentDeleteBody": "The file will be removed from this expense. This cannot be undone.",
+    "listFirst": {
+      "details": "Purse and type details",
+      "searchLabel": "Search payee, code, amount",
+      "searchResult": "{n, plural, one {# expense} other {# expenses}} · {sum}",
+      "searchEmpty": "No expense matches “{q}”.",
+      "searchClear": "Clear search",
+      "rowDetails": "Details of {number}",
+      "purseBalance": "balance",
+      "strip": {
+        "awaitingCompany": "Awaiting company refund",
+        "awaitingBank": "Awaiting bank refund",
+        "items": "{n, plural, one {# item} other {# items}}"
+      }
+    },
+    "bankTick": {
+      "label": "Bank refunded the client",
+      "help": "When ticked, this payment is taken off the bank credit still to be released.",
+      "caption": "Ticked by {name} · {date}",
+      "captionNoName": "Ticked · {date}",
+      "ticked": "Ticked: the bank refunded the client.",
+      "unticked": "Tick removed.",
+      "saveFailed": "Not saved.",
+      "offline": "Not saved: no network",
+      "stamp": "Bank refunded client"
+    },
+    "notBankMoney": {
+      "label": "Not bank money",
+      "help": "When ticked, this release is not taken off the bank credit still to be released. The purse does not change.",
+      "caption": "Ticked by {name} · {date}",
+      "captionNoName": "Ticked · {date}",
+      "flagged": "Ticked: not bank money.",
+      "unflagged": "Tick removed.",
+      "saveFailed": "Not saved.",
+      "offline": "Not saved: no network",
+      "stamp": "Not bank money"
+    }
   },
   "planning": {
     "assigneeOtherShort": "Outside the team",
@@ -1382,7 +1450,66 @@
       "retrySearch": "Retry"
     },
     "newPersonHint": "New person: created together with the worker when you save.",
-    "confirmDeactivateBody": "{name} will be stopped on every site of the company that you manage and can no longer log time there. Their days and what they are still owed stay visible and payable; you can reactivate them."
+    "confirmDeactivateBody": "{name} will be stopped on every site of the company that you manage and can no longer log time there. Their days and what they are still owed stay visible and payable; you can reactivate them.",
+    "monthClose": {
+      "closeButton": "Close {month}",
+      "closeTitle": "Close {month}?",
+      "closeIntro": "Check before closing. Closing locks nothing: changes still save, but each one shows a warning and is recorded with who made it and when.",
+      "checkPending": "Days waiting for validation",
+      "checkUnassigned": "Labor payments with no worker or month",
+      "checkOwed": "Still owed to workers",
+      "checkCounting": "Counting…",
+      "checkOk": "None",
+      "checkWarning": "You can still close, but it is better to sort these out first.",
+      "closeConfirm": "Close month",
+      "closedToast": "{month} closed",
+      "closeFailed": "Could not close the month. Try again.",
+      "closedBadge": "{month} closed",
+      "closedBy": "by {name}, on {date}",
+      "reopen": "Reopen",
+      "reopenTitle": "Reopen {month}?",
+      "reopenDescription": "The month will no longer be marked as closed, and the list of changes made after closing will be cleared.",
+      "reopenedToast": "{month} reopened",
+      "reopenFailed": "Could not reopen the month. Try again.",
+      "editedAfterClose": "Changed after closing: {count, plural, one {# time} other {# times}}, last by {name} at {time}",
+      "showEdits": "Show details",
+      "hideEdits": "Hide details",
+      "unknownUser": "unknown",
+      "writeTitle": "{months} is closed. Save anyway?",
+      "writeDescription": "The change still saves, but it is recorded (who, when) and shown in the month's Summary tab.",
+      "writeConfirm": "Save anyway",
+      "inClosedMonth": "{month} is closed: saving into it will be recorded.",
+      "closedStamp": "Closed",
+      "closedStampEdited": "Closed · changed {count, plural, one {# time} other {# times}}",
+      "kinds": {
+        "entry_created": "Day added",
+        "entry_updated": "Day edited",
+        "entry_deleted": "Day deleted",
+        "entry_self_logged": "Day logged by the worker",
+        "entry_self_edited": "Day edited by the worker",
+        "entry_validated": "Day validated",
+        "entry_rejected": "Day refused",
+        "change_approved": "Change request applied",
+        "payment_created": "Payment recorded",
+        "payment_updated": "Payment edited",
+        "payment_deleted": "Payment deleted",
+        "rate_changed": "Daily rate changed",
+        "rate_change_deleted": "Daily rate removed",
+        "other": "Change"
+      }
+    },
+    "payMonth": {
+      "button": "Pay all of {monthName}",
+      "nothingOwed": "{monthName} is paid in full.",
+      "title": "Pay all of {monthYear} · {site}",
+      "totalLine": "{count, plural, one {# worker} other {# workers}} · {amount}",
+      "submit": "Pay {count, plural, one {# worker} other {# workers}} · {amount}",
+      "doneToast": "Recorded {count, plural, one {# wage payment} other {# wage payments}} for {monthName} · {amount}",
+      "failed": "Could not pay. No payment was recorded.",
+      "failedUnsure": "Could not pay.",
+      "stale": "The figures just changed. Please check them again.",
+      "offline": "Not saved: no network"
+    }
   },
   "acceptInvite": {
     "title": "You're invited to join {projectName}",
@@ -1924,6 +2051,10 @@
         "noResults": "No document matches this search.",
         "loadMore": "Show more documents"
       },
+      "confirmConvert": {
+        "title": "Convert the quote to an invoice?",
+        "description": "A new invoice will be created from quote {number}."
+      },
       "confirmStatus": {
         "title": "Change the status to “{status}”?",
         "paid": "If the invoice is linked to a project, this amount will be recorded there as paid by the client. After that, the invoice can only be cancelled.",
@@ -2045,7 +2176,7 @@
       "failedExpenses": "Not added (still selected, try again): {numbers}"
     },
     "import": {
-      "button": "Import",
+      "button": "Import from file",
       "description": {
         "devis": "Bring in quotes issued before Folio, with their original numbers. Numbers already in Folio are skipped.",
         "facture": "Bring in invoices issued before Folio, with their original numbers. Numbers already in Folio are skipped."
@@ -3245,6 +3376,22 @@
     "errorRateLimited": "Too many requests. Wait a moment and try again.",
     "errorGeneric": "Something went wrong. Please try again.",
     "dragOtherRoom": "Use Edit to move an item to another room",
+    "phase": "Stage",
+    "phases": "Stages",
+    "managePhases": "Stages of this section",
+    "phasesDialogHint": "Each section has its own stages (e.g. stage 1 conduits, stage 2 fittings). The estimate and the shopping list follow this order. Drag a stage or use the arrows to move it.",
+    "noPhasesYet": "This section has no stages yet. Add the first one below.",
+    "phaseName": "Stage name",
+    "renamePhase": "Rename stage",
+    "deletePhase": "Delete stage",
+    "confirmDeletePhase": "Delete the stage “{name}”? Its lines are kept and moved to “No stage”.",
+    "addPhase": "Add stage",
+    "addPhasePlaceholder": "e.g. Conduits and boxes",
+    "noPhase": "No stage",
+    "stageAll": "All stages",
+    "stageChip": "S{n}",
+    "stageFilterLabel": "Filter by stage",
+    "dragOtherPhase": "Use Edit to move an item to another stage",
     "unitSac": "bag",
     "unitBoite": "box",
     "unitRouleau": "roll",
@@ -3603,5 +3750,77 @@
   "legalLinks": {
     "support": "Help and support",
     "privacy": "Privacy"
+  },
+  "mobileNav": {
+    "menu": "Menu"
+  },
+  "projectSwitcher": {
+    "searchLabel": "Search sites",
+    "searchPlaceholder": "Name or address",
+    "otherSites": "Other sites",
+    "noMatch": "No site matches"
+  },
+  "mediaTabs": {
+    "title": "Photos & documents"
+  },
+  "grantsRoleBase": {
+    "title": "The {role} role already has, on the sites they are assigned to",
+    "has": "Yes",
+    "hasNot": "No"
+  },
+  "offlinePage": {
+    "title": "No connection",
+    "body": "This page could not open because the connection is lost. When you are back online, press Try again."
+  },
+  "companyLegalMentions": {
+    "title": "Legal lines on quotes and invoices",
+    "intro": "These lines print on quotes and invoices exactly as you type them: write them in French. An empty field prints nothing.",
+    "newOnlyHint": "Printed only on documents created from now on. Existing documents do not change.",
+    "fields": {
+      "forme_juridique_capital": "Legal form and share capital",
+      "immatriculation": "Business registration",
+      "decennale_assureur": "Ten-year liability insurance: insurer's name",
+      "decennale_coordonnees": "Ten-year liability insurance: contact details of the insurer or guarantor",
+      "decennale_couverture": "Ten-year liability insurance: geographical cover",
+      "decennale_contrat": "Ten-year liability insurance: policy number",
+      "rc_pro": "Professional liability insurance: insurer, policy number",
+      "penalites_retard": "Late-payment penalty rate",
+      "indemnite_recouvrement": "Fixed indemnity for recovery costs",
+      "escompte": "Early-payment discount",
+      "mention_tva": "Special VAT mention",
+      "devis_gratuit_ou_payant": "Free or paid quote",
+      "mediateur": "Consumer mediator: name, website",
+      "gestion_dechets": "Waste management: default text",
+      "categorie_operation": "Category of the transaction",
+      "option_tva_debits": "Option to pay VAT on invoicing"
+    },
+    "printsWithLabel": "Prints on {where} as: {label} : …",
+    "printsValueOnly": "Prints on {where}, your text only.",
+    "where": {
+      "both": "quotes and invoices",
+      "facture": "invoices",
+      "devis": "quotes"
+    },
+    "hints": {
+      "penalites_retard": "Enter the late-payment interest rate only.",
+      "indemnite_recouvrement": "If left empty, new invoices still print the built-in line about the fixed 40 € indemnity. If you fill this field, your line replaces the built-in one."
+    },
+    "extra": {
+      "title": "Other lines",
+      "hint": "Up to {max} lines. Each line prints exactly as typed.",
+      "lineLabel": "Line {n}",
+      "printsOn": "Prints on",
+      "option": {
+        "devis": "Quotes",
+        "facture": "Invoices",
+        "both": "Both"
+      },
+      "add": "Add line",
+      "remove": "Remove line {n}",
+      "removeShort": "Remove line"
+    },
+    "tooLong": "At most {max} characters. This line has {count}.",
+    "offline": "Not saved: no network",
+    "retry": "Try again"
   }
 }

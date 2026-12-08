@@ -39,7 +39,7 @@ export function ledgerTypeOf(inv: Invoice): InvoiceType {
  * `released_funds` — that is capital coming INTO the project, and counting one
  * disbursement as spend dwarfs a month's real expenses.
  */
-function countsTowardSpend(type: InvoiceType): boolean {
+export function countsTowardSpend(type: InvoiceType): boolean {
   return type !== "released_funds";
 }
 

@@ -100,7 +100,7 @@ describe("BudgetMeta — over budget", () => {
     render(<BudgetMeta creditTotal={50000} spentPersonal={60000} spentByCredits={0} />);
     const remaining = screen.getByTestId("remaining-value");
     expect(remaining.getAttribute("data-over-budget")).toBe("true");
-    expect(plain(remaining.textContent)).toBe("Over by 10 000 €");
+    expect(plain(remaining.textContent)).toBe("Over by 10 000,00 €");
   });
 
   it("names a sub-euro overrun to the cent, never 'Over by 0 €'", () => {
@@ -109,20 +109,20 @@ describe("BudgetMeta — over budget", () => {
   });
 });
 
-/** Intl's fr-FR output uses no-break spaces; compare with plain ones. */
+/** The C6 form uses no-break spaces; compare with plain ones. */
 const plain = (s: string | null) => (s ?? "").replace(/\s/g, " ");
 
 describe("fmtEUR", () => {
-  it("keeps whole euros without decimals", () => {
-    expect(plain(fmtEUR(12500))).toBe("12 500 €");
-    expect(plain(fmtEUR(0))).toBe("0 €");
+  it("shows whole euros to the cent too (C6)", () => {
+    expect(plain(fmtEUR(12500))).toBe("12 500,00 €");
+    expect(plain(fmtEUR(0))).toBe("0,00 €");
   });
 
   it("shows cents when the amount has any", () => {
     expect(plain(fmtEUR(12500.75))).toBe("12 500,75 €");
     expect(plain(fmtEUR(1000.5))).toBe("1 000,50 €");
     expect(plain(fmtEUR(0.4))).toBe("0,40 €");
-    expect(plain(fmtEUR(-20.1))).toBe("-20,10 €");
+    expect(plain(fmtEUR(-20.1))).toBe("\u221220,10 €");
   });
 
   it("keeps the remaining figure consistent with the figures it is computed from", () => {

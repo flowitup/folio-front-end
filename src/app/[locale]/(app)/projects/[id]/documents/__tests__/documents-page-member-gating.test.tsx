@@ -49,6 +49,9 @@ vi.mock("../documents-panel", () => ({
   },
 }));
 
+// The tab row of "Ảnh & tài liệu" (L16) is a client piece with its own tests.
+vi.mock("@/components/layout/media-tabs", () => ({ MediaTabs: () => null }));
+
 // ── Imports after mocks ──────────────────────────────────────────────────────
 
 import { getSession } from "@/lib/auth/session";

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { buildMonthGrid, toDateKey } from "@/lib/utils/calendar-month";
 import { CalendarCell } from "@/components/labor/calendar-cell";
 import type { LaborEntry, LaborActivity, Worker } from "@/types/labor";
+import { formatWeekdayName } from "@/lib/utils/formatters";
 
 interface CalendarMonthGridProps {
   year: number;
@@ -91,9 +92,7 @@ export function CalendarMonthGrid({
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
-      return d
-        .toLocaleDateString(effectiveLocale, { weekday: "short" })
-        .replace(/\.$/, "");
+      return formatWeekdayName(d, effectiveLocale, "short").replace(/\.$/, "");
     });
   }, [effectiveLocale]);
 

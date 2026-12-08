@@ -9,11 +9,14 @@ import {
   refundStatusI18nKey,
 } from "@/lib/invoices/refundable-status-display";
 import { formatDate, formatMonthYear } from "@/lib/utils/formatters";
+import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 import { RefundSourceIndicator } from "@/components/invoices/refund-source-indicator";
 import { TruncatedStamp } from "@/components/invoices/truncated-stamp";
 import { highlightRowTint } from "@/lib/invoices/highlight-colors";
 import { ledgerTypeOf } from "@/lib/invoices/group-invoices-by-month";
 import { isClientPayment } from "@/lib/invoices/client-payment";
+import { BankRefundedStamp } from "@/components/invoices/bank-refunded-stamp";
+import { NotBankMoneyStamp } from "@/components/invoices/not-bank-money-stamp";
 import type { Invoice, InvoiceType } from "@/types/invoice";
 
 const TYPE_STAMP_CLASS: Record<InvoiceType, string> = {
@@ -79,6 +82,8 @@ export function InvoiceMobileCard({
             <span className={TYPE_STAMP_CLASS[ledgerTypeOf(invoice)]}>
               {isClientPayment(invoice) ? t("clientPaidAuto") : t(`types.${ledgerTypeOf(invoice)}`)}
             </span>
+            <BankRefundedStamp invoice={invoice} />
+            <NotBankMoneyStamp invoice={invoice} />
             {/* Unapplied, the "outstanding avoir" stamp says it all: no second "Avoir".
                 Applied, the badge is skipped where it reads the same as the type
                 stamp just before it (fr: both "Avoir"). */}
@@ -114,7 +119,7 @@ export function InvoiceMobileCard({
               )}
             {invoice.type === "labor" && invoice.service_month && (
               <span className="stamp" data-testid="mobile-card-service-month">
-                {formatMonthYear(invoice.service_month, locale)}
+                {capitalizeFirst(formatMonthYear(invoice.service_month, locale), locale)}
               </span>
             )}
             {invoice.refundable_status != null && companyName ? (

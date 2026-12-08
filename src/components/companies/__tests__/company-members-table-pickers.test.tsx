@@ -451,6 +451,16 @@ describe("CompanyMembersTable — role changes, removal and pending rows", () =>
     expect(onMutated).toHaveBeenCalled();
   });
 
+  it("shows Remove from company as its icon below 2xl, named, so the column fits the card at 1440 (J3-010)", async () => {
+    renderTable([CARLA], [CARLA_DIRECTORY]);
+    await waitFor(() => screen.getByText("Carla"));
+    const remove = screen.getByRole("button", { name: "Remove from company" });
+    expect(remove).toHaveAttribute("title", "Remove from company");
+    const label = within(remove).getByText("Remove from company");
+    expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "2xl:inline"]));
+    expect(label.className).not.toContain(" xl:inline");
+  });
+
   it("shows a pending invitee's chosen role and expiry date", async () => {
     renderTable(
       [],

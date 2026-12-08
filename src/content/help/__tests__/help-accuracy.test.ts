@@ -56,6 +56,6 @@ describe("help guide accuracy", () => {
     expect(who(helpCatalogueFr)).not.toMatch(/supprimer des tâches/)
     expect(who(helpCatalogueFr)).toMatch(/Supprimer une tâche demande/)
     expect(who(helpCatalogueVi)).not.toMatch(/xóa công việc được/)
-    expect(who(helpCatalogueVi)).toMatch(/Xóa công việc cần quyền chỉnh sửa dự án/)
+    expect(who(helpCatalogueVi)).toMatch(/Xóa công việc cần quyền chỉnh sửa công trình/)
   })
 })

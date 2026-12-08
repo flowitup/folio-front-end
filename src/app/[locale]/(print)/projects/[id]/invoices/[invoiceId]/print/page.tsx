@@ -217,9 +217,11 @@ export default function InvoicePrintPage() {
                   <tr>
                     <th>{t("description")}</th>
                     <th className="right" style={{ width: "80px" }}>{t("quantity")}</th>
-                    <th className="right" style={{ width: "110px" }}>{t("unitPrice")}</th>
+                    {/* "before / incl. VAT" only beside a VAT column; without VAT the
+                        columns keep their plain words. */}
+                    <th className="right" style={{ width: "110px" }}>{hasVat ? t("unitPriceExclVat") : t("unitPrice")}</th>
                     {hasVat && <th className="right" style={{ width: "70px" }}>{t("colTva")} %</th>}
-                    <th className="right" style={{ width: "110px" }}>{t("total")}</th>
+                    <th className="right" style={{ width: "110px" }}>{hasVat ? t("totalInclVat") : t("total")}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -3856,5 +3856,43 @@
     "tooLong": "{max} caractères au maximum. Cette ligne en compte {count}.",
     "offline": "Non enregistré : pas de réseau",
     "retry": "Réessayer"
+  },
+  "diagrams": {
+    "shell": {
+      "subtitle": "{site} · au {date} · unité : euro",
+      "loadError": "Chargement impossible",
+      "offline": "Chargement impossible : pas de réseau",
+      "retry": "Réessayer",
+      "loading": "Chargement du schéma"
+    },
+    "refunds": {
+      "pageTitle": "Schéma des remboursements",
+      "title": "Remboursements : deux voies distinctes sur les mêmes {count} dépenses",
+      "itemsHeading": "{count} dépenses à rembourser",
+      "incomplete": "Chiffres incomplets : {loaded} dépenses chargées sur {total}",
+      "lane1Name": "Voie 1 · L’entreprise rembourse la personne qui a payé",
+      "lane2Name": "Voie 2 · La banque rembourse",
+      "sameItems": "sur les mêmes {count} dépenses ci-dessus",
+      "sameItemsWithCompany": "sur les mêmes {count} dépenses ci-dessus, y compris {refunded} déjà remboursées par l’entreprise",
+      "companyWaiting": "À rembourser par l’entreprise",
+      "companyWaitingNote": "{count} dépenses · l’entreprise doit encore à la personne",
+      "companyRefunded": "Remboursé par l’entreprise",
+      "companyRefundedNote": "{count} dépenses · comptées dans la caisse de l’entreprise",
+      "bankWaiting": "À rembourser par la banque",
+      "bankWaitingNote": "{count} dépenses · la banque doit encore",
+      "bankRefunded": "Remboursé par la banque",
+      "bankRefundedNote": "{count} dépenses",
+      "bankRefundedNoteRelease": "{count} dépenses · une fois versé, ce montant est déduit de « Non débloqué »",
+      "tableTitle": "Les mêmes {count} dépenses, un état par voie",
+      "colItem": "Dépense",
+      "colAmount": "Montant",
+      "colLane1": "Voie 1 · entreprise",
+      "colLane2": "Voie 2 · banque",
+      "stateWaiting": "en attente",
+      "stateRefunded": "remboursé",
+      "stateNone": "hors de cette voie",
+      "empty": "Ce chantier n’a aucune dépense à rembourser",
+      "imgLabel": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}, {companyRefundedCount} dépenses. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}, {bankRefundedCount} dépenses. Le tableau ci-dessous donne l’état de chaque dépense."
+    }
   }
 }

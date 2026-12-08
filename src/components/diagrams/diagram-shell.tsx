@@ -1,0 +1,61 @@
+"use client";
+
+/**
+ * S3-WEB-19 shell, shared by the four diagrams (po.md §17.7): the page frame,
+ * the heading block (title, "{site} · đến {date} · đơn vị: euro") and the
+ * three states of §17.2 rule 8 (loading block of the final size, never
+ * "0,00 €"; "Không tải được" or "Không tải được vì mất mạng" with "Thử lại";
+ * the owner's notes of the v2 images are not built, rule 1).
+ */
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/utils/formatters";
+
+export function DiagramShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="space-y-6 p-6" data-testid="diagram-shell">
+      {children}
+    </div>
+  );
+}
+
+export function DiagramHeading({ title, site, asOf }: { title: string; site: string; asOf: Date }) {
+  const t = useTranslations("diagrams.shell");
+  return (
+    <header className="space-y-1">
+      <h1 className="font-serif text-step-6 font-semibold" style={{ color: "var(--ink)" }}>
+        {title}
+      </h1>
+      <p className="text-step-2" style={{ color: "var(--muted)" }} data-testid="diagram-subtitle">
+        {t("subtitle", { site, date: formatDate(asOf) })}
+      </p>
+    </header>
+  );
+}
+
+/** Loading: a grey block of the diagram's size, no figure, no shimmer under reduced motion. */
+export function DiagramLoading({ height = 560 }: { height?: number }) {
+  const t = useTranslations("diagrams.shell");
+  return (
+    <div
+      role="status"
+      aria-label={t("loading")}
+      className="w-full rounded-[16px] motion-safe:animate-pulse"
+      style={{ height, background: "var(--muted-bg)" }}
+      data-testid="diagram-loading"
+    />
+  );
+}
+
+export function DiagramError({ offline, onRetry }: { offline: boolean; onRetry: () => void }) {
+  const t = useTranslations("diagrams.shell");
+  return (
+    <div className="folio-card flex flex-wrap items-center gap-3 p-6" role="alert" data-testid="diagram-error">
+      <span style={{ color: "var(--ink)" }}>{offline ? t("offline") : t("loadError")}</span>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {t("retry")}
+      </Button>
+    </div>
+  );
+}

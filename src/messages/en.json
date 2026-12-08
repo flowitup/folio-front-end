@@ -3856,5 +3856,43 @@
     "tooLong": "At most {max} characters. This line has {count}.",
     "offline": "Not saved: no network",
     "retry": "Try again"
+  },
+  "diagrams": {
+    "shell": {
+      "subtitle": "{site} · to {date} · unit: euro",
+      "loadError": "Could not load",
+      "offline": "Could not load: no network",
+      "retry": "Try again",
+      "loading": "Loading the diagram"
+    },
+    "refunds": {
+      "pageTitle": "Refunds diagram",
+      "title": "Refunds: two separate lanes over the same {count} expenses",
+      "itemsHeading": "{count} expenses to refund",
+      "incomplete": "Figures incomplete: {loaded} of {total} expenses loaded",
+      "lane1Name": "Lane 1 · The company repays the person who paid",
+      "lane2Name": "Lane 2 · The bank repays",
+      "sameItems": "over the same {count} expenses above",
+      "sameItemsWithCompany": "over the same {count} expenses above, including {refunded} the company has repaid",
+      "companyWaiting": "Awaiting company refund",
+      "companyWaitingNote": "{count} expenses · the company still owes the person",
+      "companyRefunded": "Refunded by the company",
+      "companyRefundedNote": "{count} expenses · counted in the company purse",
+      "bankWaiting": "Awaiting bank refund",
+      "bankWaitingNote": "{count} expenses · the bank still owes",
+      "bankRefunded": "Refunded by the bank",
+      "bankRefundedNote": "{count} expenses",
+      "bankRefundedNoteRelease": "{count} expenses · once paid, this amount comes off “Not yet released”",
+      "tableTitle": "The same {count} expenses, one state per lane",
+      "colItem": "Expense",
+      "colAmount": "Amount",
+      "colLane1": "Lane 1 · company",
+      "colLane2": "Lane 2 · bank",
+      "stateWaiting": "waiting",
+      "stateRefunded": "refunded",
+      "stateNone": "not in this lane",
+      "empty": "This site has no expense to refund",
+      "imgLabel": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}, {companyRefundedCount} expenses. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}, {bankRefundedCount} expenses. The table below gives the state of each expense."
+    }
   }
 }

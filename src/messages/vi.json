@@ -3856,5 +3856,43 @@
     "tooLong": "Tối đa {max} ký tự. Dòng này đang có {count}.",
     "offline": "Chưa lưu được vì mất mạng",
     "retry": "Thử lại"
+  },
+  "diagrams": {
+    "shell": {
+      "subtitle": "{site} · đến {date} · đơn vị: euro",
+      "loadError": "Không tải được",
+      "offline": "Không tải được vì mất mạng",
+      "retry": "Thử lại",
+      "loading": "Đang tải sơ đồ"
+    },
+    "refunds": {
+      "pageTitle": "Sơ đồ hoàn tiền",
+      "title": "Hoàn tiền: hai đường riêng trên cùng {count} khoản chi",
+      "itemsHeading": "{count} khoản cần hoàn",
+      "incomplete": "Chưa đủ số: mới tải {loaded} trên {total} khoản",
+      "lane1Name": "Đường 1 · Công ty hoàn cho người đã chi",
+      "lane2Name": "Đường 2 · Ngân hàng hoàn",
+      "sameItems": "trên cùng {count} khoản ở trên",
+      "sameItemsWithCompany": "trên cùng {count} khoản ở trên, kể cả {refunded} khoản công ty đã hoàn",
+      "companyWaiting": "Chờ công ty hoàn",
+      "companyWaitingNote": "{count} khoản · công ty còn nợ người đã chi",
+      "companyRefunded": "Công ty đã hoàn",
+      "companyRefundedNote": "{count} khoản · tính vào quỹ công ty",
+      "bankWaiting": "Chờ ngân hàng hoàn",
+      "bankWaitingNote": "{count} khoản · ngân hàng còn nợ",
+      "bankRefunded": "Ngân hàng đã hoàn",
+      "bankRefundedNote": "{count} khoản",
+      "bankRefundedNoteRelease": "{count} khoản · khi có, số này trừ vào “Chưa giải ngân”",
+      "tableTitle": "Cùng {count} khoản, mỗi đường một trạng thái",
+      "colItem": "Khoản chi",
+      "colAmount": "Số tiền",
+      "colLane1": "Đường 1 · công ty",
+      "colLane2": "Đường 2 · ngân hàng",
+      "stateWaiting": "chờ",
+      "stateRefunded": "đã hoàn",
+      "stateNone": "không thuộc đường này",
+      "empty": "Công trình này chưa có khoản cần hoàn",
+      "imgLabel": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}, {companyRefundedCount} khoản. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}, {bankRefundedCount} khoản. Bảng bên dưới ghi trạng thái của từng khoản."
+    }
   }
 }

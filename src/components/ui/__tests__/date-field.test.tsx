@@ -442,6 +442,14 @@ describe("DateField: D3's typing rules (design/date-field/date-field-typing-1280
     expect(spy).toHaveBeenLastCalledWith("2026-12-07");
   });
 
+  it("a shorter text from a composition (Android backspace) stays as typed: no slash comes back (TL 23:38Z)", () => {
+    render(<Harness />);
+    fireEvent.change(box(), { target: { value: "07" } });
+    expect(box().value).toBe("07/");
+    fireEvent.input(box(), { target: { value: "07" }, inputType: "insertCompositionText" });
+    expect(box().value).toBe("07");
+  });
+
   it("(b) Tab into a box with a date selects it whole; typing 5 starts again at 05/", async () => {
     const user = userEvent.setup();
     const spy = vi.fn();

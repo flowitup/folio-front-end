@@ -202,7 +202,11 @@ export function DateField({
     // Slashes only while typing at the end (gate C15): a digit put in the
     // middle stays where it was typed, and so does the caret. A text typed
     // over the whole selected date (Tab in, D3 DF-3b) is an insertion too.
-    const inserted = inputType ? inputType.startsWith("insert") : undefined;
+    // A composition is not: some Android keyboards send a backspace inside
+    // one as "insertCompositionText" with a shorter text, so the growth rule
+    // decides there (else "07/" → "07" would get its "/" back).
+    const inserted =
+      inputType && inputType !== "insertCompositionText" ? inputType.startsWith("insert") : undefined;
     const next = caret === null || caret === raw.length ? addSlashes(shown, raw, inserted) : raw;
     setDraft(next);
     setEditing(true);

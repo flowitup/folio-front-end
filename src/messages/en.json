@@ -3767,5 +3767,56 @@
   "offlinePage": {
     "title": "No connection",
     "body": "This page could not open because the connection is lost. When you are back online, press Try again."
+  },
+  "companyLegalMentions": {
+    "title": "Legal lines on quotes and invoices",
+    "intro": "These lines print on quotes and invoices exactly as you type them: write them in French. An empty field prints nothing.",
+    "newOnlyHint": "Printed only on documents created from now on. Existing documents do not change.",
+    "fields": {
+      "forme_juridique_capital": "Legal form and share capital",
+      "immatriculation": "Business registration",
+      "decennale_assureur": "Ten-year liability insurance: insurer's name",
+      "decennale_coordonnees": "Ten-year liability insurance: contact details of the insurer or guarantor",
+      "decennale_couverture": "Ten-year liability insurance: geographical cover",
+      "decennale_contrat": "Ten-year liability insurance: policy number",
+      "rc_pro": "Professional liability insurance: insurer, policy number",
+      "penalites_retard": "Late-payment penalty rate",
+      "indemnite_recouvrement": "Fixed indemnity for recovery costs",
+      "escompte": "Early-payment discount",
+      "mention_tva": "Special VAT mention",
+      "devis_gratuit_ou_payant": "Free or paid quote",
+      "mediateur": "Consumer mediator: name, website",
+      "gestion_dechets": "Waste management: default text",
+      "categorie_operation": "Category of the transaction",
+      "option_tva_debits": "Option to pay VAT on invoicing"
+    },
+    "printsWithLabel": "Prints on {where} as: {label} : …",
+    "printsValueOnly": "Prints on {where}, your text only.",
+    "where": {
+      "both": "quotes and invoices",
+      "facture": "invoices",
+      "devis": "quotes"
+    },
+    "hints": {
+      "penalites_retard": "Enter the late-payment interest rate only.",
+      "indemnite_recouvrement": "If left empty, new invoices still print the built-in line about the fixed 40 € indemnity. If you fill this field, your line replaces the built-in one."
+    },
+    "extra": {
+      "title": "Other lines",
+      "hint": "Up to {max} lines. Each line prints exactly as typed.",
+      "lineLabel": "Line {n}",
+      "printsOn": "Prints on",
+      "option": {
+        "devis": "Quotes",
+        "facture": "Invoices",
+        "both": "Both"
+      },
+      "add": "Add line",
+      "remove": "Remove line {n}",
+      "removeShort": "Remove line"
+    },
+    "tooLong": "At most {max} characters. This line has {count}.",
+    "offline": "Not saved: no network",
+    "retry": "Try again"
   }
 }

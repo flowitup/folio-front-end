@@ -3767,5 +3767,56 @@
   "offlinePage": {
     "title": "Mất mạng",
     "body": "Chưa mở được trang này vì mất mạng. Khi có mạng lại, bấm Thử lại."
+  },
+  "companyLegalMentions": {
+    "title": "Dòng pháp lý trên báo giá và hóa đơn",
+    "intro": "Các dòng này in trên báo giá và hóa đơn đúng như bạn gõ: hãy gõ bằng tiếng Pháp. Ô nào để trống thì không in.",
+    "newOnlyHint": "Chỉ in trên giấy tờ tạo từ bây giờ. Giấy tờ cũ không đổi.",
+    "fields": {
+      "forme_juridique_capital": "Hình thức pháp lý và vốn điều lệ",
+      "immatriculation": "Đăng ký kinh doanh",
+      "decennale_assureur": "Bảo hiểm 10 năm: tên hãng bảo hiểm",
+      "decennale_coordonnees": "Bảo hiểm 10 năm: địa chỉ liên hệ của hãng bảo hiểm hoặc bên bảo lãnh",
+      "decennale_couverture": "Bảo hiểm 10 năm: phạm vi địa lý",
+      "decennale_contrat": "Bảo hiểm 10 năm: số hợp đồng",
+      "rc_pro": "Bảo hiểm trách nhiệm nghề nghiệp: hãng bảo hiểm, số hợp đồng",
+      "penalites_retard": "Lãi suất phạt trả chậm",
+      "indemnite_recouvrement": "Khoản bồi thường cố định cho phí thu nợ",
+      "escompte": "Chiết khấu khi trả sớm",
+      "mention_tva": "Ghi chú riêng về TVA",
+      "devis_gratuit_ou_payant": "Báo giá miễn phí hay có phí",
+      "mediateur": "Hòa giải viên tiêu dùng: tên, trang web",
+      "gestion_dechets": "Xử lý chất thải: câu mặc định",
+      "categorie_operation": "Loại giao dịch",
+      "option_tva_debits": "Lựa chọn nộp TVA theo hóa đơn"
+    },
+    "printsWithLabel": "In trên {where} dưới dạng: {label} : …",
+    "printsValueOnly": "In trên {where}, chỉ gồm chữ bạn gõ.",
+    "where": {
+      "both": "báo giá và hóa đơn",
+      "facture": "hóa đơn",
+      "devis": "báo giá"
+    },
+    "hints": {
+      "penalites_retard": "Chỉ ghi lãi suất phạt trả chậm.",
+      "indemnite_recouvrement": "Để trống thì hóa đơn mới vẫn in dòng có sẵn về khoản bồi thường cố định 40 €. Điền ô này thì dòng của bạn thay cho dòng có sẵn."
+    },
+    "extra": {
+      "title": "Các dòng khác",
+      "hint": "Tối đa {max} dòng. Mỗi dòng in đúng như bạn gõ.",
+      "lineLabel": "Dòng {n}",
+      "printsOn": "In trên",
+      "option": {
+        "devis": "Báo giá",
+        "facture": "Hóa đơn",
+        "both": "Cả hai"
+      },
+      "add": "Thêm dòng",
+      "remove": "Xóa dòng {n}",
+      "removeShort": "Xóa dòng"
+    },
+    "tooLong": "Tối đa {max} ký tự. Dòng này đang có {count}.",
+    "offline": "Chưa lưu được vì mất mạng",
+    "retry": "Thử lại"
   }
 }

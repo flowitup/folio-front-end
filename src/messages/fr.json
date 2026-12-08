@@ -3767,5 +3767,56 @@
   "offlinePage": {
     "title": "Pas de connexion",
     "body": "Cette page n'a pas pu s'ouvrir : la connexion est perdue. Une fois la connexion revenue, appuyez sur Réessayer."
+  },
+  "companyLegalMentions": {
+    "title": "Mentions légales sur les devis et factures",
+    "intro": "Ces lignes s'impriment sur les devis et les factures telles que vous les saisissez : rédigez-les en français. Un champ vide n'imprime rien.",
+    "newOnlyHint": "Imprimées uniquement sur les documents créés à partir de maintenant. Les documents existants ne changent pas.",
+    "fields": {
+      "forme_juridique_capital": "Forme juridique et capital",
+      "immatriculation": "Immatriculation (RCS, RNE ou Répertoire des métiers)",
+      "decennale_assureur": "Assurance décennale : nom de l'assureur",
+      "decennale_coordonnees": "Assurance décennale : coordonnées de l'assureur ou du garant",
+      "decennale_couverture": "Assurance décennale : couverture géographique",
+      "decennale_contrat": "Assurance décennale : n° de contrat",
+      "rc_pro": "Assurance RC professionnelle (assureur, n°)",
+      "penalites_retard": "Taux des pénalités de retard",
+      "indemnite_recouvrement": "Indemnité forfaitaire de recouvrement",
+      "escompte": "Escompte pour paiement anticipé",
+      "mention_tva": "Mention de TVA particulière",
+      "devis_gratuit_ou_payant": "Devis gratuit ou payant",
+      "mediateur": "Médiateur de la consommation",
+      "gestion_dechets": "Gestion des déchets",
+      "categorie_operation": "Catégorie de l'opération",
+      "option_tva_debits": "Option TVA sur les débits"
+    },
+    "printsWithLabel": "Imprimé sur {where} sous la forme : {label} : …",
+    "printsValueOnly": "Imprimé sur {where}, votre texte seul.",
+    "where": {
+      "both": "les devis et les factures",
+      "facture": "les factures",
+      "devis": "les devis"
+    },
+    "hints": {
+      "penalites_retard": "Indiquez uniquement le taux des pénalités de retard.",
+      "indemnite_recouvrement": "Si ce champ reste vide, les nouvelles factures impriment toujours la ligne par défaut sur l'indemnité forfaitaire de 40 €. Si vous le remplissez, votre ligne remplace la ligne par défaut."
+    },
+    "extra": {
+      "title": "Autres mentions",
+      "hint": "{max} lignes au maximum. Chaque ligne s'imprime telle que saisie.",
+      "lineLabel": "Ligne {n}",
+      "printsOn": "Imprimer sur",
+      "option": {
+        "devis": "Devis",
+        "facture": "Factures",
+        "both": "Les deux"
+      },
+      "add": "Ajouter une ligne",
+      "remove": "Supprimer la ligne {n}",
+      "removeShort": "Supprimer la ligne"
+    },
+    "tooLong": "{max} caractères au maximum. Cette ligne en compte {count}.",
+    "offline": "Non enregistré : pas de réseau",
+    "retry": "Réessayer"
   }
 }

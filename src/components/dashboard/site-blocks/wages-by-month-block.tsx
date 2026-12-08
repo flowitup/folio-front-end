@@ -197,7 +197,7 @@ function WagesBody({ view, closedKnown }: { view: WagesBlockView; closedKnown: b
       </ul>
       <ol
         data-testid="site-block-wages-months"
-        className="grid grid-cols-[5em_minmax(0,1fr)_max-content] gap-x-[calc(12px/var(--zoom-here))]"
+        className="grid grid-cols-[5em_minmax(0,1fr)_max-content] gap-x-[calc(12px/var(--zoom-here))] @max-[30em]:grid-cols-[5em_minmax(0,1fr)]"
       >
         {view.months.map((m) => (
           <MonthRow key={m.month} month={m} asOf={view.asOf} />
@@ -231,9 +231,9 @@ function MonthRow({ month: m, asOf }: { month: WagesMonthView; asOf: string }) {
   return (
     <li
       data-testid="site-block-wages-month"
-      className="col-span-3 grid grid-cols-subgrid items-center border-t border-[var(--line)] py-[calc(8px/var(--zoom-here))]"
+      className="col-span-3 grid grid-cols-subgrid items-center border-t border-[var(--line)] py-[calc(8px/var(--zoom-here))] @max-[30em]:col-span-2"
     >
-      <span className="inline-flex items-center gap-[calc(4px/var(--zoom-here))] text-step-2 font-medium text-[var(--ink)]">
+      <span className="inline-flex items-center gap-[calc(4px/var(--zoom-here))] text-step-2 font-medium text-[var(--ink)] @max-[30em]:row-span-2">
         <span className="num">{m.label}</span>
         {m.closed ? (
           <>
@@ -264,7 +264,9 @@ function MonthRow({ month: m, asOf }: { month: WagesMonthView; asOf: string }) {
           {extra.map((part) => ` · ${part}`).join("")}
         </p>
       </div>
-      <span className="justify-self-end">
+      {/* In a narrow card (phone) the pill goes under the text, in the text column,
+          so the text keeps a readable width; the pill still never wraps. */}
+      <span className="justify-self-end @max-[30em]:col-start-2 @max-[30em]:mt-[calc(6px/var(--zoom-here))] @max-[30em]:justify-self-start">
         {m.state === "paid" ? (
           <span className={cn("stamp positive num whitespace-nowrap")} data-testid="site-block-wages-pill">
             <Check aria-hidden strokeWidth={2.6} className="size-[calc(14px/var(--zoom-here))]" />

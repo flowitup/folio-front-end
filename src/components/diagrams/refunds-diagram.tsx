@@ -155,7 +155,7 @@ export function RefundsDiagram({ projectId, siteName }: { projectId: string; sit
   );
 }
 
-function Lane({
+export function Lane({
   name,
   scope,
   icon,

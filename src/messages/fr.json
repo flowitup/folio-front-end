@@ -3912,7 +3912,22 @@
       "imgLabel": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}, {companyRefundedCount} dépenses. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}, {bankRefundedCount} dépenses. Le tableau ci-dessous donne l’état de chaque dépense.",
       "companyRefundedNoteNoCount": "compté dans la caisse de l’entreprise",
       "bankRefundedNoteReleaseNoCount": "une fois versé, ce montant est déduit de « Non débloqué »",
-      "imgLabelNoCount": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}."
+      "imgLabelNoCount": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}.",
+      "company": {
+        "itemsLine": "marqués à rembourser · {sites} chantiers",
+        "companyWaitingNote": "{count} dépenses · {sites} chantiers · l'entreprise doit encore à qui a payé",
+        "bankWaitingNote": "{count} dépenses · {sites} chantiers · la banque doit encore",
+        "tableTitle": "Par chantier · un chiffre par voie",
+        "colSite": "Chantier",
+        "colItems": "À rembourser (remboursées comprises)",
+        "colLane1": "Voie 1, attend l'entreprise",
+        "colLane2": "Voie 2, attend la banque",
+        "items": "{count} dépenses",
+        "noLongerWaiting": "plus rien en attente",
+        "missingSites": "Chiffres incomplets : il manque {count} chantier(s)",
+        "empty": "Aucune dépense à rembourser",
+        "open": "Voir le schéma des remboursements"
+      }
     }
   },
   "dateField": {

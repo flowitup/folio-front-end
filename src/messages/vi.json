@@ -3912,7 +3912,22 @@
       "imgLabel": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}, {companyRefundedCount} khoản. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}, {bankRefundedCount} khoản. Bảng bên dưới ghi trạng thái của từng khoản.",
       "companyRefundedNoteNoCount": "tính vào quỹ công ty",
       "bankRefundedNoteReleaseNoCount": "khi có, số này trừ vào “Chưa giải ngân”",
-      "imgLabelNoCount": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}."
+      "imgLabelNoCount": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}.",
+      "company": {
+        "itemsLine": "có đánh dấu cần hoàn · {sites} công trình",
+        "companyWaitingNote": "{count} khoản · {sites} công trình · công ty còn nợ người đã chi",
+        "bankWaitingNote": "{count} khoản · {sites} công trình · ngân hàng còn nợ",
+        "tableTitle": "Theo công trình · mỗi đường một số riêng",
+        "colSite": "Công trình",
+        "colItems": "Khoản cần hoàn (cả đã hoàn)",
+        "colLane1": "Đường 1 chờ công ty hoàn",
+        "colLane2": "Đường 2 chờ ngân hàng hoàn",
+        "items": "{count} khoản",
+        "noLongerWaiting": "không còn chờ",
+        "missingSites": "Chưa đủ số: thiếu {count} công trình",
+        "empty": "Không có khoản nào cần hoàn",
+        "open": "Xem sơ đồ hoàn tiền"
+      }
     }
   },
   "dateField": {

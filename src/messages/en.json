@@ -3912,7 +3912,22 @@
       "imgLabel": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}, {companyRefundedCount} expenses. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}, {bankRefundedCount} expenses. The table below gives the state of each expense.",
       "companyRefundedNoteNoCount": "counted in the company purse",
       "bankRefundedNoteReleaseNoCount": "once paid, this amount comes off “Not yet released”",
-      "imgLabelNoCount": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}."
+      "imgLabelNoCount": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}.",
+      "company": {
+        "itemsLine": "flagged to refund · {sites} sites",
+        "companyWaitingNote": "{count} expenses · {sites} sites · the company still owes the payer",
+        "bankWaitingNote": "{count} expenses · {sites} sites · the bank still owes",
+        "tableTitle": "By site · one figure per lane",
+        "colSite": "Site",
+        "colItems": "To refund (refunded included)",
+        "colLane1": "Lane 1, waiting on the company",
+        "colLane2": "Lane 2, waiting on the bank",
+        "items": "{count} expenses",
+        "noLongerWaiting": "nothing waiting",
+        "missingSites": "Figures incomplete: {count} site(s) missing",
+        "empty": "No expense to refund",
+        "open": "See the refunds diagram"
+      }
     }
   },
   "dateField": {

@@ -3892,7 +3892,10 @@
       "stateRefunded": "đã hoàn",
       "stateNone": "không thuộc đường này",
       "empty": "Công trình này chưa có khoản cần hoàn",
-      "imgLabel": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}, {companyRefundedCount} khoản. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}, {bankRefundedCount} khoản. Bảng bên dưới ghi trạng thái của từng khoản."
+      "imgLabel": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}, {companyRefundedCount} khoản. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}, {bankRefundedCount} khoản. Bảng bên dưới ghi trạng thái của từng khoản.",
+      "companyRefundedNoteNoCount": "tính vào quỹ công ty",
+      "bankRefundedNoteReleaseNoCount": "khi có, số này trừ vào “Chưa giải ngân”",
+      "imgLabelNoCount": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}."
     }
   }
 }

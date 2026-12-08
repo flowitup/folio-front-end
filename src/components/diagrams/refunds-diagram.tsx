@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, Building2, CircleCheck, Clock, Landmark, Wallet } from "lucide-react";
 import { fetchRefundableExpenses } from "@/lib/api/billing/refundable-invoices";
-import { buildRefundLanes, type LaneFigure, type LaneState, type RefundLanes } from "@/lib/diagrams/refunds";
+import { buildRefundLanes, type LaneFigure, type LaneState, type RefundLanes, type WaitingFigure } from "@/lib/diagrams/refunds";
 import { formatDate, formatEUR } from "@/lib/utils/formatters";
 import { DiagramError, DiagramHeading, DiagramLoading } from "./diagram-shell";
 
@@ -64,16 +64,20 @@ export function RefundsDiagram({ projectId, siteName }: { projectId: string; sit
   }
 
   const companyRefundedCount = lanes.company.refunded.count;
-  const imgLabel = t("imgLabel", {
+  const bankRefundedCount = lanes.bank.refunded.count;
+  const figures = {
     companyWaiting: formatEUR(lanes.company.waiting.amount),
     companyWaitingCount: lanes.company.waiting.count,
     companyRefunded: formatEUR(lanes.company.refunded.amount),
-    companyRefundedCount,
     bankWaiting: formatEUR(lanes.bank.waiting.amount),
     bankWaitingCount: lanes.bank.waiting.count,
     bankRefunded: formatEUR(lanes.bank.refunded.amount),
-    bankRefundedCount: lanes.bank.refunded.count,
-  });
+  };
+  // A list cut to one page: the API's amounts stay, the counted "Đã hoàn" figures go (TL should-fix 1).
+  const imgLabel =
+    companyRefundedCount !== null && bankRefundedCount !== null
+      ? t("imgLabel", { ...figures, companyRefundedCount, bankRefundedCount })
+      : t("imgLabelNoCount", figures);
 
   return (
     <>
@@ -117,13 +121,17 @@ export function RefundsDiagram({ projectId, siteName }: { projectId: string; sit
             waitingNote={t("companyWaitingNote", { count: lanes.company.waiting.count })}
             doneTitle={t("companyRefunded")}
             done={lanes.company.refunded}
-            doneNote={t("companyRefundedNote", { count: companyRefundedCount })}
+            doneNote={
+              companyRefundedCount !== null
+                ? t("companyRefundedNote", { count: companyRefundedCount })
+                : t("companyRefundedNoteNoCount")
+            }
             testId="refunds-lane-company"
           />
           <Lane
             name={t("lane2Name")}
             scope={
-              companyRefundedCount > 0
+              companyRefundedCount !== null && companyRefundedCount > 0
                 ? t("sameItemsWithCompany", { count: lanes.count, refunded: companyRefundedCount })
                 : t("sameItems", { count: lanes.count })
             }
@@ -133,7 +141,11 @@ export function RefundsDiagram({ projectId, siteName }: { projectId: string; sit
             waitingNote={t("bankWaitingNote", { count: lanes.bank.waiting.count })}
             doneTitle={t("bankRefunded")}
             done={lanes.bank.refunded}
-            doneNote={t("bankRefundedNoteRelease", { count: lanes.bank.refunded.count })}
+            doneNote={
+              bankRefundedCount !== null
+                ? t("bankRefundedNoteRelease", { count: bankRefundedCount })
+                : t("bankRefundedNoteReleaseNoCount")
+            }
             testId="refunds-lane-bank"
           />
         </div>
@@ -159,7 +171,7 @@ function Lane({
   scope: string;
   icon: React.ReactNode;
   waitingTitle: string;
-  waiting: LaneFigure;
+  waiting: WaitingFigure;
   waitingNote: string;
   doneTitle: string;
   done: LaneFigure;
@@ -234,8 +246,12 @@ function RefundsTable({ lanes }: { lanes: RefundLanes }) {
           <tr className="border-b text-left" style={{ color: "var(--muted)" }}>
             <th className="pb-2 pr-3 font-medium">{t("colItem")}</th>
             <th className="pb-2 pr-3 text-right font-medium">{t("colAmount")}</th>
-            <th className="pb-2 pr-3 font-medium">{t("colLane1")}</th>
-            <th className="pb-2 font-medium">{t("colLane2")}</th>
+            {lanes.statesKnown ? (
+              <>
+                <th className="pb-2 pr-3 font-medium">{t("colLane1")}</th>
+                <th className="pb-2 font-medium">{t("colLane2")}</th>
+              </>
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -245,12 +261,16 @@ function RefundsTable({ lanes }: { lanes: RefundLanes }) {
                 {formatDate(row.issueDate)} · {row.recipient} · <span className="font-mono text-xs">{row.number}</span>
               </td>
               <td className="num whitespace-nowrap py-2.5 pr-3 text-right">{formatEUR(row.amount)}</td>
-              <td className="py-2.5 pr-3" data-testid="refunds-diagram-row-company">
-                <StatePill state={row.company} />
-              </td>
-              <td className="py-2.5" data-testid="refunds-diagram-row-bank">
-                <StatePill state={row.bank} />
-              </td>
+              {lanes.statesKnown ? (
+                <>
+                  <td className="py-2.5 pr-3" data-testid="refunds-diagram-row-company">
+                    <StatePill state={row.company} />
+                  </td>
+                  <td className="py-2.5" data-testid="refunds-diagram-row-bank">
+                    <StatePill state={row.bank} />
+                  </td>
+                </>
+              ) : null}
             </tr>
           ))}
         </tbody>

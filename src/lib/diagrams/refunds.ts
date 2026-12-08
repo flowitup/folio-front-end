@@ -17,6 +17,11 @@ export type LaneState = "waiting" | "refunded" | "none";
 export interface LaneFigure {
   /** Euros, as the API gives them. */
   amount: number;
+  /** Null when it would be counted on a list cut to one page (TL 21:32Z, should-fix 1). */
+  count: number | null;
+}
+
+export interface WaitingFigure extends LaneFigure {
   count: number;
 }
 
@@ -35,9 +40,16 @@ export interface RefundLanes {
   count: number;
   /** Sum of the items' cents, in euros; null while the list is cut (more than one page). */
   total: number | null;
-  company: { waiting: LaneFigure; refunded: LaneFigure };
-  bank: { waiting: LaneFigure; refunded: LaneFigure };
+  /** Waiting counts are the channel lists' own totals: always known. */
+  company: { waiting: WaitingFigure; refunded: LaneFigure };
+  bank: { waiting: WaitingFigure; refunded: LaneFigure };
   rows: RefundRow[];
+  /**
+   * False when one of the three lists is cut to one page: the row states and
+   * the "Đã hoàn" counts would then come from part of the items, so the page
+   * shows the API's amounts without them.
+   */
+  statesKnown: boolean;
 }
 
 export interface RefundListAnswer {
@@ -88,19 +100,24 @@ export function buildRefundLanes(
   }));
 
   const complete = all.items.length >= all.total;
+  const statesKnown =
+    complete && companyOwed.items.length >= companyOwed.total && bankOwed.items.length >= bankOwed.total;
   const totalCents = all.items.reduce((sum, e) => sum + toCents(e.total_amount), 0);
+  const counted = (lane: "company" | "bank") =>
+    statesKnown ? rows.filter((r) => r[lane] === "refunded").length : null;
 
   return {
     count: all.total,
     total: complete ? totalCents / 100 : null,
     company: {
       waiting: { amount: summary.refundable_amount, count: companyOwed.total },
-      refunded: { amount: summary.refunded_by_company, count: rows.filter((r) => r.company === "refunded").length },
+      refunded: { amount: summary.refunded_by_company, count: counted("company") },
     },
     bank: {
       waiting: { amount: summary.bank_outstanding, count: bankOwed.total },
-      refunded: { amount: summary.refunded_by_bank, count: rows.filter((r) => r.bank === "refunded").length },
+      refunded: { amount: summary.refunded_by_bank, count: counted("bank") },
     },
     rows,
+    statesKnown,
   };
 }

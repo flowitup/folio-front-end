@@ -3892,7 +3892,10 @@
       "stateRefunded": "refunded",
       "stateNone": "not in this lane",
       "empty": "This site has no expense to refund",
-      "imgLabel": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}, {companyRefundedCount} expenses. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}, {bankRefundedCount} expenses. The table below gives the state of each expense."
+      "imgLabel": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}, {companyRefundedCount} expenses. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}, {bankRefundedCount} expenses. The table below gives the state of each expense.",
+      "companyRefundedNoteNoCount": "counted in the company purse",
+      "bankRefundedNoteReleaseNoCount": "once paid, this amount comes off “Not yet released”",
+      "imgLabelNoCount": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}."
     }
   }
 }

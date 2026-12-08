@@ -154,6 +154,30 @@ describe("RefundsDiagram (Nhà 5 – Vitry, 08/12/2026)", () => {
     ]);
   });
 
+  it("on a list cut to one page, keeps the API's amounts and drops the counted figures and the row states", async () => {
+    mockFetch.mockImplementation(async (params) => {
+      const items =
+        params?.channel === "company" ? VITRY.filter((e) => e.refundable_status !== "refunded") : VITRY;
+      // 205 tracked items, one page of them loaded.
+      return { items, total: params?.channel ? items.length : 205, summary: SUMMARY };
+    });
+    render(<RefundsDiagram projectId="vitry" siteName="Nhà 5 – Vitry" />);
+    await screen.findByTestId("refunds-diagram");
+    expect(screen.queryByTestId("refunds-diagram-total")).toBeNull();
+    expect(plain(screen.getByTestId("refunds-lane-company-done").textContent)).toBe("Công ty đã hoàn393,36 €tính vào quỹ công ty");
+    expect(plain(screen.getByTestId("refunds-lane-bank-done").textContent)).toBe(
+      "Ngân hàng đã hoàn0,00 €khi có, số này trừ vào “Chưa giải ngân”"
+    );
+    expect(plain(screen.getByTestId("refunds-lane-bank").textContent)).not.toContain("kể cả");
+    expect(plain(screen.getByRole("img").getAttribute("aria-label"))).toBe(
+      "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ 1 584,60 €, 3 khoản; đã hoàn 393,36 €. " +
+        "Đường 2, ngân hàng: chờ 1 977,96 €, 5 khoản; đã hoàn 0,00 €."
+    );
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Khoản chi", "Số tiền"]);
+    expect(within(table).queryByText("chờ")).toBeNull();
+  });
+
   it("shows a grey block while loading, never 0,00 €", async () => {
     mockFetch.mockReturnValue(new Promise(() => {}));
     const { container } = render(<RefundsDiagram projectId="vitry" siteName="Nhà 5 – Vitry" />);

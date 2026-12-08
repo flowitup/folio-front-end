@@ -3892,7 +3892,10 @@
       "stateRefunded": "remboursé",
       "stateNone": "hors de cette voie",
       "empty": "Ce chantier n’a aucune dépense à rembourser",
-      "imgLabel": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}, {companyRefundedCount} dépenses. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}, {bankRefundedCount} dépenses. Le tableau ci-dessous donne l’état de chaque dépense."
+      "imgLabel": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}, {companyRefundedCount} dépenses. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}, {bankRefundedCount} dépenses. Le tableau ci-dessous donne l’état de chaque dépense.",
+      "companyRefundedNoteNoCount": "compté dans la caisse de l’entreprise",
+      "bankRefundedNoteReleaseNoCount": "une fois versé, ce montant est déduit de « Non débloqué »",
+      "imgLabelNoCount": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}."
     }
   }
 }

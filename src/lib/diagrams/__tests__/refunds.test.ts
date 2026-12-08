@@ -95,10 +95,28 @@ describe("buildRefundLanes, other cases", () => {
     expect(lanes.rows[0]).toMatchObject({ company: "none", bank: "waiting" });
   });
 
-  it("shows no heading amount while the list is cut to one page", () => {
+  it("keeps the counts and states of a full answer", () => {
+    expect(buildRefundLanes(ALL, COMPANY, BANK)!.statesKnown).toBe(true);
+  });
+
+  it("on a list cut to one page: no heading amount, no counted Đã hoàn figure, no row state", () => {
     const lanes = buildRefundLanes(answer(VITRY, 205), COMPANY, BANK)!;
     expect(lanes.count).toBe(205);
     expect(lanes.total).toBeNull();
+    expect(lanes.statesKnown).toBe(false);
+    // The API's amounts and the channel totals stay; the counts made from loaded rows go.
+    expect(lanes.company.waiting).toEqual({ amount: 1584.6, count: 3 });
+    expect(lanes.company.refunded).toEqual({ amount: 393.36, count: null });
+    expect(lanes.bank.waiting).toEqual({ amount: 1977.96, count: 5 });
+    expect(lanes.bank.refunded).toEqual({ amount: 0, count: null });
+  });
+
+  it("treats a cut channel list the same way (its membership would be partial)", () => {
+    const lanes = buildRefundLanes(ALL, COMPANY, answer(VITRY.slice(0, 2), 5))!;
+    expect(lanes.total).toBe(1977.96);
+    expect(lanes.statesKnown).toBe(false);
+    expect(lanes.company.refunded.count).toBeNull();
+    expect(lanes.bank.waiting.count).toBe(5);
   });
 
   it("returns null when the API gives no lane figure (never 0,00 € for an unknown)", () => {

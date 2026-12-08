@@ -64,6 +64,14 @@ describe("Chi phí navigation icon", () => {
     expect(icon).not.toHaveClass("lucide-receipt");
   });
 
+  it("is the only sidebar entry with that glyph: Báo giá & hóa đơn takes file-text (L0-23 note)", () => {
+    render(<Sidebar canViewBilling />);
+    const quotes = iconOf("navigation.quotesInvoices");
+    expect(quotes).toHaveClass("lucide-file-text");
+    expect(quotes).not.toHaveClass("lucide-receipt-euro");
+    expect(document.querySelectorAll("aside nav svg.lucide-receipt-euro")).toHaveLength(1);
+  });
+
   it("uses the euro receipt in the phone bottom bar", () => {
     render(<MobileBottomNav />);
     const icon = iconOf("navigation.invoices");

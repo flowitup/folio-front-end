@@ -2047,7 +2047,7 @@
       "failedExpenses": "Not added (still selected, try again): {numbers}"
     },
     "import": {
-      "button": "Import",
+      "button": "Import from file",
       "description": {
         "devis": "Bring in quotes issued before Folio, with their original numbers. Numbers already in Folio are skipped.",
         "facture": "Bring in invoices issued before Folio, with their original numbers. Numbers already in Folio are skipped."

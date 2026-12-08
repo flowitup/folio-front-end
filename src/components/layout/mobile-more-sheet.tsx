@@ -8,7 +8,7 @@ import {
   StickyNote,
   Files,
   FileSearch,
-  ReceiptEuro,
+  FileText,
   Calculator,
   Images,
   Library,
@@ -67,7 +67,8 @@ export function MobileMoreSheet({ open, onClose }: MobileMoreSheetProps) {
               {
                 key: "quotesInvoices",
                 href: `/projects/${selectedProjectId}/billing`,
-                icon: ReceiptEuro,
+                // As in the desktop sidebar: not Chi phí's euro receipt.
+                icon: FileText,
               },
             ]
           : []),

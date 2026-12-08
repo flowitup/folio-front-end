@@ -2047,7 +2047,7 @@
       "failedExpenses": "Non ajoutées (toujours sélectionnées, réessayez) : {numbers}"
     },
     "import": {
-      "button": "Importer",
+      "button": "Importer un fichier",
       "description": {
         "devis": "Reprenez les devis émis avant Folio, avec leur numéro d'origine. Les numéros déjà présents dans Folio sont ignorés.",
         "facture": "Reprenez les factures émises avant Folio, avec leur numéro d'origine. Les numéros déjà présents dans Folio sont ignorés."

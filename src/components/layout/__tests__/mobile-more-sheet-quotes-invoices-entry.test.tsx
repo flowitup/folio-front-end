@@ -68,3 +68,13 @@ describe("MobileMoreSheet — project quotes & invoices entry", () => {
     expect(screen.getByText("navigation.notes")).toBeInTheDocument();
   });
 });
+
+describe("MobileMoreSheet — quotes & invoices glyph (L0-23 note)", () => {
+  it("draws the entry with file-text, not Chi phí's euro receipt", () => {
+    setupUser(["project:read"], [{ id: "c-1", role: "admin" }]);
+    render(<MobileMoreSheet open onClose={vi.fn()} />);
+    const icon = screen.getByText("navigation.quotesInvoices").closest("a")!.querySelector("svg")!;
+    expect(icon).toHaveClass("lucide-file-text");
+    expect(icon).not.toHaveClass("lucide-receipt-euro");
+  });
+});

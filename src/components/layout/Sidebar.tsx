@@ -19,6 +19,7 @@ import {
   Library,
   Wrench,
   FileSearch,
+  FileText,
   ReceiptEuro,
   Images,
   SlidersHorizontal,
@@ -99,12 +100,13 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
     { key: "invoices", href: `/projects/${projectId}/invoices`, icon: ReceiptEuro },
     // The project's quotes & invoices link into /billing, so the entry
     // follows the same company-admin gate as the Billing group below.
+    // FileText, so it no longer shares Chi phí's glyph (l0-final L0-23 note).
     ...(projectBillingVisible
       ? [
           {
             key: "quotesInvoices",
             href: `/projects/${projectId}/billing`,
-            icon: ReceiptEuro,
+            icon: FileText,
           },
         ]
       : []),

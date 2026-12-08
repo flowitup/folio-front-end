@@ -2047,7 +2047,7 @@
       "failedExpenses": "Chưa thêm được (vẫn đang chọn, hãy thử lại): {numbers}"
     },
     "import": {
-      "button": "Nhập",
+      "button": "Nhập từ tệp",
       "description": {
         "devis": "Đưa các báo giá đã lập trước khi dùng Folio vào, giữ nguyên số gốc. Các số đã có trong Folio sẽ được bỏ qua.",
         "facture": "Đưa các hóa đơn đã lập trước khi dùng Folio vào, giữ nguyên số gốc. Các số đã có trong Folio sẽ được bỏ qua."

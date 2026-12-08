@@ -21,6 +21,13 @@ export const BILLING_NAV = [
   { key: "refundableInvoices", href: "/billing/refundable-invoices", icon: BadgeEuro },
 ] as const;
 
+/**
+ * The sidebar's billing group keeps the three documents; Hoàn tiền is its own
+ * item of the company group (L18). The mobile "More" sheet still lists all
+ * four from BILLING_NAV.
+ */
+const GROUP_NAV = BILLING_NAV.filter((item) => item.key !== "refundableInvoices");
+
 const STORAGE_KEY = "sidebar.billing.open";
 
 interface SidebarBillingGroupProps {
@@ -30,7 +37,7 @@ interface SidebarBillingGroupProps {
 export function SidebarBillingGroup({ pathWithoutLocale }: SidebarBillingGroupProps) {
   const t = useTranslations("sidebar.billing");
 
-  const isAnyChildActive = BILLING_NAV.some(
+  const isAnyChildActive = GROUP_NAV.some(
     (item) =>
       pathWithoutLocale === item.href ||
       pathWithoutLocale.startsWith(item.href + "/"),
@@ -86,7 +93,7 @@ export function SidebarBillingGroup({ pathWithoutLocale }: SidebarBillingGroupPr
       {/* Sub-entries */}
       {open && (
         <div className="mt-0.5 ml-3 space-y-0.5 border-l pl-3" style={{ borderColor: "var(--line)" }}>
-          {BILLING_NAV.map((item) => {
+          {GROUP_NAV.map((item) => {
             const isActive =
               pathWithoutLocale === item.href ||
               pathWithoutLocale.startsWith(item.href + "/");

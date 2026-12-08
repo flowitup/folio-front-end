@@ -127,6 +127,11 @@
     "membersSubtitle": "Qui travaille sur ce projet, et avec quel rôle."
   },
   "sidebar": {
+    "groups": {
+      "site": "Ce chantier",
+      "companies": "Entreprises",
+      "company": "Entreprise"
+    },
     "todayConditions": "{temp}° / {weather}",
     "billing": {
       "title": "Facturation",

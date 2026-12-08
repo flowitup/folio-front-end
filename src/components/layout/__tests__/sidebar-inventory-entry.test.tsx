@@ -49,7 +49,7 @@ describe("Sidebar — inventory entry", () => {
     expect(link).toHaveAttribute("href", "/inventory");
   });
 
-  it("lists it right after the library, before the project sections", () => {
+  it("lists it last of the site tools, after Phân tích (owner's order, B14)", () => {
     setup(["project:read"]);
     render(<Sidebar />);
     const labels = screen
@@ -59,8 +59,9 @@ describe("Sidebar — inventory entry", () => {
     const library = labels.indexOf("navigation.bibliotheque");
     const inventory = labels.indexOf("navigation.inventory");
     const planning = labels.indexOf("navigation.planning");
-    expect(inventory).toBe(library + 1);
-    expect(inventory).toBeLessThan(planning);
+    const analyses = labels.indexOf("navigation.analyses");
+    expect(library).toBeLessThan(planning);
+    expect(inventory).toBe(analyses + 1);
   });
 
   it("marks it active on the inventory route", () => {

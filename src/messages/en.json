@@ -127,6 +127,11 @@
     "membersSubtitle": "Who's on this project, with what role."
   },
   "sidebar": {
+    "groups": {
+      "site": "This site",
+      "companies": "Companies",
+      "company": "Company"
+    },
     "todayConditions": "{temp}° / {weather}",
     "billing": {
       "title": "Billing",

@@ -127,6 +127,11 @@
     "membersSubtitle": "Ai đang làm trong dự án này, với vai trò gì."
   },
   "sidebar": {
+    "groups": {
+      "site": "Công trình này",
+      "companies": "Các công ty",
+      "company": "Công ty"
+    },
     "todayConditions": "{temp}° / {weather}",
     "billing": {
       "title": "Lập hóa đơn",

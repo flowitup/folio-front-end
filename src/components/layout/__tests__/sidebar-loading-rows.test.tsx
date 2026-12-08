@@ -1,8 +1,10 @@
 /**
  * Sidebar — while the project list loads and no project is known yet, the
  * project sections are reserved with placeholder rows (as many as the same
- * gates give), so the menu does not jump from 6 to 16 items when the project
- * arrives (D3-028).
+ * gates give), in place, so the menu does not jump when the project arrives
+ * (D3-028). Since S3-WEB-3 the site tools follow the owner's order (B14), so
+ * the project rows sit in two runs around "Thư viện sản phẩm", and project
+ * settings left the list for a button beside the switcher (L19).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
@@ -41,8 +43,7 @@ const ADMIN_PROJECT_KEYS = [
 ];
 
 function placeholderRows() {
-  const group = screen.queryByTestId("sidebar-project-nav-loading");
-  return group ? Array.from(group.children) : [];
+  return screen.queryAllByTestId("sidebar-project-nav-loading").flatMap((group) => Array.from(group.children));
 }
 
 beforeEach(() => {
@@ -61,9 +62,12 @@ describe("Sidebar — project sections while the project list loads", () => {
     });
     render(<Sidebar canViewBilling />);
 
-    // 9 sections + project settings ("topbar.projectSettingsTitle").
-    expect(placeholderRows()).toHaveLength(ADMIN_PROJECT_KEYS.length + 1);
-    expect(screen.getByTestId("sidebar-project-nav-loading")).toHaveAttribute("aria-busy", "true");
+    // 9 sections; project settings is a button beside the switcher now (L19).
+    expect(placeholderRows()).toHaveLength(ADMIN_PROJECT_KEYS.length);
+    const groups = screen.getAllByTestId("sidebar-project-nav-loading");
+    // Two runs, in place: the daily items and Dự toán, then Kế hoạch to Phân tích.
+    expect(groups).toHaveLength(2);
+    for (const group of groups) expect(group).toHaveAttribute("aria-busy", "true");
     // Placeholders are not links and are hidden from assistive tech.
     for (const row of placeholderRows()) {
       expect(row.tagName).not.toBe("A");
@@ -75,8 +79,7 @@ describe("Sidebar — project sections while the project list loads", () => {
     // Settings stays last, after the placeholders.
     const settings = screen.getByText("navigation.settings").closest("a")!;
     expect(
-      screen.getByTestId("sidebar-project-nav-loading").compareDocumentPosition(settings) &
-        Node.DOCUMENT_POSITION_FOLLOWING
+      groups[groups.length - 1].compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
 

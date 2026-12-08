@@ -39,7 +39,11 @@ describe("ActivityDialog — the date field (S3-WEB-23)", () => {
     fireEvent.blur(date);
 
     expect(date.value).toBe("31/11/2026");
-    expect(screen.getByText(fr.dateField.errors.noSuchDay.replace("{month}", "11").replace("{days}", "30"))).toBeInTheDocument();
+    // Compared whole: the fr text keeps its no-break space before ":" (words
+    // row DF8), which getByText's whitespace folding would turn into a space.
+    expect(document.querySelector('[data-slot="date-field-error"]')?.textContent).toBe(
+      fr.dateField.errors.noSuchDay.replace("{month}", "11").replace("{days}", "30"),
+    );
     const save = screen.getByRole("button", { name: fr.labor.save });
     expect(save).toBeDisabled();
     fireEvent.submit(date.closest("form")!);

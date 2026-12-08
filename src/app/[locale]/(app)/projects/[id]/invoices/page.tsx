@@ -96,6 +96,7 @@ interface TableSection {
 
 export default function InvoicesPage() {
   const t = useTranslations("invoices");
+  const tErrors = useTranslations("errors.unavailable");
   const tBuiltins = useTranslations("paymentMethods.builtins");
   const { ask, dialog: confirmDialog } = useConfirm();
   const locale = useLocale();
@@ -234,10 +235,13 @@ export default function InvoicesPage() {
   const [restricted, setRestricted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // J1-003: a list that failed to load (not a 403/404) can be asked again.
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadInvoices = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setLoadFailed(false);
     try {
       // One UNFILTERED fetch serves both the project-level purses summary and
       // the table (see `invoices` above) — a server `?type=` filter would put a
@@ -261,6 +265,7 @@ export default function InvoicesPage() {
       // company's) — say so rather than a generic retry-able failure.
       const noAccess = err instanceof ApiError && (err.status === 403 || err.status === 404);
       setError(noAccess ? t("loadForbidden") : t("loadListFailed"));
+      setLoadFailed(!noAccess);
     } finally {
       setIsLoading(false);
     }
@@ -464,7 +469,14 @@ export default function InvoicesPage() {
 
       {error && (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            {loadFailed && !isLoading && (
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadInvoices()}>
+                {tErrors("retry")}
+              </Button>
+            )}
+          </AlertDescription>
         </Alert>
       )}
 

@@ -898,7 +898,21 @@
     "deleteConfirmBody": "La dépense de {amount} ({recipient}) sera supprimée du chantier. Cette action est irréversible.",
     "deleteConfirmBodyNoRecipient": "La dépense de {amount} sera supprimée du chantier. Cette action est irréversible.",
     "attachmentDeleteTitle": "Supprimer le fichier « {name} » ?",
-    "attachmentDeleteBody": "Le fichier sera retiré de cette dépense. Cette action est irréversible."
+    "attachmentDeleteBody": "Le fichier sera retiré de cette dépense. Cette action est irréversible.",
+    "listFirst": {
+      "details": "Détail des caisses et des types",
+      "searchLabel": "Rechercher bénéficiaire, code, montant",
+      "searchResult": "{n, plural, one {# dépense} other {# dépenses}} · {sum}",
+      "searchEmpty": "Aucune dépense ne correspond à « {q} ».",
+      "searchClear": "Effacer la recherche",
+      "rowDetails": "Détails de {number}",
+      "purseBalance": "solde",
+      "strip": {
+        "awaitingCompany": "À rembourser par l’entreprise",
+        "awaitingBank": "À rembourser par la banque",
+        "items": "{n, plural, one {# élément} other {# éléments}}"
+      }
+    }
   },
   "planning": {
     "assigneeOtherShort": "Hors équipe",

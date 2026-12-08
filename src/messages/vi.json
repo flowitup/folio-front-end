@@ -898,7 +898,21 @@
     "deleteConfirmBody": "Chi phí {amount} ({recipient}) sẽ bị xóa khỏi dự án. Không thể hoàn tác.",
     "deleteConfirmBodyNoRecipient": "Chi phí {amount} sẽ bị xóa khỏi dự án. Không thể hoàn tác.",
     "attachmentDeleteTitle": "Xóa tệp “{name}”?",
-    "attachmentDeleteBody": "Tệp sẽ bị xóa khỏi chi phí này. Không thể hoàn tác."
+    "attachmentDeleteBody": "Tệp sẽ bị xóa khỏi chi phí này. Không thể hoàn tác.",
+    "listFirst": {
+      "details": "Chi tiết quỹ & loại",
+      "searchLabel": "Tìm người nhận, mã, số tiền",
+      "searchResult": "{n, plural, other {# khoản chi}} · {sum}",
+      "searchEmpty": "Không có khoản chi nào khớp với “{q}”.",
+      "searchClear": "Xóa tìm kiếm",
+      "rowDetails": "Chi tiết {number}",
+      "purseBalance": "số dư",
+      "strip": {
+        "awaitingCompany": "Chờ công ty hoàn",
+        "awaitingBank": "Chờ ngân hàng hoàn",
+        "items": "{n, plural, other {# khoản}}"
+      }
+    }
   },
   "planning": {
     "assigneeOtherShort": "Ngoài nhóm",

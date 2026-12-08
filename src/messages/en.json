@@ -898,7 +898,21 @@
     "deleteConfirmBody": "The {amount} expense ({recipient}) will be removed from the project. This cannot be undone.",
     "deleteConfirmBodyNoRecipient": "The {amount} expense will be removed from the project. This cannot be undone.",
     "attachmentDeleteTitle": "Delete the file “{name}”?",
-    "attachmentDeleteBody": "The file will be removed from this expense. This cannot be undone."
+    "attachmentDeleteBody": "The file will be removed from this expense. This cannot be undone.",
+    "listFirst": {
+      "details": "Purse and type details",
+      "searchLabel": "Search payee, code, amount",
+      "searchResult": "{n, plural, one {# expense} other {# expenses}} · {sum}",
+      "searchEmpty": "No expense matches “{q}”.",
+      "searchClear": "Clear search",
+      "rowDetails": "Details of {number}",
+      "purseBalance": "balance",
+      "strip": {
+        "awaitingCompany": "Awaiting company refund",
+        "awaitingBank": "Awaiting bank refund",
+        "items": "{n, plural, one {# item} other {# items}}"
+      }
+    }
   },
   "planning": {
     "assigneeOtherShort": "Outside the team",

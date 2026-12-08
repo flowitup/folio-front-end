@@ -197,7 +197,9 @@ export function OverviewMoneyPanel({
             }}
           >
             {fig(formatEURWhole(hasReleased ? left : purse.spent))}{" "}
-            <span className="font-sans text-[11px]" style={{ opacity: 0.6 }}>
+            {/* Its own paper colour: dimmed from a negative amount's red it
+                was #966d5d, 3.8:1 on the panel [J1-041]. */}
+            <span className="font-sans text-[11px]" style={{ color: "var(--paper)", opacity: 0.6 }}>
               {hasReleased ? tInvoices("summary.left") : t("money.purseSpent")}
             </span>
           </div>
@@ -209,7 +211,9 @@ export function OverviewMoneyPanel({
           {purse.cashAdvanced > 0 && (
             <div
               className="mt-0.5 text-[11px]"
-              style={{ color: "var(--accent-ink)" }}
+              // --accent-ink is the orange for light paper (2.9:1 on this ink
+              // panel); the orange itself reads 6.5:1 here [J1-041].
+              style={{ color: "var(--accent)" }}
               data-testid={`overview-purse-cash-${purse.key}`}
             >
               {tInvoices("summary.cashAdvance", { amount: fig(formatEURWhole(purse.cashAdvanced)) })}

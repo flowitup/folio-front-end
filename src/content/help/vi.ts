@@ -61,17 +61,17 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "projects",
     title: "Công trình và cài đặt công trình",
     purpose:
-      "Mọi công trình bạn thấy được, kèm tín dụng và chi tiêu, đội ngũ của nó, và các biểu mẫu để tạo, sửa hoặc xóa một công trình.",
+      "Mọi công trình bạn thấy được, kèm ngân sách và chi tiêu, đội ngũ của nó, và các biểu mẫu để tạo, sửa hoặc xóa một công trình.",
     steps: [
       "Tìm công trình theo tên hoặc địa chỉ.",
-      "Bấm “Tạo công trình”, đặt tên — bắt buộc — và nếu muốn thì thêm địa chỉ, tổng tín dụng và nguồn tài trợ. Nếu bạn quản trị nhiều công ty, chọn công ty mà công trình thuộc về.",
+      "Bấm “Tạo công trình”, đặt tên — bắt buộc — và nếu muốn thì thêm địa chỉ, ngân sách và nguồn tài trợ. Nếu bạn quản trị nhiều công ty, chọn công ty mà công trình thuộc về.",
       "Trên thẻ công trình, menu thao tác có “Sửa công trình” và “Xóa công trình”. Khi xóa, bạn phải gõ lại đúng chữ in đậm hiện trên màn hình.",
       "“Hiện đội ngũ” mở danh sách thành viên; “Mời” thêm người, và biểu tượng thùng rác ở mỗi dòng xóa họ đi.",
       "“Mở tổng quan” chọn công trình đó rồi mở trang tổng quan của nó; “Phương tiện” mở ảnh và video.",
       "Trong trang cài đặt công trình, đặt tín dụng ngân hàng và nguồn tài trợ, đặt tiền tố số hóa đơn, rồi lưu.",
     ],
     whoCanDoIt:
-      "Tạo công trình cần quyền quản trị công ty. Sửa cần quyền chỉnh sửa công trình, còn xóa thì chỉ quản trị viên mới làm được. Mời và xóa thành viên cần quyền quản lý thành viên. Các cột tín dụng và còn lại cần quyền xem ngân sách.",
+      "Tạo công trình cần quyền quản trị công ty. Sửa cần quyền chỉnh sửa công trình, còn xóa thì chỉ quản trị viên mới làm được. Mời và xóa thành viên cần quyền quản lý thành viên. Các cột ngân sách và còn lại cần quyền xem ngân sách.",
     gotchas: [
       "Trang cài đặt công trình rất khó tới: lối vào duy nhất là “Mở cài đặt công trình” trong biểu đồ tín dụng ngân hàng, mà liên kết đó biến mất ngay khi đã ghi nhận một khoản tín dụng.",
       "Người không có quyền tạo công trình và chưa được giao công trình nào sẽ thấy thông báo “Chờ quản lý thêm bạn vào công trình” chứ không phải lời mời tạo công trình.",

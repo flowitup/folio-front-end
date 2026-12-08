@@ -6,8 +6,9 @@
  */
 
 import { notFound, redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getSession } from "@/lib/auth/session";
+import { memberLabel } from "@/lib/auth/user-display";
 import { getProjectAnalysis, listProjectAnalyses } from "@/lib/api/project-analyses";
 import { listMembers } from "@/lib/api/members";
 import { getProjectById } from "@/lib/api/projects-server";
@@ -60,10 +61,14 @@ export default async function AnalysisDetailPage({ params }: PageProps) {
     hasAdminPermission ||
     can("project:update", session.user.permissions, project?.my_permissions);
 
-  // The API names the uploader even when they are not a project member.
+  // The API names the uploader even when they are not a project member. A
+  // teammate without a name reads by their role word: a worker gets the
+  // others' e-mail and phone as null (D1).
   const uploader = members.find((m) => m.user_id === analysis.uploader_id);
+  const tMembers = await getTranslations("members");
   const uploaderName =
-    analysis.uploader_name || uploader?.display_name || uploader?.email || "";
+    analysis.uploader_name ||
+    (uploader ? memberLabel(uploader, (role) => tMembers(`roles.${role}`)) : "");
 
   const siblings = siblingsResult.items
     .filter((a) => a.id !== analysis.id)

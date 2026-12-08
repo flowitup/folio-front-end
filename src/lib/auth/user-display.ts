@@ -52,6 +52,24 @@ export function userDisplayName(user: UserLike | null | undefined): string {
   return user?.display_name?.trim() || userContact(user);
 }
 
+/** A person's company role, as GET /projects/<id>/members gives it. */
+export type MemberRole = "admin" | "manager" | "member";
+
+/**
+ * Label for a person on a project team: their name, else their contact, else
+ * the word for their company role, the one the members table shows ("Quản trị
+ * viên", "Quản lý", "Thành viên"; `members.roles.*`). A worker gets the other
+ * members' e-mail and phone as null (D1), so an account without a name has
+ * nothing else to read by: never an id, never an empty label. A row without a
+ * role (no longer in the company) reads as a member.
+ */
+export function memberLabel(
+  user: (UserLike & { role_name?: MemberRole | null }) | null | undefined,
+  roleWord: (role: MemberRole) => string
+): string {
+  return userDisplayName(user) || roleWord(user?.role_name ?? "member");
+}
+
 /** One-letter avatar initial, "·" when there is nothing to show. */
 export function userInitial(user: UserLike | null | undefined): string {
   const label = user?.display_name?.trim() || realEmail(user);

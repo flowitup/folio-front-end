@@ -6,8 +6,9 @@
  */
 
 import { redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getSession } from "@/lib/auth/session";
+import { memberLabel } from "@/lib/auth/user-display";
 import { listProjectAnalyses, listProjectAnalysisTags } from "@/lib/api/project-analyses";
 import { listMembers } from "@/lib/api/members";
 import { getAccessibleProject } from "@/lib/api/project-access";
@@ -54,11 +55,14 @@ export default async function AnalysesPage({ params }: PageProps) {
     hasAdminPermission ||
     can("project:update", session.user.permissions, project.my_permissions);
 
-  // Adapt ProjectMember[] to the shape the panel/card components expect.
+  // Adapt ProjectMember[] to the shape the panel/card components expect. A
+  // worker gets the others' e-mail and phone as null (D1): a teammate without
+  // a name reads by their role word, and a phone-only account never by its
+  // synthetic address.
+  const tMembers = await getTranslations("members");
   const adaptedMembers = members.map((m) => ({
     id: m.user_id,
-    name: m.display_name ?? undefined,
-    email: m.email,
+    name: memberLabel(m, (role) => tMembers(`roles.${role}`)),
   }));
 
   return (

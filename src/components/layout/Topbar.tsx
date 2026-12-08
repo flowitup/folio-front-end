@@ -234,7 +234,7 @@ export function Topbar() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold shadow-sm"
+                className="flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold shadow-sm"
                 style={{ background: "var(--surface-2)", color: "var(--ink)", borderColor: "var(--line)" }}
               >
                 <span
@@ -288,7 +288,13 @@ export function Topbar() {
         </div>
       )}
 
-      <div className="ml-auto flex flex-shrink-0 items-center gap-1 lg:gap-2">
+      {/* On a phone every control of this row is drawn at least 44 px (J2-022
+          targets, T-39): help, bell, language, the page's "+" and the avatar.
+          From lg the desktop sizes are unchanged. */}
+      <div
+        className="ml-auto flex flex-shrink-0 items-center gap-1 max-lg:[&_button]:min-h-11 max-lg:[&_button]:min-w-11 lg:gap-2"
+        data-testid="topbar-actions"
+      >
         <HelpSheet />
         <NotificationsBell />
         <LanguageSwitcher />

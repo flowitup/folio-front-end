@@ -160,6 +160,16 @@ describe("Topbar action button wiring", () => {
     },
   );
 
+  it("draws every control of the actions row at least 44 px on a phone (J2-022, T-39)", () => {
+    setup({ pathname: "/en/projects/p-1/labor", selectedProjectId: "p-1" });
+    render(<Topbar />);
+    const row = screen.getByTestId("topbar-actions");
+    // Applies below lg only; the desktop sizes do not change.
+    expect(row.className).toContain("max-lg:[&_button]:min-h-11");
+    expect(row.className).toContain("max-lg:[&_button]:min-w-11");
+    expect(row.querySelectorAll("button").length).toBeGreaterThan(0);
+  });
+
   it("keeps the page title on one line on phones instead of wrapping it", () => {
     setup({ pathname: "/en/projects/p-1/labor", selectedProjectId: "p-1" });
     render(<Topbar />);

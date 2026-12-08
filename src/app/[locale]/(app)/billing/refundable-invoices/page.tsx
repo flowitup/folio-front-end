@@ -349,9 +349,14 @@ export default function RefundableInvoicesPage() {
           </div>
           {/* Eleven columns: from 1400 px there is room for the headers, the
               company name and the status pill on one line ("Xây Dựng / Minh
-              An", "CÓ THỂ / HOÀN TIỀN" broke in two at 1440). Below that,
-              holding them on one line squeezes the free-text columns to 5-7
-              lines (rows 68 -> 100 px at 1280), so they wrap as before. */}
+              An", "CÓ THỂ / HOÀN TIỀN" broke in two at 1440). From 1280 px
+              (L0-06 b) the status pill and the amount stay on one line, the
+              company and the site keep room for two lines, and the file chip
+              gives back 40 px up to 1399 px (its full name stays in its
+              title), so no row passes three lines (68 px) and nothing scrolls
+              sideways. The chip's range is one rule (xl + max-[1400px]): a
+              separate min-[1400px] rule sorts before xl in Tailwind's output
+              (px vs rem) and lost. Below 1280 the table wraps as before. */}
           <div className="hidden overflow-x-auto lg:block" data-testid="refundable-table">
           <table className="w-full text-sm">
             <thead>
@@ -373,11 +378,15 @@ export default function RefundableInvoicesPage() {
               {items.map((expense) => (
                 <tr key={expense.id} className="border-b last:border-0">
                   {multiCompany && (
-                    <td className="py-3 pr-4 min-[1400px]:whitespace-nowrap" data-testid="refundable-row-company">
+                    <td className="py-3 pr-4 xl:min-w-[76px] min-[1400px]:whitespace-nowrap" data-testid="refundable-row-company">
                       {companyName(expense)}
                     </td>
                   )}
-                  <td className="py-3 pr-4" title={expense.project_address ?? undefined}>
+                  <td
+                    className="py-3 pr-4 xl:min-w-[160px]"
+                    title={expense.project_address ?? undefined}
+                    data-testid="refundable-row-project"
+                  >
                     {projectLabel(expense)}
                   </td>
                   <td className="whitespace-nowrap py-3 pr-4 font-mono text-xs">
@@ -386,16 +395,16 @@ export default function RefundableInvoicesPage() {
                   <td className="py-3 pr-4">{expense.recipient_name}</td>
                   <td className="py-3 pr-4">{expense.payment_method_label ?? "—"}</td>
                   <td className="py-3 pr-4 tabular-nums">{formatDate(expense.issue_date)}</td>
-                  <td className="py-3 pr-4 text-right tabular-nums">
+                  <td className="whitespace-nowrap py-3 pr-4 text-right tabular-nums" data-testid="refundable-row-amount">
                     {formatEUR(expense.total_amount)}
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pr-4 xl:max-[1400px]:[&_button]:max-w-[100px]" data-testid="refundable-row-invoice">
                     <RefundableExpenseAttachmentsCell attachments={expense.attachments} />
                   </td>
                   <td className="py-3 pr-4">
                     <RefundSourceCell expense={expense} fundsReleaseLabel={fundsReleaseLabel} />
                   </td>
-                  <td className="py-3 pr-4 min-[1400px]:whitespace-nowrap" data-testid="refundable-row-status">
+                  <td className="py-3 pr-4 xl:whitespace-nowrap" data-testid="refundable-row-status">
                     <RefundableExpenseRowActions expense={expense} onReload={load} part="status" />
                   </td>
                   <td className="py-3 text-right">

@@ -35,6 +35,8 @@
   /* Orange text and links: 5.66:1 on paper, 5.30:1 on its tint. */
   --accent-ink: #924d18;
   --accent-tint: #fbe7d4;
+  /* A warm edge between the orange and its tint (personal purse card). */
+  --accent-edge: color-mix(in srgb, var(--accent) 40%, var(--accent-tint));
   /* Fills (dots, bars, small marks). Text on a tint uses the matching *-ink. */
   --positive: #179b89;
   --positive-tint: #ddefe4;
@@ -53,6 +55,12 @@
   --hero-ink: #f5f1ea;
   --hero-muted: #b9b1a4;
   --hero-line: #45403a;
+  /* Coloured words and amounts on the hero: the palette colour lifted towards
+     the hero text, so they follow the palette and stay above 4.5:1 on --hero
+     and --hero-tile (S3-WEB-21). */
+  --hero-negative: color-mix(in srgb, var(--negative) 55%, var(--hero-ink));
+  --hero-accent: color-mix(in srgb, var(--accent) 50%, var(--hero-ink));
+  --hero-series-2: color-mix(in srgb, var(--series-2) 50%, var(--hero-ink));
 
   /* Chart series (mockup --s1 to --s3) and grid. Blue lives only in charts. */
   --series-1: #dd7630;
@@ -489,7 +497,7 @@ table.ledger th::first-letter,
   }
   .folio-month-picker:hover {
     background: var(--card-paper);
-    border-color: #c9bfa9;
+    border-color: var(--line-2);
   }
   .folio-month-picker:focus-visible {
     outline: none;
@@ -915,7 +923,7 @@ table.ledger th::first-letter,
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
   white-space: nowrap; position: relative;
 }
-.pill:hover { background: #fff; border-color: #c9bfa9; }
+.pill:hover { background: #fff; border-color: var(--line-2); }
 .pill.set { background: #fff; border-color: var(--line-2); color: var(--ink); }
 .pill svg { color: var(--muted); }
 .pill.set svg { color: var(--accent-ink); }
@@ -964,7 +972,7 @@ table.ledger th::first-letter,
   font-size: calc(13px / var(--zoom-here)); font-weight: 500; color: var(--ink-2); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
-.chip:hover { background: #fff; border-color: #c9bfa9; }
+.chip:hover { background: #fff; border-color: var(--line-2); }
 .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chip .chip-n { font-size: calc(12px / var(--zoom-here)); color: var(--muted); }
 .chip.on .chip-n { color: var(--paper); opacity: 0.65; }

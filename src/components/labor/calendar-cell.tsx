@@ -169,7 +169,7 @@ export function CalendarCell({
             <span
               data-testid="calendar-cell-change-indicator"
               title={changeLabel}
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--warning)] px-1 text-white"
+              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--warning)] px-1 text-[var(--ink)]"
             >
               <PencilLine className="h-2.5 w-2.5" aria-hidden="true" />
             </span>

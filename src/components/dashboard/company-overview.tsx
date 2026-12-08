@@ -36,7 +36,7 @@ const WORKERS_SHOWN = 8;
 const BAND_MUTED = "var(--hero-muted)";
 const BAND_TINT = "rgba(245,241,234,0.08)";
 const BAND_TRACK = "rgba(245,241,234,0.16)";
-const OWED_ON_DARK = "color-mix(in srgb, var(--accent) 50%, var(--hero-ink))";
+const OWED_ON_DARK = "var(--hero-accent)";
 
 const STATUS_STYLE: Record<ProjectStatus, { bg: string; fg: string; dot: string }> = {
   over: { bg: "var(--negative-tint)", fg: "var(--negative-ink)", dot: "var(--negative)" },

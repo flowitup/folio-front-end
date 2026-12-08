@@ -105,12 +105,12 @@ const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
 };
 
 // Personal-purse card border: a warm edge mixed from the orange tokens.
-const PERSONAL_CARD_BORDER = "color-mix(in srgb, var(--accent) 40%, var(--accent-tint))";
+const PERSONAL_CARD_BORDER = "var(--accent-edge)";
 // Refundable amounts on the dark ink card. Company keeps a warm tint, bank a
 // cool one (the company-vs-bank pairing of RefundSourceIndicator); both are
-// mixed from tokens towards the hero text, so they follow the palette.
-const REFUNDABLE_COMPANY_ON_DARK = "color-mix(in srgb, var(--accent) 50%, var(--hero-ink))";
-const REFUNDABLE_BANK_ON_DARK = "color-mix(in srgb, var(--series-2) 50%, var(--hero-ink))";
+// the hero mixes of globals.css, so they follow the palette.
+const REFUNDABLE_COMPANY_ON_DARK = "var(--hero-accent)";
+const REFUNDABLE_BANK_ON_DARK = "var(--hero-series-2)";
 // The bank hue on the light purse card: --series-2 is 5.30:1 on white and
 // 4.70:1 on paper (L0-14 c asks 4.5:1).
 const REFUNDABLE_BANK_INK = "var(--series-2)";

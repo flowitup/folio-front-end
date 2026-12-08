@@ -103,8 +103,9 @@ export function BillingDocumentList({
   // Project names come from the user's own project list (the rows only carry
   // project_id); a project the user cannot see stays a dash.
   const projects = useOptionalProject()?.projects;
-  const projectName = (doc: BillingDocument) =>
-    (doc.project_id && projects?.find((p) => p.id === doc.project_id)?.name) || "—";
+  const siteName = (doc: BillingDocument) =>
+    (doc.project_id && projects?.find((p) => p.id === doc.project_id)?.name) || null;
+  const projectName = (doc: BillingDocument) => siteName(doc) ?? "—";
   // Factures are due by payment_due_date, devis valid until validity_until.
   const deadline = (doc: BillingDocument) => {
     const day = toIsoDate(kind === "facture" ? doc.payment_due_date : doc.validity_until);
@@ -465,60 +466,125 @@ export function BillingDocumentList({
               ))}
             </div>
 
-            {/* Desktop table — hidden on mobile. From xl (1280 px) there is
-                room for the headers, the document number and the status pills
-                on one line ("XDMA-FAC-2026-/016", "ĐÃ CHẤP / NHẬN" broke in
-                two); recipient and project wrap instead. Between lg and xl the
-                nine columns do not fit unwrapped, so they wrap as before. */}
+            {/* Desktop table — hidden on mobile. J3-010 (po.md: numbers on one
+                line, rows of 60 px at most), laid out as the redraw
+                web-billing-lists in today's column order (PO Q8, 16:51Z):
+                seven columns sized to their content and nothing wraps. The number carries the issuer under it (several
+                companies), the recipient the site; both second lines are 12 px
+                and end with "…" when too long (full text in the tooltip); a
+                document without a site has no second line. The recipient takes
+                the room left. Between lg and xl (1024 to 1279 px) the due or
+                validity date goes under the issue date and the cells are
+                narrower, so the table fits its box without a sideways scroll;
+                the menu column never leaves it. */}
             <div className="folio-card hidden overflow-hidden lg:block">
               <div className="overflow-x-auto">
-                <table className="ledger">
+                <table
+                  className="ledger [&_td]:px-2.5 [&_td]:py-3 [&_th]:px-2.5 xl:[&_td]:px-4 xl:[&_th]:px-4"
+                  data-testid="billing-list-table"
+                >
                   <thead>
-                    <tr className="xl:[&>th]:whitespace-nowrap" data-testid="billing-list-head">
-                      <th>{t("list.columns.number")}</th>
-                      <th>{t("list.columns.date")}</th>
-                      <th>{t(`${kind}.list.deadlineColumn`)}</th>
-                      <th>{t("list.columns.recipient")}</th>
-                      <th>{t("list.columns.project")}</th>
-                      {multiCompany && <th>{t("list.columns.issuer")}</th>}
+                    <tr className="[&>th]:whitespace-nowrap" data-testid="billing-list-head">
+                      <th>
+                        {t("list.columns.number")}
+                        {multiCompany && (
+                          <>
+                            {" · "}
+                            <span>{t("list.columns.issuer")}</span>
+                          </>
+                        )}
+                      </th>
+                      <th>
+                        {t("list.columns.date")}
+                        <span className="xl:hidden">
+                          {" · "}
+                          {t(`${kind}.list.deadlineColumn`)}
+                        </span>
+                      </th>
+                      <th className="hidden xl:table-cell">{t(`${kind}.list.deadlineColumn`)}</th>
+                      <th>
+                        {t("list.columns.recipient")}
+                        {" · "}
+                        <span>{t("list.columns.project")}</span>
+                      </th>
                       <th>{t("list.columns.status")}</th>
                       <th style={{ textAlign: "right" }}>{t("list.columns.totalTtc")}</th>
-                      <th style={{ textAlign: "right" }}>{t("list.columns.actions")}</th>
+                      <th className="w-px" style={{ textAlign: "right" }}>
+                        <span className="sr-only">{t("list.columns.actions")}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((doc) => (
-                      <tr key={doc.id} {...rowLinkProps(doc)}>
-                        <td className="num text-[12.5px] font-medium xl:whitespace-nowrap" data-testid="billing-row-number">
-                          {numberLink(doc)}
-                        </td>
-                        <td className="num" style={{ color: "var(--muted)" }}>
-                          {formatDate(toIsoDate(doc.issue_date) ?? doc.issue_date)}
-                        </td>
-                        <td className="num" style={{ color: "var(--muted)" }} data-testid="billing-row-deadline">
-                          {deadline(doc)}
-                        </td>
-                        <td>{doc.recipient_name}</td>
-                        <td style={{ color: "var(--muted)" }} data-testid="billing-row-project">
-                          {projectName(doc)}
-                        </td>
-                        {multiCompany && (
-                          <td style={{ color: "var(--muted)" }} data-testid="billing-row-issuer">
-                            {doc.issuer_legal_name}
+                    {filtered.map((doc) => {
+                      const site = siteName(doc);
+                      return (
+                        <tr key={doc.id} {...rowLinkProps(doc)}>
+                          <td className="whitespace-nowrap">
+                            <span
+                              className="num block text-step-1 font-medium leading-5"
+                              data-testid="billing-row-number"
+                            >
+                              {numberLink(doc)}
+                            </span>
+                            {multiCompany && (
+                              <span
+                                className="block max-w-[14rem] truncate text-step-1 leading-[18px]"
+                                style={{ color: "var(--muted)" }}
+                                title={doc.issuer_legal_name}
+                                data-testid="billing-row-issuer"
+                              >
+                                {doc.issuer_legal_name}
+                              </span>
+                            )}
                           </td>
-                        )}
-                        <td className="xl:whitespace-nowrap" data-testid="billing-row-status">{statusCell(doc)}</td>
-                        <td className="num font-medium" style={{ textAlign: "right" }}>
-                          {formatTTC(doc.total_ttc)}
-                        </td>
-                        <td style={{ textAlign: "right" }} onClick={stopUnlessCell}>
-                          <BillingActionsMenu
-                            document={doc}
-                            onMutated={handleMutated}
-                          />
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="num whitespace-nowrap" style={{ color: "var(--muted)" }}>
+                            <span className="block leading-5">
+                              {formatDate(toIsoDate(doc.issue_date) ?? doc.issue_date)}
+                            </span>
+                            <span
+                              className="block text-step-1 leading-[18px] xl:hidden"
+                              data-testid="billing-row-deadline-under"
+                            >
+                              {deadline(doc)}
+                            </span>
+                          </td>
+                          <td
+                            className="num hidden whitespace-nowrap xl:table-cell"
+                            style={{ color: "var(--muted)" }}
+                            data-testid="billing-row-deadline"
+                          >
+                            {deadline(doc)}
+                          </td>
+                          <td className="w-full max-w-0" data-testid="billing-row-recipient">
+                            <span className="block truncate leading-5" title={doc.recipient_name}>
+                              {doc.recipient_name}
+                            </span>
+                            {site && (
+                              <span
+                                className="block truncate text-step-1 leading-[18px]"
+                                style={{ color: "var(--muted)" }}
+                                title={site}
+                                data-testid="billing-row-project"
+                              >
+                                {site}
+                              </span>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap" data-testid="billing-row-status">
+                            {statusCell(doc)}
+                          </td>
+                          <td className="num whitespace-nowrap font-medium" style={{ textAlign: "right" }}>
+                            {formatTTC(doc.total_ttc)}
+                          </td>
+                          <td className="w-px" style={{ textAlign: "right" }} onClick={stopUnlessCell}>
+                            <BillingActionsMenu
+                              document={doc}
+                              onMutated={handleMutated}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

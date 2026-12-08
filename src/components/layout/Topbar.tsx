@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { projectIdFromPath, useProject } from "@/context/ProjectContext";
 import { projectDisplayName, projectSecondaryLabel } from "@/lib/projects/project-display-name";
 import { projectSwitchPath } from "@/lib/projects/project-switch-path";
+import { useOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
 import { can, canCreateProject } from "@/lib/auth/permissions";
 import { type Locale } from "@/i18n/config";
 import {
@@ -149,6 +150,11 @@ export function Topbar() {
   const actionLabel = cfg?.actionKey && canShowAction ? tTopbar(cfg.actionKey) : null;
 
   const projectName = pageProject ? projectDisplayName(pageProject) : undefined;
+  // Tổng quan's company view adds up a whole company: the breadcrumb names that
+  // company, not the selected project (D1-013). The switcher keeps the project.
+  const overviewCompany = useOverviewCompanyCrumb();
+  const crumbName =
+    pageKey === "dashboard" && overviewCompany !== null ? overviewCompany || undefined : projectName;
   const initials = userInitial(user);
 
   const handleSwitchProject = (projectId: string) => {
@@ -193,9 +199,9 @@ export function Topbar() {
           >
             {/* A long project name truncates (the project switcher shows it in full);
                 the page title never splits ("Main- / d'œuvre"). */}
-            {projectName && (
+            {crumbName && (
               <>
-                <span className="min-w-0 truncate">{projectName}</span>
+                <span className="min-w-0 truncate">{crumbName}</span>
                 <span className="shrink-0" style={{ color: "var(--line-2)" }}>›</span>
               </>
             )}

@@ -9,7 +9,6 @@ import {
   FolderOpen,
   KanbanSquare,
   HardHat,
-  Receipt,
   Calculator,
   Settings,
   ChevronDown,
@@ -96,7 +95,8 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
   const projectSections = (projectId: string): NavItem[] => [
     { key: "planning", href: `/projects/${projectId}/planning`, icon: KanbanSquare },
     { key: "labor", href: `/projects/${projectId}/labor`, icon: HardHat },
-    { key: "invoices", href: `/projects/${projectId}/invoices`, icon: Receipt },
+    // ReceiptEuro: lucide's plain Receipt draws a dollar sign (D3-024).
+    { key: "invoices", href: `/projects/${projectId}/invoices`, icon: ReceiptEuro },
     // The project's quotes & invoices link into /billing, so the entry
     // follows the same company-admin gate as the Billing group below.
     ...(projectBillingVisible

@@ -38,6 +38,12 @@ describe("CompanyHiddenSectionsCard", () => {
     expect((screen.getByTestId("hidden-section-toggle-library") as HTMLInputElement).checked).toBe(false);
   });
 
+  it("keeps a real space before the salaries note: 'Lương (ứng dụng di động)'", () => {
+    render(<CompanyHiddenSectionsCard companyId="co-1" companyName="Alpha" initialHidden={[]} />);
+    const label = document.querySelector('label[for="hidden-section-co-1-salaries"]');
+    expect(label?.textContent).toBe("sections.salaries (mobileOnly)");
+  });
+
   it("switches a section back on", async () => {
     updateCompanyAction.mockResolvedValue({ ok: true, data: { hidden_sections: [] } });
     render(<CompanyHiddenSectionsCard companyId="co-1" companyName="Alpha" initialHidden={["photos"]} />);

@@ -8,7 +8,7 @@ import {
   Home,
   FolderOpen,
   KanbanSquare,
-  Receipt,
+  ReceiptEuro,
   MoreHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,8 @@ export function MobileBottomNav() {
           {
             key: "invoices",
             href: `/projects/${selectedProjectId}/invoices`,
-            icon: Receipt,
+            // Same glyph as the sidebar: lucide's plain Receipt draws a dollar sign.
+            icon: ReceiptEuro,
           },
           {
             key: "planning",

@@ -75,10 +75,15 @@ export function CompanyHiddenSectionsCard({
             <li key={section} className="flex items-center justify-between gap-3 py-2.5">
               <label htmlFor={id} className="text-[14px]">
                 {t(`sections.${section}`)}
+                {/* A real space, not a margin: the label reads "Lương (ứng dụng di động)",
+                    also when copied or read aloud. */}
                 {section === "salaries" && (
-                  <span className="ml-1 text-[12px]" style={{ color: "var(--muted)" }}>
-                    ({t("mobileOnly")})
-                  </span>
+                  <>
+                    {" "}
+                    <span className="text-[12px]" style={{ color: "var(--muted)" }}>
+                      ({t("mobileOnly")})
+                    </span>
+                  </>
                 )}
               </label>
               <span className="flex items-center gap-2">

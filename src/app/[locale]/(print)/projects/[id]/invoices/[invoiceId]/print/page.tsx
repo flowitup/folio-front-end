@@ -257,7 +257,9 @@ export default function InvoicePrintPage() {
                     </>
                   ) : (
                     <tr className="total-row">
-                      <td colSpan={colCount - 1} className="right">{t("total")}</td>
+                      {/* The document total, as on the expense detail ("total" is the
+                          line column, labelled incl. VAT). */}
+                      <td colSpan={colCount - 1} className="right">{t("totalAmount")}</td>
                       <td className="right">{formatEUR(invoice.total_amount)}</td>
                     </tr>
                   )}

@@ -79,6 +79,19 @@ describe("InvoicePrintPage", () => {
     expect(screen.getAllByText(/300,00\s€/).length).toBe(2);
   });
 
+  it("labels the line columns before / incl. VAT and the VAT-free document total as the total", async () => {
+    fetchInvoice.mockResolvedValueOnce(invoice);
+    renderFr();
+
+    await screen.findByText("F-001");
+    const headers = screen.getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headers).toContain(frMessages.invoices.unitPrice);
+    expect(headers).toContain(frMessages.invoices.total);
+    // No VAT on this expense: the document total is not the "Total TTC" line column.
+    const totalRow = document.querySelector("tr.total-row") as HTMLElement;
+    expect(totalRow.firstElementChild?.textContent).toBe(frMessages.invoices.totalAmount);
+  });
+
   it("keeps the items table inside its own scroller on phone screens", async () => {
     fetchInvoice.mockResolvedValueOnce(invoice);
     const { container } = renderFr();

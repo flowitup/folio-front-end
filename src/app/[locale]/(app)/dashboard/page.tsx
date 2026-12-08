@@ -37,6 +37,7 @@ import { can, canCreateProject, isCompanyAdmin } from "@/lib/auth/permissions";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import { CompanyOverview } from "@/components/dashboard/company-overview";
 import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/overview-scope-toggle";
+import { setOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
 
 /** Remembers the Project / Company switch per browser. */
 const SCOPE_KEY = "folio.overview.scope";
@@ -143,6 +144,16 @@ export default function DashboardPage() {
   // a stored "company" without the right falls back to the project view.
   const scope: OverviewScope =
     scopePref === undefined || !canSeeCompany ? "project" : (scopePref ?? "company");
+  // The Topbar breadcrumb names the company while the company view is shown,
+  // not the selected project (D1-013). Same condition as the render below.
+  const companyViewName =
+    scope === "company" && (projectsLoading || selectedProject)
+      ? (companies.find((c) => c.id === activeCompanyId)?.name ?? "")
+      : null;
+  useEffect(() => {
+    setOverviewCompanyCrumb(companyViewName);
+  }, [companyViewName]);
+  useEffect(() => () => setOverviewCompanyCrumb(null), []);
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [meta, setMeta] = useState<OverviewMeta>(EMPTY_META);

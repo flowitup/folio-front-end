@@ -16,6 +16,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import {
   fetchMyCompanies,
   fetchAllCompanies,
+  fetchCompany,
   createCompany,
   updateCompany,
   deleteCompany,
@@ -154,6 +155,22 @@ export async function fetchMyCompaniesAction(): Promise<ActionResult<MyCompany[]
   if (!auth.ok) return auth;
   try {
     const data = await fetchMyCompanies();
+    return { ok: true, data };
+  } catch (err) {
+    return { ok: false, error: await classifyBackendError(err) };
+  }
+}
+
+/**
+ * One company, as GET /companies/<id> sends it: with `legal_mentions_schema`, the
+ * registry the legal-lines form (C3) is drawn from, which the list does not carry.
+ */
+export async function fetchCompanyAction(id: string): Promise<ActionResult<Company>> {
+  const auth = await requireSession();
+  if (!auth.ok) return auth;
+  if (!isUuid(id)) return invalid();
+  try {
+    const data = await fetchCompany(id);
     return { ok: true, data };
   } catch (err) {
     return { ok: false, error: await classifyBackendError(err) };

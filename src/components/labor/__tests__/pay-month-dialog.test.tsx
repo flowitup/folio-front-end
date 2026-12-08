@@ -5,7 +5,8 @@
  * the same key on a retry, `stale_preview` redraws, `nothing_to_pay` closes,
  * `idempotency_key_reused` reads again under a new key, 200 `replayed` gives
  * the toast once, nothing closes the dialog while the post runs, the wage
- * default opens selected.
+ * default opens selected, a close after a send without an answer reads the
+ * month again, an amount the page cannot read shows the load error.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -202,6 +203,20 @@ describe("PayMonth entry", () => {
     expect(owedMock).toHaveBeenLastCalledWith("proj-demo", "2026-11");
   });
 
+  it("an amount the page cannot read: the entry stays usable and the dialog shows the load error, never a shorter list", async () => {
+    // TL wave 5, should-fix: such a line was dropped, so a month with only it said "đã trả đủ".
+    owedMock.mockResolvedValue(owedList([SON, worker("w-odd", "Lê Văn Tư", "12.345")]));
+    renderPayMonth();
+    const button = await screen.findByTestId("pay-month-open");
+    await waitFor(() => expect(button).not.toBeDisabled());
+    expect(screen.queryByTestId("disabled-reason")).toBeNull();
+    fireEvent.click(button);
+    const dialog = await screen.findByTestId("pay-month-dialog");
+    expect(await within(dialog).findByTestId("pay-month-load-failed")).toBeInTheDocument();
+    expect(within(dialog).queryByTestId("pay-month-list")).toBeNull();
+    expect(within(dialog).getByTestId("pay-month-submit")).toBeDisabled();
+  });
+
   it("is disabled and says the month is paid when nobody is owed", async () => {
     owedMock.mockResolvedValue(owedList([]));
     renderPayMonth();
@@ -318,6 +333,30 @@ describe("PayMonth key and answers", () => {
     expect(onPaid).toHaveBeenCalledTimes(1);
   });
 
+  it("closed with 'Hủy' after a send without an answer, the tab reads the month again, once", async () => {
+    // TL wave 5, must-fix: the server may have written the set; the tab must not still show it owed.
+    payMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    await within(dialog).findByTestId("pay-month-offline");
+    expect(onPaid).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "labor.cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("pay-month-dialog")).toBeNull());
+    expect(onPaid).toHaveBeenCalledTimes(1);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(payMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("closed with 'Hủy' before any send, the tab is not read again", async () => {
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByRole("button", { name: "labor.cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("pay-month-dialog")).toBeNull());
+    expect(onPaid).not.toHaveBeenCalled();
+    expect(payMock).not.toHaveBeenCalled();
+  });
+
   it("a failure keeps the dialog open with 'Thử lại'; a changed tick after it gets a new key", async () => {
     payMock
       .mockRejectedValueOnce(new ApiError("HTTP 500", 500, { error: "Internal" }))
@@ -367,6 +406,20 @@ describe("PayMonth key and answers", () => {
       { worker_id: "w-son", amount: "700.00", description: line("Hoàng Văn Sơn") },
       { worker_id: "w-binh", amount: "300.00", description: line("Trần Văn Bình") },
     ]);
+  });
+
+  it("stale_preview carrying an amount the page cannot read shows the load error, not a shorter list", async () => {
+    payMock.mockRejectedValueOnce(conflict("stale_preview", [SON, worker("w-odd", "Lê Văn Tư", "12.345")]));
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    expect(await within(dialog).findByTestId("pay-month-load-failed")).toBeInTheDocument();
+    expect(within(dialog).queryByTestId("pay-month-list")).toBeNull();
+    expect(within(dialog).getByTestId("pay-month-submit")).toBeDisabled();
+    // A 409 wrote nothing: closing does not need a fresh read.
+    fireEvent.click(within(dialog).getByRole("button", { name: "labor.cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("pay-month-dialog")).toBeNull());
+    expect(onPaid).not.toHaveBeenCalled();
   });
 
   it("nothing_to_pay closes and says the month is paid", async () => {

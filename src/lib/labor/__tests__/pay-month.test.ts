@@ -14,6 +14,7 @@ import {
   newIdempotencyKey,
   amountOfCents,
   samePayMonthContent,
+  hasUnreadableAmount,
 } from "@/lib/labor/pay-month";
 
 const w = (worker_id: string, owed: string, name = worker_id): OwedWorker => ({
@@ -131,5 +132,15 @@ describe("amountOfCents and samePayMonthContent", () => {
         expected: [{ ...base.expected[0], amount: "1200.01" }, base.expected[1]],
       }),
     ).toBe(false);
+  });
+});
+
+describe("hasUnreadableAmount (TL wave 5, should-fix)", () => {
+  it("flags a line whose owed is not a plain amount, so it is never dropped as paid", () => {
+    expect(hasUnreadableAmount([w("w1", "1200.00"), w("w2", "517.5")])).toBe(false);
+    expect(hasUnreadableAmount([])).toBe(false);
+    expect(hasUnreadableAmount([w("w1", "1200.00"), w("w2", "12.345")])).toBe(true);
+    expect(hasUnreadableAmount([w("w1", "1,5")])).toBe(true);
+    expect(hasUnreadableAmount([w("w1", "")])).toBe(true);
   });
 });

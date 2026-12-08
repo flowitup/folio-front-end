@@ -48,6 +48,7 @@ import { defaultWageMethod } from "@/lib/payment-methods/default-wage-method";
 import {
   amountOfCents,
   expectedLines,
+  hasUnreadableAmount,
   newIdempotencyKey,
   payableWorkers,
   samePayMonthContent,
@@ -114,7 +115,14 @@ export function PayMonth({ projectId, month, siteName, companyId, reloadSignal =
     let cancelled = false;
     fetchOwedWorkersForMonth(projectId, month)
       .then((res) => {
-        if (!cancelled) setEntryRead({ for: readFor, state: payableWorkers(res.workers).length > 0 ? "owed" : "none" });
+        if (cancelled) return;
+        // An amount the page cannot read never counts as "paid": the dialog shows its error.
+        const state = hasUnreadableAmount(res.workers)
+          ? "unknown"
+          : payableWorkers(res.workers).length > 0
+            ? "owed"
+            : "none";
+        setEntryRead({ for: readFor, state });
       })
       .catch(() => {
         if (!cancelled) setEntryRead({ for: readFor, state: "unknown" });
@@ -206,6 +214,10 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
       setLines(null);
       try {
         const res = await fetchOwedWorkersForMonth(projectId, month);
+        if (hasUnreadableAmount(res.workers)) {
+          setLoadFailed(true);
+          return;
+        }
         const fresh = payableWorkers(res.workers);
         setTicked((current) =>
           mode === "open" ? new Set(fresh.map((w) => w.worker_id)) : tickedAfterRedraw(previous, current, fresh),
@@ -252,6 +264,12 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   function handleOpenChange(next: boolean) {
     // Nothing closes the confirmation while the post runs: its answer must be shown.
     if (!next && pendingRef.current) return;
+    // Closed after a send that got no answer (or a failure): the server may have written the
+    // set, so the page reads the month again; otherwise "Ghi nhận thanh toán" could pay twice.
+    if (!next && lastSent.current) {
+      lastSent.current = null;
+      onPaid();
+    }
     onOpenChange(next);
   }
 
@@ -282,6 +300,10 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
         toast.info(t("nothingOwed", words));
         onPaid();
         close();
+      } else if (conflict?.error === "stale_preview" && hasUnreadableAmount(conflict.workers ?? [])) {
+        lastSent.current = null;
+        setLines(null);
+        setLoadFailed(true);
       } else if (conflict?.error === "stale_preview") {
         // Nothing was written: the fresh list replaces the old one; the same key is fine.
         lastSent.current = null;

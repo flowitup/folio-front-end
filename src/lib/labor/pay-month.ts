@@ -127,3 +127,12 @@ export function samePayMonthContent(a: PayMonthContent, b: PayMonthContent): boo
     );
   });
 }
+
+/**
+ * True when a line's `owed` is not a plain amount with at most 2 decimals.
+ * The confirmation then shows its load error: dropping the line would show a
+ * shorter list, or "Tháng 11 đã trả đủ." for a month that is not paid.
+ */
+export function hasUnreadableAmount(workers: readonly OwedWorker[]): boolean {
+  return workers.some((w) => centsOf(w.owed) === null);
+}

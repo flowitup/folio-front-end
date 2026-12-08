@@ -13,6 +13,18 @@ import type {
   InvoiceExportTypeFilter,
 } from "@/types/invoice";
 
+/**
+ * One purse of the invoice list's `spent_by_purse_and_type` (S3-BE-11, back
+ * end `cf816d4`): what it spent and how many expenses, split by type, with
+ * the credit notes already netted in; the server floors each total at 0.
+ */
+export interface SpentByPurse {
+  total: number;
+  count: number;
+  by_type: Record<"labor" | "materials_services" | "others", { total: number; count: number }>;
+  credit_notes: { total: number; count: number };
+}
+
 export interface InvoiceListResponse {
   invoices: Invoice[];
   total: number;
@@ -70,10 +82,12 @@ export interface InvoiceListResponse {
   bank_credit_manual_not_bank_total?: number;
   bank_credit_manual_not_bank_count?: number;
   /**
-   * "Đã chi" by purse ("company", "personal", "none") and expense type, with
-   * the number of expenses (S3-BE-11 wave 2). Absent on an API from before it.
+   * "Đã chi" by purse ("company", "personal", "unassigned"), each with its
+   * total, its number of expenses, the split by type and the credit notes
+   * (S3-BE-11, back end `cf816d4`); the three totals add up to "Đã chi".
+   * Absent on an API from before it.
    */
-  spent_by_purse_and_type?: { purse: string; type: string; total: number | string; count: number }[];
+  spent_by_purse_and_type?: Record<"company" | "personal" | "unassigned", SpentByPurse>;
   /** Name of the construction company associated with this project, if any. */
   company_name: string | null;
   /** True when the list holds only the caller's own payments (a member without expense rights). */

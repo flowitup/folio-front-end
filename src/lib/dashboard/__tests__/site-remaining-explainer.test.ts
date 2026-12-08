@@ -3,7 +3,6 @@ import {
   buildSiteRemainingExplainer,
   pursesFromSpentByPurseAndType,
   type SiteRemainingInput,
-  type SpentByPurseAndTypeRow,
 } from "@/lib/dashboard/site-remaining-explainer";
 import { formatEURExact } from "@/lib/utils/formatters";
 
@@ -84,21 +83,33 @@ describe("buildSiteRemainingExplainer (Còn lại để chi, site hero)", () => 
   });
 });
 
-// Rows shaped like the invoice-list meta `spent_by_purse_and_type` (TL contract), adding up to
-// Vitry's figures: purses 87 678,50 · 83 / 5 184,60 · 4 / 1 861,20 · 6; types 65 802,50 /
-// 28 729,20 / 192,60 = 94 724,30 (po §17.4 row 13). The split by type inside a purse is made up.
-const vitryRows: SpentByPurseAndTypeRow[] = [
-  { purse: "company", type: "labor", total: "62620.50", count: 60 },
-  { purse: "company", type: "materials", total: "24865.40", count: 21 },
-  { purse: "company", type: "other", total: "192.60", count: 2 },
-  { purse: "personal", type: "labor", total: "3182.00", count: 2 },
-  { purse: "personal", type: "materials", total: "2002.60", count: 2 },
-  { purse: "none", type: "materials", total: "1861.20", count: 6 },
-];
+// Vitry's `spent_by_purse_and_type` as :5100 serves it (back end cf816d4, 22:17Z):
+// purses 87 678,50 · 83 / 5 184,60 · 4 / 1 861,20 · 6 = 94 724,30 (po §17.4 row 13);
+// by type 65 802,50 / 28 729,20 / 192,60; one credit note −94,80 under no purse, netted in.
+const vitryField = {
+  company: {
+    total: 87678.5,
+    count: 83,
+    by_type: { labor: { total: 62202.5, count: 41 }, materials_services: { total: 25283.4, count: 38 }, others: { total: 192.6, count: 4 } },
+    credit_notes: { total: 0, count: 0 },
+  },
+  personal: {
+    total: 5184.6,
+    count: 4,
+    by_type: { labor: { total: 3600, count: 1 }, materials_services: { total: 1584.6, count: 3 }, others: { total: 0, count: 0 } },
+    credit_notes: { total: 0, count: 0 },
+  },
+  unassigned: {
+    total: 1861.2,
+    count: 6,
+    by_type: { labor: { total: 0, count: 0 }, materials_services: { total: 1861.2, count: 6 }, others: { total: 0, count: 0 } },
+    credit_notes: { total: -94.8, count: 1 },
+  },
+};
 
-describe("pursesFromSpentByPurseAndType (server rows → Đã chi by purse)", () => {
-  it("adds each purse's rows in cents, with their counts (Vitry: 83 · 4 · 6)", () => {
-    const p = pursesFromSpentByPurseAndType(vitryRows);
+describe("pursesFromSpentByPurseAndType (server field → Đã chi by purse)", () => {
+  it("reads each purse's total and count (Vitry: 83 · 4 · 6), and they give the hero's Đã chi", () => {
+    const p = pursesFromSpentByPurseAndType(vitryField);
     expect(p.company).toEqual({ total: 87678.5, count: 83 });
     expect(p.personal).toEqual({ total: 5184.6, count: 4 });
     expect(p.unassigned).toEqual({ total: 1861.2, count: 6 });
@@ -106,36 +117,36 @@ describe("pursesFromSpentByPurseAndType (server rows → Đã chi by purse)", ()
     expect(m.status).toBe("ready");
   });
 
-  it("reads numbers as well as two-decimal strings", () => {
-    const p = pursesFromSpentByPurseAndType([{ purse: "personal", type: "labor", total: 0.1, count: 1 }, { purse: "personal", type: "other", total: "0.20", count: 1 }]);
-    expect(p.personal).toEqual({ total: 0.3, count: 2 });
+  it("reads two-decimal strings as well as numbers", () => {
+    const p = pursesFromSpentByPurseAndType({ ...vitryField, personal: { total: "5184.60", count: 4 } });
+    expect(p.personal).toEqual({ total: 5184.6, count: 4 });
   });
 
-  it("a purse with no row spent nothing: 0,00 € · 0", () => {
-    const p = pursesFromSpentByPurseAndType([{ purse: "company", type: "labor", total: "10.00", count: 1 }]);
+  it("a purse that spent nothing: 0,00 € · 0", () => {
+    const p = pursesFromSpentByPurseAndType({ ...vitryField, personal: { ...vitryField.personal, total: 0, count: 0 } });
     expect(p.personal).toEqual({ total: 0, count: 0 });
-    expect(p.unassigned).toEqual({ total: 0, count: 0 });
   });
 
-  it("absent field (an API from before wave 2): every purse null, so the explainer errs", () => {
+  it("absent field (an API from before cf816d4): every purse null, so the explainer errs", () => {
     const p = pursesFromSpentByPurseAndType(undefined);
     expect(p).toEqual({ company: null, personal: null, unassigned: null });
     expect(buildSiteRemainingExplainer({ ...vitry, purses: p })).toEqual({ status: "error", reason: "missing" });
   });
 
   it.each([
-    [[{ purse: "bank", type: "labor", total: "1.00", count: 1 }]],
-    [[{ purse: "company", type: "labor", total: "1,00", count: 1 }]],
-    [[{ purse: "company", type: "labor", total: "1.00", count: 1.5 }]],
-    [[{ purse: "company", type: "labor", count: 1 }]],
-    [[null]],
-  ])("one unreadable row %j: every purse null, never a part guessed", (rows) => {
-    expect(pursesFromSpentByPurseAndType(rows)).toEqual({ company: null, personal: null, unassigned: null });
+    ["a purse missing", { company: vitryField.company, personal: vitryField.personal }],
+    ["a comma decimal", { ...vitryField, company: { total: "87678,50", count: 83 } }],
+    ["a count that is not whole", { ...vitryField, company: { total: 87678.5, count: 83.5 } }],
+    ["no total", { ...vitryField, unassigned: { count: 6 } }],
+    ["a purse that is null", { ...vitryField, personal: null }],
+    ["rows instead of purses", [{ purse: "company", type: "labor", total: "1.00", count: 1 }]],
+  ])("%s: every purse null, never a part guessed", (_case, field) => {
+    expect(pursesFromSpentByPurseAndType(field)).toEqual({ company: null, personal: null, unassigned: null });
   });
 
-  it("rows that do not give the hero's Đã chi to the cent: the error state", () => {
-    const rows = vitryRows.map((r) => (r.purse === "none" ? { ...r, total: "1861.19" } : r));
-    const m = buildSiteRemainingExplainer({ ...vitry, purses: pursesFromSpentByPurseAndType(rows) });
+  it("purses that do not give the hero's Đã chi to the cent: the error state", () => {
+    const field = { ...vitryField, unassigned: { ...vitryField.unassigned, total: 1861.19 } };
+    const m = buildSiteRemainingExplainer({ ...vitry, purses: pursesFromSpentByPurseAndType(field) });
     expect(m).toEqual({ status: "error", reason: "mismatch" });
   });
 });

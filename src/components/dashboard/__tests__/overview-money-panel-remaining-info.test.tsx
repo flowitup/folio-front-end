@@ -6,6 +6,7 @@
  * negative string, and no (i) without a budget, without the budget right, or
  * while loading (§17.2 rules 7 and 8).
  */
+import type { RefObject } from "react";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -25,19 +26,19 @@ const series: MonthlySpendPoint[] = [34973.48, 33072.68, 21862.54, 4815.6].map((
   creditCount: 0,
 }));
 
-const VITRY_ROWS = [
-  { purse: "company", type: "labor", total: "62620.50", count: 60 },
-  { purse: "company", type: "materials", total: "25058.00", count: 23 },
-  { purse: "personal", type: "materials", total: "5184.60", count: 4 },
-  { purse: "none", type: "materials", total: "1861.20", count: 6 },
-];
+// Vitry's `spent_by_purse_and_type` from :5100 (back end cf816d4): purse totals and counts.
+const VITRY_PURSES = {
+  company: { total: 87678.5, count: 83 },
+  personal: { total: 5184.6, count: 4 },
+  unassigned: { total: 1861.2, count: 6 },
+};
 
-function renderHero(opts: { budget?: number | null; spent?: number; released?: number; rows?: unknown; panel?: Partial<OverviewMoneyPanelProps> } = {}) {
+function renderHero(opts: { budget?: number | null; spent?: number; released?: number; field?: unknown; panel?: Partial<OverviewMoneyPanelProps> } = {}) {
   const spent = opts.spent ?? 94724.3;
   const budgetMetrics = computeBudgetMetrics(opts.budget === undefined ? 185000 : opts.budget, spent, opts.released ?? 94561.68);
   const input: SiteRemainingInput = {
     budget: budgetMetrics,
-    purses: pursesFromSpentByPurseAndType("rows" in opts ? opts.rows : VITRY_ROWS),
+    purses: pursesFromSpentByPurseAndType("field" in opts ? opts.field : VITRY_PURSES),
     cashAdvanced: 900,
     laborUnpaid: 13750,
   };
@@ -48,8 +49,15 @@ function renderHero(opts: { budget?: number | null; spent?: number; released?: n
     monthDelta: computeMonthDelta(series),
     pendingRefunds: { count: 0, total: 0 },
     purses: [],
-    renderRemainingInfo: (figure) => (
-      <SiteRemainingExplainer input={input} figure={figure} siteName="Nhà 5 – Vitry" expensesHref="/vi/projects/p-1/invoices" onRetry={() => {}} />
+    renderRemainingInfo: (figure, block) => (
+      <SiteRemainingExplainer
+        input={input}
+        figure={figure}
+        siteName="Nhà 5 – Vitry"
+        expensesHref="/vi/projects/p-1/invoices"
+        onRetry={() => {}}
+        anchorRef={block}
+      />
     ),
     ...opts.panel,
   };
@@ -75,6 +83,21 @@ describe("site hero: the (i) of Còn lại để chi", () => {
     const purses = (screen.getByTestId("site-explainer-purses").textContent ?? "").replace(/\s+/g, " ");
     expect(purses).toContain("Quỹ công ty · 83 khoản");
     expect(purses).toContain("Không thuộc quỹ nào · 6 khoản");
+  });
+
+  it("hands over the label with the figure: the dialog is placed against it, so the figure stays in view", () => {
+    const seen: { block: RefObject<HTMLDivElement | null> | null } = { block: null };
+    renderHero({
+      panel: {
+        renderRemainingInfo: (_figure, block) => {
+          seen.block = block;
+          return null;
+        },
+      },
+    });
+    const block = seen.block?.current;
+    expect(block?.contains(screen.getByTestId("overview-headline-figure"))).toBe(true);
+    expect(block?.contains(screen.getByText("Còn lại để chi"))).toBe(true);
   });
 
   it("over budget: the same negative string, named “Vượt ngân sách”", async () => {
@@ -105,7 +128,7 @@ describe("site hero: the (i) of Còn lại để chi", () => {
   });
 
   it("an API without the purse split: the (i) opens “Không tải được” with “Thử lại”, never a gap", async () => {
-    renderHero({ rows: undefined });
+    renderHero({ field: undefined });
     await userEvent.click(screen.getByRole("button", TRIGGER));
     expect(screen.getByTestId("site-explainer-error").textContent).toContain("Thử lại");
     expect(screen.queryByTestId("site-explainer-equation")).toBeNull();

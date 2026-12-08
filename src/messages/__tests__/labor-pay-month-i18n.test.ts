@@ -30,6 +30,8 @@ describe("labor.payMonth words", () => {
     expect(t("submit", { count: 5, amount })).toBe(`Trả 5 thợ · ${amount}`);
     expect(t("doneToast", { ...words, count: 6, amount })).toBe(`Đã ghi 6 khoản trả lương tháng 11 · ${amount}`);
     expect(t("failed")).toBe("Chưa trả được. Không khoản nào được ghi.");
+    // PO Q10 (wave 5): an answer that may not be Folio's own says only the first sentence.
+    expect(t("failedUnsure")).toBe("Chưa trả được.");
     expect(t("stale")).toBe("Số liệu vừa thay đổi. Hãy xem lại.");
     expect(t("offline")).toBe("Chưa lưu được vì mất mạng");
     expect(amount).toBe("8 717,50 €");

@@ -1502,6 +1502,7 @@
       "submit": "Trả {count} thợ · {amount}",
       "doneToast": "Đã ghi {count} khoản trả lương tháng {month} · {amount}",
       "failed": "Chưa trả được. Không khoản nào được ghi.",
+      "failedUnsure": "Chưa trả được.",
       "stale": "Số liệu vừa thay đổi. Hãy xem lại.",
       "offline": "Chưa lưu được vì mất mạng"
     }

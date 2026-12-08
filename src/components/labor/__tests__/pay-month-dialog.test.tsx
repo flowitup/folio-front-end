@@ -391,6 +391,44 @@ describe("PayMonth key and answers", () => {
     expect(sent(1).idempotency_key).not.toBe(sent(0).idempotency_key);
   });
 
+  it("a 504 shows 'Chưa trả được.' alone, and 'Thử lại' sends the same body under the same key", async () => {
+    // PO Q10 / Tech Lead 15:45Z: a gateway status may come after the set was written.
+    payMock
+      .mockRejectedValueOnce(new ApiError("HTTP 504", 504, { error: "gateway_timeout" }))
+      .mockResolvedValueOnce(answer(2, "1717.50", { replayed: true }));
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    const alert = await within(dialog).findByTestId("pay-month-failed");
+    expect(within(alert).getByTestId("pay-month-failed-text")).toHaveTextContent(/^labor\.payMonth\.failedUnsure$/);
+    expect(within(dialog).queryByText("labor.payMonth.failed")).toBeNull();
+    fireEvent.click(within(alert).getByTestId("pay-month-failed-retry"));
+    await waitFor(() => expect(payMock).toHaveBeenCalledTimes(2));
+    expect(sent(1)).toEqual(sent(0));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    [500, { error: "internal_error", message: "Internal" }],
+    [422, { error: "validation_error", message: "Bad request" }],
+  ])("a %i with Folio's own error body keeps the full sentence", async (status, body) => {
+    payMock.mockRejectedValueOnce(new ApiError(`HTTP ${status}`, status, body));
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    const alert = await within(dialog).findByTestId("pay-month-failed");
+    expect(within(alert).getByTestId("pay-month-failed-text")).toHaveTextContent(/^labor\.payMonth\.failed$/);
+  });
+
+  it("a 500 whose body is a gateway's HTML page, not Folio's, shows 'Chưa trả được.' alone", async () => {
+    payMock.mockRejectedValueOnce(new ApiError("HTTP 500", 500, "<html><body>Internal Server Error</body></html>"));
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    const alert = await within(dialog).findByTestId("pay-month-failed");
+    expect(within(alert).getByTestId("pay-month-failed-text")).toHaveTextContent(/^labor\.payMonth\.failedUnsure$/);
+  });
+
   it("the same content after a failure keeps the key", async () => {
     payMock
       .mockRejectedValueOnce(new ApiError("HTTP 500", 500, { error: "Internal" }))

@@ -79,7 +79,20 @@ function isOffline(err: unknown): boolean {
   return err instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false);
 }
 
-type Notice = null | "stale" | "offline" | "failed";
+/**
+ * Folio's own error answer: JSON with the contract's `error` field and not a gateway status.
+ * Only then is "Không khoản nào được ghi." true (any non-201 of our server writes nothing);
+ * a gateway's page, an empty body or a 502/503/504 may come after the set was written
+ * (po.md Q10 of wave 5, Tech Lead's width 15:45Z).
+ */
+function isFolioAnswer(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  if (err.status === 502 || err.status === 503 || err.status === 504) return false;
+  const body = err.data;
+  return typeof body === "object" && body !== null && typeof (body as { error?: unknown }).error === "string";
+}
+
+type Notice = null | "stale" | "offline" | "failed" | "failedUnsure";
 
 export interface PayMonthProps {
   projectId: string;
@@ -327,7 +340,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
       } else {
         // "Thử lại" sends the same body under the same key, so it can never pay twice.
         unsure.current = true;
-        setNotice(isOffline(err) ? "offline" : "failed");
+        setNotice(isOffline(err) ? "offline" : isFolioAnswer(err) ? "failed" : "failedUnsure");
       }
     } finally {
       pendingRef.current = false;
@@ -503,10 +516,10 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
               data-testid="pay-month-offline"
             />
           )}
-          {notice === "failed" && (
+          {(notice === "failed" || notice === "failedUnsure") && (
             <Alert variant="destructive" data-testid="pay-month-failed">
               <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                <span>{t("failed")}</span>
+                <span data-testid="pay-month-failed-text">{t(notice)}</span>
                 <Button
                   type="button"
                   variant="outline"

@@ -1502,6 +1502,7 @@
       "submit": "Pay {count, plural, one {# worker} other {# workers}} · {amount}",
       "doneToast": "Recorded {count, plural, one {# wage payment} other {# wage payments}} for {monthName} · {amount}",
       "failed": "Could not pay. No payment was recorded.",
+      "failedUnsure": "Could not pay.",
       "stale": "The figures just changed. Please check them again.",
       "offline": "Not saved: no network"
     }

@@ -1502,6 +1502,7 @@
       "submit": "Payer {count, plural, one {# ouvrier} other {# ouvriers}} · {amount}",
       "doneToast": "{count, plural, one {# paiement de salaire enregistré} other {# paiements de salaire enregistrés}} pour {monthName} · {amount}",
       "failed": "Paiement impossible. Aucun paiement n’a été enregistré.",
+      "failedUnsure": "Paiement impossible.",
       "stale": "Les chiffres viennent de changer. Vérifiez-les.",
       "offline": "Non enregistré : pas de réseau"
     }

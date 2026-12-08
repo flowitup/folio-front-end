@@ -60,7 +60,7 @@ describe("InvoiceAttachments file size", () => {
   it.each([
     ["fr", 45, "45 o"],
     ["fr", 3686, "3,6 Ko"],
-    ["en", 3686, "3.6 KB"],
+    ["en", 3686, "3,6 KB"], // C6 digits in every language
     ["vi", 1572864, "1,5 MB"],
   ] as const)("shows %s sizes in the reader's units (%i bytes → %s)", async (locale, size, expected) => {
     vi.mocked(fetchAttachments).mockResolvedValue([{ ...PDF, size_bytes: size }]);

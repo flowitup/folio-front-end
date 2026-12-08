@@ -41,7 +41,7 @@ import { listBillingDocumentsAction } from "@/app/[locale]/(app)/billing/_action
 import type { BillingDocument, BillingDocumentKind } from "@/types/billing";
 import { billingStatusLabel } from "@/lib/billing/status-label";
 import { kindToSegment } from "@/lib/billing/url-helpers";
-import { formatDate } from "@/lib/utils/formatters";
+import { formatDate, formatMoney } from "@/lib/utils/formatters";
 import { toIsoDate } from "@/lib/billing/document-payload";
 
 /** Documents of each kind fetched per page. */
@@ -50,10 +50,7 @@ const PAGE_SIZE = 25;
 function formatTTC(value: string): string {
   const n = Number(value);
   if (Number.isNaN(n)) return value;
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-  }).format(n);
+  return formatMoney(n);
 }
 
 // ---------------------------------------------------------------------------

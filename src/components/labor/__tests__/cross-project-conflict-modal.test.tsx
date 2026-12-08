@@ -61,7 +61,7 @@ function renderModal(overrides = {}) {
 describe("CrossProjectConflictModal", () => {
   it("names the day being logged instead of saying 'today'", () => {
     renderModal();
-    expect(screen.getByText("modalBody(20 septembre)")).toBeInTheDocument();
+    expect(screen.getByText("modalBody(20/09)")).toBeInTheDocument();
   });
 
 

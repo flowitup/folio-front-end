@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations, useFormatter } from "next-intl";
-import { dayKeyToUtcNoon, parisDayKey } from "@/lib/utils/paris-day";
+import { useTranslations } from "next-intl";
+import { parisDayKey } from "@/lib/utils/paris-day";
 import { AlertCircle, Camera, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PhotoThumb } from "./photo-thumb";
@@ -10,6 +10,7 @@ import { PhotosUpload } from "./photos-upload";
 import { PhotoLightbox } from "./photo-lightbox";
 import { loadMorePhotosAction } from "./actions";
 import type { ProjectPhoto } from "@/lib/api/project-photos";
+import { formatDate, NO_VALUE } from "@/lib/utils/formatters";
 
 /** Page size of the photo list; page.tsx and loadMorePhotosAction use the same. */
 const PER_PAGE = 50;
@@ -37,7 +38,6 @@ export function PhotosGallery({
   canEdit,
 }: Props) {
   const t = useTranslations("photos");
-  const format = useFormatter();
 
   const [photos, setPhotos] = useState<ProjectPhoto[]>(initialPhotos);
   const [total, setTotal] = useState(initialTotal);
@@ -128,16 +128,9 @@ export function PhotosGallery({
       if (dateKey === "unknown") {
         label = "—";
       } else {
-        try {
-          label = format.dateTime(dayKeyToUtcNoon(dateKey), {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            timeZone: "UTC",
-          });
-        } catch {
-          label = dateKey;
-        }
+        // C6: the day as dd/MM/yyyy ("08/12/2026"), the gallery's (Paris) day.
+        label = formatDate(dateKey);
+        if (label === NO_VALUE) label = dateKey;
       }
       group = { dateKey, label, photos: [] };
       seen.set(dateKey, group);

@@ -144,7 +144,7 @@ describe("DashboardPage — company scope", () => {
     renderDashboard();
     const attention = await screen.findByTestId("company-attention");
     // July 2026: Ân worked 5 days (500 €) on each project, nothing paid yet.
-    expect(await within(attention).findByText(/July 2026 wages: 1\s000 € still owed · 1 worker/)).toBeInTheDocument();
+    expect(await within(attention).findByText(/July 2026 wages: 1\s000,00\s€ still owed · 1 worker/)).toBeInTheDocument();
     // "Spent" is named as all-time, once.
     expect(screen.getAllByText("Spent to date")).toHaveLength(1);
     expect(screen.queryByText("Spent")).toBeNull();
@@ -156,7 +156,7 @@ describe("DashboardPage — company scope", () => {
     // The footnote sits right under the band.
     expect(screen.getByTestId("company-overview-band").nextElementSibling).toBe(screen.getByTestId("company-footnote"));
     // Worker line: days and what was paid, not days alone.
-    expect(within(screen.getByTestId("company-wages")).getByText(/10 days · paid 0 €/)).toBeInTheDocument();
+    expect(within(screen.getByTestId("company-wages")).getByText(/10 days · paid 0,00 €/)).toBeInTheDocument();
     // The KPI tiles size to the band (container query), not to the window,
     // so four tiles never squeeze their amounts out of the band.
     expect(screen.getByTestId("company-kpis").parentElement!.className).toContain("@container");

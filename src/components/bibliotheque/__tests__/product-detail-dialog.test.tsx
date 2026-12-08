@@ -464,7 +464,7 @@ describe("ProductDetailDialog", () => {
     await waitFor(() => expect(screen.getByRole("table")).toBeInTheDocument());
     const table = screen.getByRole("table");
     expect(table.textContent).not.toContain("1.0000");
-    expect(within(table).getByText("2.5")).toBeInTheDocument();
+    expect(within(table).getByText("2,5")).toBeInTheDocument();
   });
 
   it("sorts purchase history by purchased_at DESC", async () => {

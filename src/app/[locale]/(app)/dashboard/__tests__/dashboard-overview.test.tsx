@@ -248,8 +248,8 @@ describe("DashboardPage — money panel figures", () => {
     // company purse also happens to show "500 €" for its own spent figure.
     const spentThisMonthLabel = moneyPanel.getByText("Spent this month");
     expect(spentThisMonthLabel.nextElementSibling?.textContent).toBe(formatEURWhole(500));
-    // +25% vs June (400 → 500).
-    expect(moneyPanel.getByText(/\+25% vs Jun/)).toBeInTheDocument();
+    // +25 % vs June (400 → 500).
+    expect(moneyPanel.getByText(/\+25\s% vs Jun/)).toBeInTheDocument();
 
     // Refundable pills: the single 400 € expense is owed back by BOTH channels
     // (company hasn't reimbursed, bank hasn't refunded), so it counts in each.
@@ -517,7 +517,7 @@ describe("DashboardPage — remaining is the credit minus total expenses", () =>
     await waitFor(() =>
       expect(norm(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent)).toBe(eur(6500))
     );
-    expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toBe(`35% of credit spent · ${eur(3500)} (all expenses)`);
+    expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toBe(`35 % of credit spent · ${eur(3500)} (all expenses)`);
   });
 
   it("shows a remaining that adds up with the spent and credit, to the cent", async () => {

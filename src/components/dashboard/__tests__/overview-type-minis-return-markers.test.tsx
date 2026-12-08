@@ -77,7 +77,7 @@ describe("OverviewTypeMinis — return markers", () => {
     const tip = marker.querySelector("[data-tip]")!.getAttribute("data-tip")!;
     const [, value, meta] = tip.split("|");
     // The credit, not the month's net total.
-    expect(value.replace(/[^0-9-]/g, "")).toBe("-250");
+    expect(value).toBe("\u2212250,00\u00a0€");
     expect(meta).toContain("returnsReceived");
     expect(meta).toContain('"n":1');
   });

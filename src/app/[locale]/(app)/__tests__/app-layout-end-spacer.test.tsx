@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render, screen } from "@testing-library/react";
 
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+let mockPath = "/vi/projects/p1/invoices";
+vi.mock("next/navigation", () => ({ redirect: vi.fn(), usePathname: () => mockPath }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "vi",
@@ -97,5 +98,27 @@ describe("app layout end spacer on desktop (L0-01 a)", () => {
     const spacer = screen.getByTestId("desktop-end-spacer");
     expect(spacer).toHaveClass(`h-[calc(${clear}/var(--app-zoom))]`, "hidden", "lg:block");
     expect(spacer).toHaveAttribute("aria-hidden");
+  });
+});
+
+describe("right lane for the chat button from 1360 px (J1-009, J3-005)", () => {
+  const css = readFileSync(path.resolve(__dirname, "../../../globals.css"), "utf8");
+
+  it("is 96 px on screen, divided by the zoom, from 1360 px only", () => {
+    expect(css).toMatch(
+      /@media \(min-width: 1360px\) \{\s*\.app-zoom\[data-right-lane="on"\] \{ padding-right: calc\(96px \/ var\(--app-zoom\)\); \}/
+    );
+  });
+
+  it("is on for the pages and off on the frozen Dự toán page", async () => {
+    mockPath = "/vi/projects/p1/invoices";
+    const { unmount } = render(await AppLayout({ children: <p>page</p> }));
+    expect(document.querySelector("#main-content > .app-zoom")).toHaveAttribute("data-right-lane", "on");
+    unmount();
+
+    mockPath = "/fr/projects/p1/chiffrage";
+    render(await AppLayout({ children: <p>page</p> }));
+    expect(document.querySelector("#main-content > .app-zoom")).toHaveAttribute("data-right-lane", "off");
+    mockPath = "/vi/projects/p1/invoices";
   });
 });

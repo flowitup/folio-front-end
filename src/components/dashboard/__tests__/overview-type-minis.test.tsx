@@ -49,10 +49,11 @@ describe("OverviewTypeMinis totals", () => {
   it("shows type totals that add up to the 6-month total", () => {
     const { container } = renderMinis("en", buckets([1500.5, 449.6, 99.9]));
     const text = (container.textContent ?? "").replace(/[  ]/g, " ");
-    expect(text).toContain("1 500 €");
-    expect(text).toContain("450 €");
-    expect(text).toContain("100 €");
-    expect(text).toContain("2 050 €");
+    // C6: to the cent, and to the cent the parts add up to the total.
+    expect(text).toContain("1 500,50 €");
+    expect(text).toContain("449,60 €");
+    expect(text).toContain("99,90 €");
+    expect(text).toContain("2 050,00 €");
     expect(screen.queryByText(/1 501/)).toBeNull();
   });
 });
@@ -64,7 +65,7 @@ describe("OverviewTypeMinis screen-reader table", () => {
     renderMinis("en", b);
     const table = screen.getAllByRole("table")[0];
     expect(table).toHaveTextContent("Sep 2026");
-    expect(table.textContent?.replace(/[\u202f\u00a0]/g, " ")).toContain("-50 €");
+    expect(table.textContent?.replace(/[\u202f\u00a0]/g, " ")).toContain("\u221250,00 €");
     expect(table).toHaveTextContent(/return/i);
   });
 });
@@ -114,7 +115,7 @@ describe("OverviewTypeMinis links and values", () => {
         <OverviewTypeMinis buckets={withSpend()} viewExpenseHref={null} />
       </NextIntlClientProvider>
     );
-    expect(screen.getByTestId("overview-type-value-labor-2026-09").textContent).toMatch(/1\.2K/);
+    expect(screen.getByTestId("overview-type-value-labor-2026-09").textContent).toBe("1,2\u00a0k€");
     const delta = screen.getByTestId("overview-type-delta-labor");
     expect(delta.textContent).toMatch(/Aug/);
     expect(delta.textContent).toMatch(/16/);
@@ -205,7 +206,7 @@ describe("OverviewTypeMinis empty month and empty base (L0-18)", () => {
 
   it("keeps the percentage otherwise, a month a return nets to 0 included", () => {
     renderMinis("en", labor({ total: 0, count: 1, credited: -120, creditCount: 1 }, -100));
-    expect(screen.getByTestId("overview-type-delta-labor").textContent).toMatch(/^[−-]100% vs Aug 1–8$/);
+    expect(screen.getByTestId("overview-type-delta-labor").textContent).toBe("\u2212100\u00a0% vs Aug 1–8");
     expect(screen.queryByTestId("overview-type-no-spend-labor")).toBeNull();
   });
 

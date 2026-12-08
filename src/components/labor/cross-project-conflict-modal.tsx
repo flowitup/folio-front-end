@@ -12,8 +12,7 @@
  * Plan: 260512-2341-labor-calendar-and-bulk-log → phase-04 (4c).
  */
 
-import { useLocale, useTranslations } from "next-intl";
-import { dayKeyToUtcNoon } from "@/lib/utils/paris-day";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
 import {
@@ -26,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import type { ConflictGroup, ShiftType } from "@/types/labor";
+import { formatDayMonth } from "@/lib/utils/formatters";
 
 interface CrossProjectConflictModalProps {
   open: boolean;
@@ -48,7 +48,6 @@ export function CrossProjectConflictModal({
   onConfirm,
 }: CrossProjectConflictModalProps) {
   const t = useTranslations("labor.conflict");
-  const locale = useLocale();
   const tLabor = useTranslations("labor");
 
   const shiftLabel: Record<ShiftType, string> = {
@@ -67,11 +66,7 @@ export function CrossProjectConflictModal({
           </DialogTitle>
           <DialogDescription>
             {t("modalBody", {
-              date: new Intl.DateTimeFormat(locale, {
-                day: "numeric",
-                month: "long",
-                timeZone: "UTC",
-              }).format(dayKeyToUtcNoon(date)),
+              date: formatDayMonth(date),
             })}
           </DialogDescription>
         </DialogHeader>

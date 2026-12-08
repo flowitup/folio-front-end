@@ -16,23 +16,52 @@
   --paper-2: #efe9de;
   --ink: #1a1a1a;
   --ink-2: #2c2a26;
-  /* Text tokens meet WCAG AA: --muted 4.9:1 on paper (was #8a8479, 3.3:1),
-     --muted-2 3.3:1 for chart ticks and secondary glyphs (was #b8b1a4, 1.9:1). */
-  --muted: #6b665d;
+  /* Colour values follow design-spec §1.1 (light column; the web has no dark
+     mode). Today's names keep their place; the keys marked "new" there are
+     added below. Text tokens meet WCAG AA: --muted 5.8:1 on paper, 6.5:1 on
+     card. --muted-2 3.3:1 is for chart ticks and glyphs, never for text. */
+  --muted: #625d54;
   --muted-2: #8a8479;
   --line: #e3dccd;
   --line-2: #d6cdbb;
+  /* Edge of a control on a card (outline buttons, inputs): 3.5:1 on card,
+     3.2:1 on paper. */
+  --line-strong: #8f877a;
   --card-paper: #ffffff;
+  /* The orange fill is 2.7:1 on white: decoration and fills only. Text on it
+     is --on-accent (ink, 6.5:1), never white. */
   --accent: #e8843c;
-  /* Accent as text: 4.6:1 on paper (the fill #e8843c is 2.4:1, decoration only). */
-  --accent-ink: #a35a1f;
+  --on-accent: #1a1a1a;
+  /* Orange text and links: 5.4:1 on paper, 5.0:1 on its tint. */
+  --accent-ink: #97501a;
   --accent-tint: #fbe7d4;
+  /* Fills (dots, bars, small marks). Text on a tint uses the matching *-ink. */
   --positive: #5a7a4a;
   --positive-tint: #e6ecdc;
+  --positive-ink: #3f6131;
   --warning: #c98e2b;
   --warning-tint: #f5e9cf;
+  --warning-ink: #875c10;
   --negative: #b3543d;
   --negative-tint: #f3dccf;
+  --negative-ink: #9e3f2a;
+
+  /* The dark money band (hero) and its parts. */
+  --hero: #1a1a1a;
+  --hero-tile: #2c2a26;
+  --hero-track: #3a3631;
+  --hero-ink: #f5f1ea;
+  --hero-muted: #b5ada0;
+  --hero-line: #45403a;
+
+  /* Chart series (mockup --s1 to --s3) and grid. Blue lives only in charts. */
+  --series-1: #dd7630;
+  --series-2: #3b6ea5;
+  --series-3: #8c8478;
+  --chart-grid: #ece6da;
+
+  /* Behind dialogs and sheets. */
+  --scrim: rgba(26, 26, 26, 0.42);
 
   /* chat (Messenger look) */
   --chat-blue: #0084ff;
@@ -43,13 +72,14 @@
   --chat-link: #0057b8;
   --chat-input: #eef0f3;
 
-  /* shape */
-  --radius: 14px;
-  --radius-sm-token: 10px;
+  /* shape (design-spec §1.4, L11): 8 controls, 12 popovers, 16 cards, 999
+     pills. --radius is the card radius; inside the zoom it is 16 on screen. */
+  --radius: 16px;
+  --radius-sm-token: 8px;
   --radius-pill: 999px;
 
   /* shadows (very soft) */
-  --shadow-card: 0 1px 0 rgba(26, 26, 26, 0.02), 0 8px 24px -16px rgba(26, 26, 26, 0.08);
+  --shadow-card: 0 1px 0 rgba(26, 26, 26, 0.03), 0 10px 28px -18px rgba(26, 26, 26, 0.18);
   --shadow-task: 0 4px 12px -6px rgba(0, 0, 0, 0.12);
   --shadow-focus: 0 0 0 3px rgba(26, 26, 26, 0.35);
 
@@ -129,11 +159,50 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: var(--radius);
-  --radius-xl: 18px;
-  --radius-2xl: 22px;
+  /* design-spec §1.1 keys, as utilities (text-positive-ink, border-line-strong…) */
+  --color-line-strong: var(--line-strong);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-positive-ink: var(--positive-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-negative-ink: var(--negative-ink);
+  --color-hero: var(--hero);
+  --color-hero-tile: var(--hero-tile);
+  --color-hero-track: var(--hero-track);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-chart-grid: var(--chart-grid);
+  --color-scrim: var(--scrim);
+  /* Type steps of design-spec §1.3, in px on screen (see --zoom-here).
+     A leading-* class still wins over the step's line height. */
+  --text-step-1: calc(12px / var(--zoom-here));
+  --text-step-1--line-height: 1.45;
+  --text-step-2: calc(13px / var(--zoom-here));
+  --text-step-2--line-height: 1.45;
+  --text-step-3: calc(14px / var(--zoom-here));
+  --text-step-3--line-height: 1.45;
+  --text-step-4: calc(16px / var(--zoom-here));
+  --text-step-4--line-height: 1.3;
+  --text-step-5: calc(20px / var(--zoom-here));
+  --text-step-5--line-height: 1.3;
+  --text-step-6: calc(28px / var(--zoom-here));
+  --text-step-6--line-height: 1.15;
+  --text-step-7: calc(40px / var(--zoom-here));
+  --text-step-7--line-height: 1.1;
+  /* text-xs is the smallest size there is: 12 px on screen (L5). */
+  --text-xs: calc(12px / var(--zoom-here));
+  --text-xs--line-height: calc(1 / 0.75);
+  /* Radii in px on screen (design-spec §1.4): 8 for controls, 16 for cards;
+     the mockups' 10, 14, 18 and 22 round to this set. */
+  --radius-sm: calc(8px / var(--zoom-here));
+  --radius-md: calc(8px / var(--zoom-here));
+  --radius-lg: calc(16px / var(--zoom-here));
+  --radius-xl: calc(16px / var(--zoom-here));
+  --radius-2xl: calc(16px / var(--zoom-here));
 }
 
 html,
@@ -179,17 +248,29 @@ body {
   letter-spacing: -0.01em;
 }
 
+/* Numbers (design-spec §1.3, L6): Inter with tabular figures, so amounts
+   line up in columns. JetBrains Mono stays only for codes (font-mono, e.g.
+   VIT-2026-0092). font-variant-numeric keeps the body's Inter features. */
 .num {
-  font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
-  font-feature-settings: "tnum", "zero";
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
+/* Small labels (L5): 12 px on screen, sentence case, no letter-spacing.
+   The class keeps its name; it no longer capitalises. */
 .label-cap {
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: calc(12px / var(--zoom-here));
+  letter-spacing: 0;
   color: var(--muted);
   font-weight: 500;
+}
+/* Sentence case for labels whose text starts in lower case ("còn lại"):
+   the CSS capital used to hide it. ::first-letter only reaches block boxes
+   (a div, a table cell), not flex or inline ones. */
+.label-cap::first-letter,
+table.ledger th::first-letter,
+.pop-label::first-letter {
+  text-transform: uppercase;
 }
 
 .hairline {
@@ -204,7 +285,12 @@ body {
 /* App shell content scale: none on phones and tablets (small text, iOS
    focus-zoom on inputs), 0.9 on desktop so less scrolling is needed. Used by
    the (app) layout and by overlays that must match the scaled content. */
-:root { --app-zoom: 1; }
+/* Sizes on screen (design-spec §1.3): the size in code is the size on screen
+   divided by the zoom of the content it sits in. --zoom-here is that zoom: 1
+   outside the scaled content (sidebar, dialogs, popovers, phones) and
+   --app-zoom inside it. The type steps (text-step-1 … text-step-7) and any
+   calc(Npx / var(--zoom-here)) use it, so one class is right in both places. */
+:root { --app-zoom: 1; --zoom-here: 1; }
 @media (min-width: 1024px) {
   :root { --app-zoom: 0.9; }
 
@@ -215,8 +301,6 @@ body {
     font-size: max(13.5px, 1em);
   }
   .app-zoom .stamp {
-    font-size: 13.4px;
-    letter-spacing: 0.04em;
     white-space: nowrap;
   }
   .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):is(
@@ -225,7 +309,43 @@ body {
     font-size: 13.5px;
   }
 }
-.app-zoom { zoom: var(--app-zoom); }
+.app-zoom { zoom: var(--app-zoom); --zoom-here: var(--app-zoom); }
+/* The card radius, 16 on screen inside the zoom too (var(--radius) users). */
+.app-zoom { --radius: calc(16px / var(--app-zoom)); }
+
+/* J1-009 / J3-005 (design-spec §4, web): from 1360 px the content keeps a
+   96 px lane on the right, in px on screen, so the floating chat button
+   (52 px, 24 px from the corner) never covers the end of the last column.
+   Below 1360 there is no lane. The Dự toán page has none (ZoomContent). */
+@media (min-width: 1360px) {
+  .app-zoom[data-right-lane="on"] { padding-right: calc(96px / var(--app-zoom)); }
+}
+
+/* L5, no text under 12 px on screen. Sizes still written in code below that
+   floor are drawn at 12 px on screen until each screen moves to the type
+   steps: text-[9px] … text-[11.5px] everywhere, and inside the 0.9 content
+   also text-[12px] … text-[13px] (11.7 px on screen). An element that also
+   sets a size for a breakpoint or a state (md:text-[15px], lg:text-sm) is
+   left alone, so the floor never makes text smaller; a state colour
+   (hover:text-[var(--ink)]) does not count. Inline style sizes are not
+   covered. */
+:is([class*="text-[9"], [class*="text-[10"], [class*="text-[11"]):not(:is([class*=":text-[1"], [class*=":text-[2"], [class*=":text-[3"], [class*=":text-[4"], [class*=":text-[5"], [class*=":text-[6"], [class*=":text-[7"], [class*=":text-[8"], [class*=":text-[9"], [class*=":text-[calc"], [class*=":text-xs"], [class*=":text-sm"], [class*=":text-base"], [class*=":text-lg"], [class*=":text-xl"], [class*=":text-2xl"], [class*=":text-3xl"], [class*=":text-step"])) {
+  font-size: 12px;
+}
+.app-zoom :is([class*="text-[9"], [class*="text-[10"], [class*="text-[11"], [class*="text-[12"], [class*="text-[13px"]):not(:is([class*=":text-[1"], [class*=":text-[2"], [class*=":text-[3"], [class*=":text-[4"], [class*=":text-[5"], [class*=":text-[6"], [class*=":text-[7"], [class*=":text-[8"], [class*=":text-[9"], [class*=":text-[calc"], [class*=":text-xs"], [class*=":text-sm"], [class*=":text-base"], [class*=":text-lg"], [class*=":text-xl"], [class*=":text-2xl"], [class*=":text-3xl"], [class*=":text-step"])) {
+  font-size: calc(12px / var(--app-zoom));
+}
+
+/* Loading blocks (ui/skeleton.tsx, design-spec §2.6): pulse 1 -> 0.55 -> 1 in
+   1.2 s; still when the user asks for reduced motion. */
+@keyframes folio-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.folio-skeleton { animation: folio-skeleton-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .folio-skeleton { animation: none; }
+}
 
 /* "Skip to content": the first thing Tab reaches, visible only when focused. */
 .skip-link {
@@ -265,54 +385,56 @@ body {
     border-radius: var(--radius);
   }
 
-  /* Buttons */
+  /* Buttons (design-spec §2.1, L1): 40 px high on screen, radius 8, 14 px
+     label; sizes divided by --zoom-here like the Button component. The main
+     button is orange with an ink label (6.5:1), never ink or white. Hover
+     mixes 6 % ink into the fill. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 9px 14px;
-    font-size: 13px;
+    min-height: calc(40px / var(--zoom-here));
+    padding: calc(8px / var(--zoom-here)) calc(14px / var(--zoom-here));
+    font-size: calc(14px / var(--zoom-here));
     font-weight: 500;
-    border-radius: 10px;
-    transition: all var(--transition-base);
+    border-radius: calc(8px / var(--zoom-here));
+    transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
     cursor: pointer;
     border: 1px solid transparent;
     white-space: nowrap;
-    line-height: 1;
+    line-height: 1.2;
   }
 
-  .btn-primary {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .btn-primary:hover {
-    background: var(--ink-2);
-    transform: translateY(-1px);
-  }
-
+  .btn-primary,
   .btn-accent {
     background: var(--accent);
-    /* Ink on the accent fill: 6.5:1 (white was 2.7:1). */
-    color: var(--ink);
+    color: var(--on-accent);
+    font-weight: 600;
   }
+  .btn-primary:hover,
   .btn-accent:hover {
-    background: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent), var(--ink) 6%);
+  }
+  .btn-primary:active,
+  .btn-accent:active {
+    background: color-mix(in srgb, var(--accent), var(--ink) 10%);
   }
 
+  /* Outline: an edge of 3.5:1 on a card (--line-strong), ink label. */
   .btn-ghost {
     background: transparent;
-    color: var(--ink-2);
-    border-color: var(--line-2);
+    color: var(--ink);
+    border-color: var(--line-strong);
   }
   .btn-ghost:hover {
-    background: rgba(255, 255, 255, 0.6);
-    border-color: #c9bfa9;
+    background: color-mix(in srgb, var(--card-paper), var(--ink) 6%);
   }
 
   .btn-quiet {
     background: transparent;
     color: var(--ink-2);
+    min-height: 0;
     padding: 6px 8px;
   }
   .btn-quiet:hover {
@@ -330,9 +452,9 @@ body {
   .folio-input {
     background: var(--card-paper);
     border: 1px solid var(--line-2);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     padding: 9px 12px;
-    font-size: 13px;
+    font-size: calc(14px / var(--zoom-here));
     color: var(--ink);
     transition: border-color var(--transition-base), box-shadow var(--transition-base);
     width: 100%;
@@ -343,7 +465,7 @@ body {
     box-shadow: var(--shadow-focus);
   }
   .folio-input::placeholder {
-    color: var(--muted-2);
+    color: var(--muted);
   }
 
   /* Folio month picker — paper-toned styled trigger that overlays a
@@ -355,9 +477,9 @@ body {
     padding: 8px 10px 8px 12px;
     background: var(--paper-2);
     border: 1px solid var(--line-2);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(13px / var(--zoom-here));
     font-weight: 500;
     line-height: 1;
     /* Keep "Tous les mois" / long month names on one line in narrow headers. */
@@ -384,9 +506,9 @@ body {
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    font-size: 13.5px;
+    font-size: calc(14px / var(--zoom-here));
     color: var(--ink-2);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     cursor: pointer;
     transition: background var(--transition-fast), color var(--transition-fast);
     position: relative;
@@ -411,9 +533,9 @@ body {
     padding: 3px 8px;
     border: 1px solid var(--line-2);
     border-radius: 999px;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    /* 12 px on screen, sentence case (L5). */
+    font-size: calc(12px / var(--zoom-here));
+    letter-spacing: 0;
     color: var(--ink-2);
     background: rgba(255, 255, 255, 0.5);
     line-height: 1.4;
@@ -422,25 +544,26 @@ body {
   .stamp.accent {
     background: var(--accent-tint);
     border-color: #f1c8a3;
-    /* A shade darker than --accent-ink: 5.0:1 on the tint (4.3:1 failed AA
-       for the 11px label). */
-    color: #97501a;
+    /* 5.0:1 on the tint. */
+    color: var(--accent-ink);
   }
   .stamp.positive {
     background: var(--positive-tint);
     border-color: #d2deb8;
-    color: #4a6a3a;
+    /* 5.9:1 on the tint. */
+    color: var(--positive-ink);
   }
   .stamp.warning {
     background: var(--warning-tint);
     border-color: #e8d199;
-    /* 4.9:1 on the tint (#8e6418 was 4.4:1, under AA for the 11px label). */
-    color: #875c10;
+    /* 4.9:1 on the tint. */
+    color: var(--warning-ink);
   }
   .stamp.negative {
     background: var(--negative-tint);
     border-color: #e6c0ad;
-    color: #8a3924;
+    /* 5.0:1 on the tint. */
+    color: var(--negative-ink);
   }
 
   /* Phase ribbon */
@@ -535,11 +658,10 @@ body {
     border-collapse: separate;
     border-spacing: 0;
   }
+  /* Headers 12 px on screen in sentence case, cells 14 (design-spec §1.3). */
   table.ledger th {
     text-align: left;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    font-size: calc(12px / var(--zoom-here));
     color: var(--muted);
     font-weight: 500;
     padding: 12px 16px;
@@ -548,7 +670,7 @@ body {
   }
   table.ledger td {
     padding: 14px 16px;
-    font-size: 13.5px;
+    font-size: calc(14px / var(--zoom-here));
     border-bottom: 1px solid var(--line);
     color: var(--ink-2);
   }
@@ -615,7 +737,7 @@ body {
     border-radius: 999px;
     background: var(--ink);
     color: var(--paper);
-    font-size: 11px;
+    font-size: calc(12px / var(--zoom-here));
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -638,12 +760,12 @@ body {
     display: inline-flex;
     background: var(--paper-2);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: calc(8px / var(--zoom-here));
     padding: 3px;
     gap: 2px;
   }
   .seg button {
-    font-size: 12.5px;
+    font-size: calc(13px / var(--zoom-here));
     padding: 6px 12px;
     border-radius: 7px;
     color: var(--ink-2);
@@ -764,8 +886,8 @@ body {
   flex: 1; min-width: 0; border: none; background: transparent; outline: none;
   font-size: 15px; font-weight: 500; color: var(--ink); padding: 4px 0;
 }
-.quickadd-input::placeholder { color: var(--muted-2); font-weight: 500; }
-.quickadd-hint { font-size: 11.5px; color: var(--muted-2); white-space: nowrap; }
+.quickadd-input::placeholder { color: var(--muted); font-weight: 500; }
+.quickadd-hint { font-size: calc(12px / var(--zoom-here)); color: var(--muted); white-space: nowrap; }
 /* At 375 the French hint ran past the card: let it wrap beside the input instead. */
 @media (max-width: 639px) {
   .quickadd-hint { white-space: normal; text-align: right; max-width: 40%; line-height: 1.3; }
@@ -780,7 +902,7 @@ body {
   width: 100%; border: none; background: transparent; outline: none; resize: none;
   font-size: 14px; color: var(--ink-2); line-height: 1.55; font-family: inherit;
 }
-.quickadd-body::placeholder { color: var(--muted-2); }
+.quickadd-body::placeholder { color: var(--muted); }
 .quickadd-controls {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;
 }
@@ -789,7 +911,7 @@ body {
 .pill {
   display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px;
   border-radius: 999px; border: 1px solid var(--line-2); background: var(--paper-2);
-  font-size: 12.5px; font-weight: 500; color: var(--ink-2); cursor: pointer;
+  font-size: calc(13px / var(--zoom-here)); font-weight: 500; color: var(--ink-2); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
   white-space: nowrap; position: relative;
 }
@@ -811,12 +933,12 @@ body {
 .pop-item {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
   padding: 8px 10px; border-radius: 8px; border: none; background: transparent;
-  font-size: 13px; color: var(--ink-2); cursor: pointer;
+  font-size: calc(14px / var(--zoom-here)); color: var(--ink-2); cursor: pointer;
 }
 .pop-item:hover { background: var(--paper-2); }
 .pop-item.sel { color: var(--ink); font-weight: 600; }
 .pop-label {
-  font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+  font-size: calc(12px / var(--zoom-here)); letter-spacing: 0;
   color: var(--muted); font-weight: 600; padding: 8px 10px 4px;
 }
 
@@ -830,7 +952,7 @@ body {
   font-family: var(--font-display); font-size: 18px; font-weight: 600;
   margin: 0; letter-spacing: -0.01em;
 }
-.agenda-head .count { margin-left: auto; font-size: 12px; color: var(--muted); }
+.agenda-head .count { margin-left: auto; font-size: calc(12px / var(--zoom-here)); color: var(--muted); }
 .agenda-head .rule { flex: 1; height: 1px; background: var(--line); align-self: center; }
 
 /* ─── Toolbar / filters ─── */
@@ -839,26 +961,26 @@ body {
 .chip {
   display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px;
   border-radius: 999px; border: 1px solid var(--line-2); background: var(--paper-2);
-  font-size: 12.5px; font-weight: 500; color: var(--ink-2); cursor: pointer;
+  font-size: calc(13px / var(--zoom-here)); font-weight: 500; color: var(--ink-2); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 .chip:hover { background: #fff; border-color: #c9bfa9; }
 .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.chip .chip-n { font-size: 11px; color: var(--muted); }
+.chip .chip-n { font-size: calc(12px / var(--zoom-here)); color: var(--muted); }
 .chip.on .chip-n { color: var(--paper); opacity: 0.65; }
 
 .search-field {
   display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
-  border-radius: 10px; border: 1px solid var(--line-2); background: var(--card-paper);
+  border-radius: calc(8px / var(--zoom-here)); border: 1px solid var(--line-2); background: var(--card-paper);
   color: var(--muted); margin-left: auto; min-width: 210px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .search-field:focus-within { border-color: var(--ink); box-shadow: var(--shadow-focus); }
 .search-field input {
   border: none; background: transparent; outline: none;
-  font-size: 13px; color: var(--ink); flex: 1; min-width: 0;
+  font-size: calc(14px / var(--zoom-here)); color: var(--ink); flex: 1; min-width: 0;
 }
-.search-field input::placeholder { color: var(--muted-2); }
+.search-field input::placeholder { color: var(--muted); }
 .search-clear {
   border: none; background: transparent; cursor: pointer;
   color: var(--muted); display: inline-flex; padding: 2px;
@@ -884,8 +1006,8 @@ body {
 }
 .nc-tag {
   display: inline-flex; align-items: center; gap: 7px;
-  font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em;
-  color: var(--muted); text-transform: uppercase;
+  font-size: calc(12px / var(--zoom-here)); font-weight: 600; letter-spacing: 0;
+  color: var(--muted);
 }
 /* Edit/delete revealed on hover or keyboard focus, but only where the device
    can hover: on touch screens nothing reveals them, and invisible buttons that
@@ -902,17 +1024,17 @@ body {
 }
 .nc-title { font-size: 16.5px; font-weight: 600; color: var(--ink); margin: 0 0 7px; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .nc-body {
-  font-size: 13px; color: var(--ink-2); line-height: 1.6; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: calc(14px / var(--zoom-here)); color: var(--ink-2); line-height: 1.6; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden;
 }
 /* "Show more" on a long note: the whole text, for every role. */
 .nc-body.expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .nc-more {
   margin-top: 6px; padding: 4px 0; border: none; background: none; cursor: pointer;
-  font-size: 12px; font-weight: 600; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px;
+  font-size: calc(12px / var(--zoom-here)); font-weight: 600; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px;
 }
-.nc-foot { display: flex; align-items: center; gap: 6px; margin-top: 13px; font-size: 11px; color: var(--muted-2); }
-.nc-foot svg { color: var(--muted-2); }
+.nc-foot { display: flex; align-items: center; gap: 6px; margin-top: 13px; font-size: calc(12px / var(--zoom-here)); color: var(--muted); }
+.nc-foot svg { color: var(--muted); }
 
 /* done-state modifier — dims card, strikes through title */
 .note-card.done { opacity: .72; }
@@ -931,13 +1053,13 @@ body {
   width: 100%; border: none; background: transparent; outline: none;
   font-size: 16px; font-weight: 600; color: var(--ink); padding: 2px 0;
 }
-.editor-title::placeholder { color: var(--muted-2); }
+.editor-title::placeholder { color: var(--muted); }
 .editor-desc {
   width: 100%; border: none; background: transparent; outline: none; resize: none;
-  font-size: 13px; color: var(--ink-2); padding: 2px 0; margin-top: 4px; line-height: 1.55;
+  font-size: calc(14px / var(--zoom-here)); color: var(--ink-2); padding: 2px 0; margin-top: 4px; line-height: 1.55;
   font-family: inherit;
 }
-.editor-desc::placeholder { color: var(--muted-2); }
+.editor-desc::placeholder { color: var(--muted); }
 .editor-actions {
   display: flex; align-items: center; gap: 8px;
   margin-top: 13px; padding-top: 13px; border-top: 1px solid var(--line);
@@ -956,14 +1078,14 @@ body {
 .empty-state { text-align: center; padding: 60px 20px; }
 .empty-glyph {
   width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 16px;
-  background: var(--paper-2); border: 1px solid var(--line); color: var(--muted-2);
+  background: var(--paper-2); border: 1px solid var(--line); color: var(--muted);
   display: flex; align-items: center; justify-content: center;
 }
 .empty-state h3 {
   font-family: var(--font-display); font-size: 22px; font-weight: 600;
   margin: 0 0 6px; color: var(--ink);
 }
-.empty-state p { font-size: 13.5px; color: var(--muted); margin: 0; }
+.empty-state p { font-size: calc(14px / var(--zoom-here)); color: var(--muted); margin: 0; }
 
 /* ─── Clickable chart marks (useChartLink) ─── */
 [role="link"][data-href] { cursor: pointer; }

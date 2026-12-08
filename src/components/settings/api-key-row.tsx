@@ -11,13 +11,10 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { ApiKey } from "@/lib/api/api-keys";
+import { formatDate } from "@/lib/utils/formatters";
 
-function formatKeyDate(iso: string, locale: string): string {
-  return new Date(iso).toLocaleDateString(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+function formatKeyDate(iso: string, _locale: string): string {
+  return formatDate(iso);
 }
 
 interface ApiKeyRowProps {

@@ -13,6 +13,7 @@ import { SessionFreshness } from "@/components/layout/session-freshness";
 import { ChatProvider } from "@/context/ChatContext";
 import { ChatFab } from "@/components/chat/chat-fab";
 import { ChatDrawer } from "@/components/chat/chat-drawer";
+import { ZoomContent } from "@/components/layout/zoom-content";
 
 export default async function AppLayout({
   children,
@@ -72,7 +73,9 @@ export default async function AppLayout({
               their own h-full (percentages resolve across the zoom boundary;
               taller pages simply overflow and scroll as before). */}
           <main id="main-content" tabIndex={-1} className="scroll-area flex-1 pb-[calc(132px+env(safe-area-inset-bottom,0px))] outline-none lg:pb-0">
-            <div className="app-zoom h-full">
+            {/* From 1360 px the zoom box keeps a 96 px right lane for the chat
+                button (ZoomContent, globals.css), except on the Dự toán page. */}
+            <ZoomContent>
               {children}
               {/* main's bottom padding only pads the h-full box, not a long page
                   that overflows it; this spacer keeps a long page's end (e.g. a
@@ -87,7 +90,7 @@ export default async function AppLayout({
                   first screen only): 76px plus 16px of air, in screen pixels, so
                   divided by the zoom it is drawn at. */}
               <div aria-hidden data-testid="desktop-end-spacer" className="hidden h-[calc(92px/var(--app-zoom))] lg:block" />
-            </div>
+            </ZoomContent>
           </main>
         </div>
         <MobileBottomNav />

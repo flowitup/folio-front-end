@@ -5,16 +5,16 @@ import PrivacyPage, { generateMetadata } from "../privacy/page";
 import SupportPage from "../support/page";
 
 describe("legal pages", () => {
-  it("shows the English privacy policy, dated in English, to a Vietnamese reader", async () => {
+  it("shows the English privacy policy, dated in the C6 form, to a Vietnamese reader", async () => {
     render(await PrivacyPage({ params: Promise.resolve({ locale: "vi" }) }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/confidentialité/);
-    expect(screen.getByText(/Last updated: October 16, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Last updated: 16\/10\/2026/)).toBeInTheDocument();
   });
 
   it("keeps the French text for French readers", async () => {
     render(await PrivacyPage({ params: Promise.resolve({ locale: "fr" }) }));
     expect(screen.getByText("Politique de confidentialité")).toBeInTheDocument();
-    expect(screen.getByText(/16 octobre 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/16\/10\/2026/)).toBeInTheDocument();
   });
 
   it("titles the privacy page in the reader's language", async () => {

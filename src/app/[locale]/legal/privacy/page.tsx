@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formatDate } from "@/lib/utils/formatters";
 
 /** The French text for French readers; English for everyone else (no Vietnamese version yet). */
 function isFrench(locale: string): boolean {
@@ -21,13 +22,8 @@ const SUPPORT_EMAIL = "mt.bui.fr@gmail.com";
 /** Date of the last change to the text (YYYY-MM-DD), shown in each language. */
 const UPDATED = "2026-10-16";
 
-function updatedLabel(locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${UPDATED}T12:00:00Z`));
+function updatedLabel(_locale: string): string {
+  return formatDate(UPDATED);
 }
 
 /**

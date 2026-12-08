@@ -116,8 +116,21 @@ export function DateField({
   // bounds only when `rangeMessage` is "field".
   const ownBounds =
     rangeMessage === "field" ? { min, max, today: todayKey } : { today: todayKey };
-  const shown = editing ? draft : value ? formatDate(value) : "";
   const outcome = editing ? parseTypedDate(draft) : null;
+
+  // A day set from outside while a text is typed (an arrow of the labour day
+  // picker, a form reset after saving) replaces that text, unless the text
+  // already reads as that day (the field passed it up itself).
+  const [seenValue, setSeenValue] = useState(value);
+  if (value !== seenValue) {
+    setSeenValue(value);
+    const typedDay = outcome?.kind === "date" ? outcome.value : outcome?.kind === "empty" ? "" : null;
+    if (editing && typedDay !== value) {
+      setEditing(false);
+      setShowError(false);
+    }
+  }
+  const shown = editing ? draft : value ? formatDate(value) : "";
 
   let message: string | null = null;
   if (outcome?.kind === "invalid") {
@@ -140,11 +153,24 @@ export function DateField({
   const errorShown = invalid && showError;
 
   const reportedInvalid = useRef(false);
+  const onInvalidChangeRef = useRef(onInvalidChange);
   useEffect(() => {
+    onInvalidChangeRef.current = onInvalidChange;
     if (reportedInvalid.current === invalid) return;
     reportedInvalid.current = invalid;
     onInvalidChange?.(invalid);
   }, [invalid, onInvalidChange]);
+  // A dialog that closes while the box holds a wrong text unmounts the field:
+  // its save button must not stay blocked at the next opening.
+  useEffect(
+    () => () => {
+      if (reportedInvalid.current) {
+        reportedInvalid.current = false;
+        onInvalidChangeRef.current?.(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     inputRef.current?.setCustomValidity(message ?? "");
@@ -179,7 +205,10 @@ export function DateField({
     setDraft(next);
     setEditing(true);
     const read = parseTypedDate(next);
-    if (read.kind === "date" && COMPLETE.test(next.replace(/\s+/g, ""))) {
+    if (read.kind === "empty") {
+      // An emptied box is an empty value at once, as the browser's field was.
+      pass("");
+    } else if (read.kind === "date" && COMPLETE.test(next.replace(/\s+/g, ""))) {
       if (!checkRange(read.value, ownBounds)) pass(read.value);
     }
   }

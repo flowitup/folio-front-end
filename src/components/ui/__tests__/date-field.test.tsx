@@ -115,6 +115,45 @@ describe("DateField: the box", () => {
     expect(box().value).toBe("");
   });
 
+  it("an emptied box is an empty value at once, before any blur (a form's required check sees it)", () => {
+    const spy = vi.fn();
+    render(<Harness initial="2026-12-07" spy={spy} />);
+    fireEvent.change(box(), { target: { value: "" } });
+    expect(spy).toHaveBeenLastCalledWith("");
+    expect(screen.getByTestId("stored")).toHaveTextContent("");
+  });
+
+  it("a day set by the parent while a wrong text is typed replaces that text", () => {
+    function Arrow() {
+      const [value, setValue] = useState("2026-12-07");
+      return (
+        <NextIntlClientProvider locale="vi" messages={viMessages} timeZone="Europe/Paris">
+          <label htmlFor="d">Ngày</label>
+          <DateField id="d" value={value} onChange={setValue} />
+          <button type="button" onClick={() => setValue("2026-12-06")}>
+            ◀
+          </button>
+        </NextIntlClientProvider>
+      );
+    }
+    render(<Arrow />);
+    fireEvent.change(box(), { target: { value: "31/11/2026" } });
+    fireEvent.blur(box());
+    expect(box().value).toBe("31/11/2026");
+    fireEvent.click(screen.getByRole("button", { name: "◀" }));
+    expect(box().value).toBe("06/12/2026");
+    expect(box()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("unmounted while its text is wrong, it reports false (a dialog reopens with its save open)", () => {
+    const invalid = vi.fn();
+    const { unmount } = render(<Harness initial="2026-12-01" onInvalidChange={invalid} />);
+    fireEvent.change(box(), { target: { value: "31/11/2026" } });
+    expect(invalid).toHaveBeenLastCalledWith(true);
+    unmount();
+    expect(invalid).toHaveBeenLastCalledWith(false);
+  });
+
   it("a parent that refuses \"\" gets its date back in the box", () => {
     function Refusing() {
       const [value, setValue] = useState("2026-12-07");

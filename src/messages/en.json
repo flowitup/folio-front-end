@@ -3941,6 +3941,56 @@
         "empty": "No expense to refund",
         "open": "See the refunds diagram"
       }
+    },
+    "moneyFlow": {
+      "title": "Where the site's money went",
+      "list": "As a table",
+      "belowZeroNote": "The company purse is below zero, so the diagram cannot be drawn: the table below has every flow.",
+      "sections": {
+        "in": "Money into the purses",
+        "belowZero": "Company purse below zero",
+        "fromCompany": "From the company purse",
+        "fromPersonal": "From the personal purse",
+        "unassigned": "In no purse",
+        "identity": "It adds up to the cent"
+      },
+      "purse": {
+        "company": "Company purse",
+        "personal": "Personal purse",
+        "none": "In no purse"
+      },
+      "source": {
+        "client_payments": "Client payments",
+        "releases": "Releases",
+        "bank_refunds": "Bank refunds of costs",
+        "personal_added": "Personal money added"
+      },
+      "row": {
+        "labor": "Labour",
+        "materials_services": "Materials & services",
+        "others": "Other",
+        "cash_advanced": "Cash advanced",
+        "company_left": "Left in the company purse",
+        "personal_left": "Left in the personal purse"
+      },
+      "detail": {
+        "client_payments": "{count, plural, one {# invoice paid} other {# invoices paid}}",
+        "times": "{count, plural, one {# time} other {# times}}",
+        "personal_added": "the personal purse's part below zero",
+        "labor": "wages paid",
+        "cash_advanced": "not yet expenses",
+        "company_left": "not yet spent",
+        "unassigned": "{count, plural, one {# expense} other {# expenses}} · in no purse"
+      },
+      "identity": {
+        "in_total": "{amount} in",
+        "unassigned": "{amount} spent from no purse",
+        "company_below_zero": "{amount} company purse below zero",
+        "spent": "{amount} spent",
+        "cash_advanced": "{amount} cash advanced",
+        "company_left": "{amount} left in the company purse",
+        "personal_left": "{amount} left in the personal purse"
+      }
     }
   },
   "dateField": {

@@ -3941,6 +3941,56 @@
         "empty": "Aucune dépense à rembourser",
         "open": "Voir le schéma des remboursements"
       }
+    },
+    "moneyFlow": {
+      "title": "Où va l'argent du chantier",
+      "list": "Sous forme de tableau",
+      "belowZeroNote": "La caisse entreprise est en négatif, le schéma ne peut pas être tracé : le tableau ci-dessous a tous les flux.",
+      "sections": {
+        "in": "Entrées dans les caisses",
+        "belowZero": "Caisse entreprise en négatif",
+        "fromCompany": "Depuis la caisse entreprise",
+        "fromPersonal": "Depuis la caisse perso",
+        "unassigned": "Sans caisse",
+        "identity": "Le compte est juste au centime"
+      },
+      "purse": {
+        "company": "Caisse entreprise",
+        "personal": "Caisse perso",
+        "none": "Sans caisse"
+      },
+      "source": {
+        "client_payments": "Paiements clients",
+        "releases": "Déblocages",
+        "bank_refunds": "Remboursements de la banque",
+        "personal_added": "Argent perso ajouté"
+      },
+      "row": {
+        "labor": "Main-d'œuvre",
+        "materials_services": "Matériaux et services",
+        "others": "Autres",
+        "cash_advanced": "Avances en espèces",
+        "company_left": "Reste dans la caisse entreprise",
+        "personal_left": "Reste dans la caisse perso"
+      },
+      "detail": {
+        "client_payments": "{count, plural, one {# facture payée} other {# factures payées}}",
+        "times": "{count, plural, one {# fois} other {# fois}}",
+        "personal_added": "part de la caisse perso en négatif",
+        "labor": "salaires payés",
+        "cash_advanced": "pas encore des dépenses",
+        "company_left": "pas encore dépensé",
+        "unassigned": "{count, plural, one {# dépense} other {# dépenses}} · sans caisse"
+      },
+      "identity": {
+        "in_total": "{amount} entrés",
+        "unassigned": "{amount} dépensés sans caisse",
+        "company_below_zero": "{amount} de caisse entreprise en négatif",
+        "spent": "{amount} dépensés",
+        "cash_advanced": "{amount} d'avances en espèces",
+        "company_left": "{amount} restant dans la caisse entreprise",
+        "personal_left": "{amount} restant dans la caisse perso"
+      }
     }
   },
   "dateField": {

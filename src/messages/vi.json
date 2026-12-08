@@ -3941,6 +3941,56 @@
         "empty": "Không có khoản nào cần hoàn",
         "open": "Xem sơ đồ hoàn tiền"
       }
+    },
+    "moneyFlow": {
+      "title": "Tiền của công trình đi đâu",
+      "list": "Dạng bảng",
+      "belowZeroNote": "Quỹ công ty đang âm nên sơ đồ không vẽ được: bảng dưới đây có đủ các dòng tiền.",
+      "sections": {
+        "in": "Tiền vào quỹ",
+        "belowZero": "Quỹ công ty đang âm",
+        "fromCompany": "Từ Quỹ công ty",
+        "fromPersonal": "Từ Quỹ cá nhân",
+        "unassigned": "Không thuộc quỹ nào",
+        "identity": "Cộng lại khớp từng xu"
+      },
+      "purse": {
+        "company": "Quỹ công ty",
+        "personal": "Quỹ cá nhân",
+        "none": "Không thuộc quỹ nào"
+      },
+      "source": {
+        "client_payments": "Khách trả",
+        "releases": "Giải ngân",
+        "bank_refunds": "Ngân hàng hoàn chi phí",
+        "personal_added": "Tiền cá nhân bỏ thêm"
+      },
+      "row": {
+        "labor": "Nhân công",
+        "materials_services": "Vật tư & dịch vụ",
+        "others": "Khác",
+        "cash_advanced": "Tiền mặt ứng trước",
+        "company_left": "Còn trong quỹ công ty",
+        "personal_left": "Còn trong quỹ cá nhân"
+      },
+      "detail": {
+        "client_payments": "{count} hóa đơn đã trả",
+        "times": "{count} lần",
+        "personal_added": "phần quỹ cá nhân đang âm",
+        "labor": "lương đã trả",
+        "cash_advanced": "chưa thành khoản chi",
+        "company_left": "chưa chi",
+        "unassigned": "{count} khoản · khoản chi chưa ghi quỹ nào"
+      },
+      "identity": {
+        "in_total": "{amount} vào quỹ",
+        "unassigned": "{amount} chi không thuộc quỹ nào",
+        "company_below_zero": "{amount} quỹ công ty đang âm",
+        "spent": "{amount} đã chi",
+        "cash_advanced": "{amount} tiền mặt ứng trước",
+        "company_left": "{amount} còn trong quỹ công ty",
+        "personal_left": "{amount} còn trong quỹ cá nhân"
+      }
     }
   },
   "dateField": {

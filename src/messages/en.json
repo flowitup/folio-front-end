@@ -3932,7 +3932,7 @@
   },
   "dateField": {
     "placeholder": "dd/mm/yyyy",
-    "help": "Type the date as 07/12/2026 or pick it in the calendar",
+    "help": "Type the date as 07/12/2026 or pick it from the calendar",
     "openCalendar": "Open calendar",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
@@ -3940,8 +3940,8 @@
     "todayDay": "Today, {date}",
     "errors": {
       "noSuchDay": "This day does not exist: month {month} has only {days} days.",
-      "badMonth": "The month must be from 1 to 12. Type it as 07/12/2026.",
-      "notADate": "Type the date as 07/12/2026 or pick it in the calendar.",
+      "badMonth": "The month must be between 1 and 12. Type the date as 07/12/2026.",
+      "notADate": "Type the date as 07/12/2026 or pick it from the calendar.",
       "untilToday": "Choose a date up to {max} (today).",
       "between": "Choose a date from {min} to {max}."
     }

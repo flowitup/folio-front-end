@@ -3932,16 +3932,16 @@
   },
   "dateField": {
     "placeholder": "jj/mm/aaaa",
-    "help": "Tapez la date sous la forme 07/12/2026 ou choisissez-la dans le calendrier",
+    "help": "Saisissez la date au format 07/12/2026 ou choisissez-la dans le calendrier",
     "openCalendar": "Ouvrir le calendrier",
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
     "today": "Aujourd’hui",
     "todayDay": "Aujourd’hui, {date}",
     "errors": {
-      "noSuchDay": "Ce jour n’existe pas : le mois {month} n’a que {days} jours.",
-      "badMonth": "Le mois doit être entre 1 et 12. Tapez sous la forme 07/12/2026.",
-      "notADate": "Tapez la date sous la forme 07/12/2026 ou choisissez-la dans le calendrier.",
+      "noSuchDay": "Ce jour n’existe pas : le mois {month} n’a que {days} jours.",
+      "badMonth": "Le mois doit être entre 1 et 12. Saisissez la date au format 07/12/2026.",
+      "notADate": "Saisissez la date au format 07/12/2026 ou choisissez-la dans le calendrier.",
       "untilToday": "Choisissez une date jusqu’au {max} (aujourd’hui).",
       "between": "Choisissez une date du {min} au {max}."
     }

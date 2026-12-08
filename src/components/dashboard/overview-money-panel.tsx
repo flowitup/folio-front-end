@@ -20,14 +20,6 @@ import {
 // Dark-panel-only tints — no light-mode equivalent CSS var, kept literal
 // (design Canvas 3a "4b ink money panel").
 const NEGATIVE_ON_DARK = "#e8a58a";
-const REFUND_PILL_BG = "rgba(232,132,60,0.16)";
-const REFUND_PILL_BORDER = "rgba(241,200,163,0.35)";
-const REFUND_PILL_TEXT = "#f1c8a3";
-// Bank-channel pill — cool counterpart to the warm company pill, mirroring the
-// emerald/sky company-vs-bank pairing RefundSourceIndicator established.
-const BANK_PILL_BG = "rgba(60,132,232,0.16)";
-const BANK_PILL_BORDER = "rgba(157,201,232,0.35)";
-const BANK_PILL_TEXT = "#9dc9e8";
 const DIAL_TRACK = "rgba(245,241,234,0.16)";
 const DIVIDER = "rgba(245,241,234,0.12)";
 const TRACK_BG = "rgba(245,241,234,0.14)";
@@ -80,9 +72,6 @@ export interface OverviewMoneyPanelProps {
   monthlySeries: MonthlySpendPoint[];
   monthDelta: MonthDelta;
   pendingRefunds: PendingRefunds;
-  /** Bank-channel outstanding — overlaps pendingRefunds by design; the two are
-   * separate balances and are never summed. */
-  bankOutstanding: PendingRefunds;
   purses: MoneyPurseView[];
   /** Expenses in neither purse (no company/personal payment method). */
   unassigned?: PendingRefunds;
@@ -103,8 +92,6 @@ export interface OverviewMoneyPanelProps {
   settingsHref?: string | null;
   /** The project's Expense list: every figure opens the expenses it adds up. */
   expensesHref?: string | null;
-  /** The refundable expenses list for this project (pills open it per channel). */
-  refundableHref?: string | null;
 }
 
 const PLACEHOLDER = "—";
@@ -118,14 +105,12 @@ export function OverviewMoneyPanel({
   monthlySeries,
   monthDelta,
   pendingRefunds,
-  bankOutstanding,
   purses,
   unassigned,
   loading = false,
   canViewBudget = true,
   settingsHref = null,
   expensesHref = null,
-  refundableHref = null,
 }: OverviewMoneyPanelProps) {
   const t = useTranslations("dashboard");
   const tInvoices = useTranslations("invoices");
@@ -148,8 +133,6 @@ export function OverviewMoneyPanel({
   const chartLink = useChartLink();
   const listHref = (filters: ExpenseListFilters) =>
     expensesHref ? expenseListHref(expensesHref, filters) : null;
-  const refundHref = (channel: "company" | "bank") =>
-    refundableHref ? `${refundableHref}${refundableHref.includes("?") ? "&" : "?"}channel=${channel}` : null;
   const monthYearFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
   /** A figure that opens its expenses when there is a list to open. */
   const linked = (href: string | null, node: React.ReactNode, label?: string) =>
@@ -362,31 +345,6 @@ export function OverviewMoneyPanel({
             )}
           </div>
         </div>
-        {/* Two independent outstanding balances, one per reimbursement channel.
-            They overlap — an expense neither side refunded counts in both — so
-            each pill names its own channel and they are never summed. */}
-        {!loading && (pendingRefunds.count > 0 || bankOutstanding.count > 0) && (
-          <span className="flex flex-wrap items-center justify-end gap-1.5">
-            {pendingRefunds.count > 0 && (
-              <RefundPill
-                href={refundHref("company")}
-                style={{ background: REFUND_PILL_BG, border: `1px solid ${REFUND_PILL_BORDER}`, color: REFUND_PILL_TEXT }}
-                testId="dashboard-refundable-by-company"
-              >
-                {tInvoices("summary.refundableByCompany")} · {formatEURWhole(pendingRefunds.total)}
-              </RefundPill>
-            )}
-            {bankOutstanding.count > 0 && (
-              <RefundPill
-                href={refundHref("bank")}
-                style={{ background: BANK_PILL_BG, border: `1px solid ${BANK_PILL_BORDER}`, color: BANK_PILL_TEXT }}
-                testId="dashboard-refundable-by-bank"
-              >
-                {tInvoices("summary.refundableByBank")} · {formatEURWhole(bankOutstanding.total)}
-              </RefundPill>
-            )}
-          </span>
-        )}
       </div>
 
       {/* Credit progress + purse dials are measured against the project's
@@ -472,30 +430,5 @@ export function OverviewMoneyPanel({
       )}
       {overlay}
     </div>
-  );
-}
-
-/** A refund balance; a link to those expenses when the refundable list is reachable. */
-function RefundPill({
-  href,
-  style,
-  testId,
-  children,
-}: {
-  href: string | null;
-  style: React.CSSProperties;
-  testId: string;
-  children: React.ReactNode;
-}) {
-  const className =
-    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.05em]";
-  return href ? (
-    <Link href={href} className={`${className} hover:underline`} style={style} data-testid={testId}>
-      {children}
-    </Link>
-  ) : (
-    <span className={className} style={style} data-testid={testId}>
-      {children}
-    </span>
   );
 }

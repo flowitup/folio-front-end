@@ -251,17 +251,19 @@ describe("DashboardPage — money panel figures", () => {
     // +25 % vs June (400 → 500).
     expect(moneyPanel.getByText(/\+25\s% vs Jun/)).toBeInTheDocument();
 
-    // Refundable pills: the single 400 € expense is owed back by BOTH channels
-    // (company hasn't reimbursed, bank hasn't refunded), so it counts in each.
-    // The two pills are separate balances and are never summed.
+    // "Cần xử lý" (L52): the single 400 € expense is owed back by BOTH
+    // channels (company hasn't reimbursed, bank hasn't refunded), so it counts
+    // in each row. The two rows are separate balances and are never summed;
+    // the hero no longer carries them as pills.
+    expect(moneyPanel.queryByTestId("dashboard-refundable-by-company")).toBeNull();
     // Normalize NBSP/narrow-NBSP from the currency formatter to plain spaces.
     const norm = (s: string | null) => (s ?? "").replace(/\s/g, " ");
-    expect(norm(moneyPanel.getByTestId("dashboard-refundable-by-company").textContent)).toBe(
-      norm(`Refundable · company · ${eur(400)}`)
-    );
-    expect(norm(moneyPanel.getByTestId("dashboard-refundable-by-bank").textContent)).toBe(
-      norm(`Refundable · bank · ${eur(400)}`)
-    );
+    const needs = within(screen.getByTestId("overview-needs-action"));
+    expect(needs.getByTestId("needs-action-company").textContent).toContain("Awaiting company refund");
+    expect(norm(needs.getByTestId("needs-action-company-amount").textContent)).toBe(eur(400));
+    expect(needs.getByTestId("needs-action-bank").textContent).toContain("Awaiting bank refund");
+    expect(norm(needs.getByTestId("needs-action-bank-amount").textContent)).toBe(eur(400));
+    expect(norm(screen.getByTestId("overview-needs-action").textContent)).not.toContain(eur(800));
 
     // Company purse: released 3500 (3500 = 5000 - 1500), spent 500 → left 3000.
     expect(moneyPanel.getByText(eur(3000))).toBeInTheDocument();

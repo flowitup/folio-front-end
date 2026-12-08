@@ -29,6 +29,7 @@ import { groupAgendaTasks } from "@/lib/dashboard/overview-agenda";
 import { OverviewMoneyPanel } from "@/components/dashboard/overview-money-panel";
 import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
 import { OverviewAgenda } from "@/components/dashboard/overview-agenda";
+import { OverviewNeedsAction } from "@/components/dashboard/overview-needs-action";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
 import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
@@ -245,6 +246,7 @@ export default function DashboardPage() {
   const projectPending = Boolean(projectsLoading) && !selectedProject;
   // No expense data to show: while loading, and after a failed load.
   const moneyUnavailable = projectPending || (Boolean(projectId) && invoicesStatus !== "ok");
+  const moneyFailed = Boolean(projectId) && invoicesStatus === "error";
 
   // Overview is reachable with no selected project. Mask any previously
   // fetched data instead of resetting it from an effect (which would cause a
@@ -309,6 +311,10 @@ export default function DashboardPage() {
   const planningHref = projectId ? `/${locale}/projects/${projectId}/planning` : null;
   const projectSettingsHref = projectId ? `/${locale}/projects/${projectId}/settings` : null;
   const laborHref = projectId ? `/${locale}/projects/${projectId}/labor` : null;
+  // The two "chờ hoàn" rows open the refundable list on their own channel
+  // (where the hero's pills went before L52).
+  const refundHref = (channel: "company" | "bank") =>
+    projectId ? `/${locale}/billing/refundable-invoices?project=${projectId}&channel=${channel}` : null;
 
   // The project list failed to load: say so with a retry, rather than the
   // "create your first project" state an account with projects must not see.
@@ -409,14 +415,12 @@ export default function DashboardPage() {
           monthlySeries={monthlySeries}
           monthDelta={monthDelta}
           pendingRefunds={pendingRefunds}
-          bankOutstanding={bankOutstanding}
           purses={purses}
           unassigned={unassigned}
           loading={showLoading}
           canViewBudget={canViewBudget}
           settingsHref={projectSettingsHref}
           expensesHref={viewExpenseHref}
-          refundableHref={projectId ? `/${locale}/billing/refundable-invoices?project=${projectId}` : null}
         />
       )}
 
@@ -457,6 +461,19 @@ export default function DashboardPage() {
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
+          {/* "Cần xử lý" (L52): the two refund rows, each its own figure and
+              list, never added. Shown to whoever saw the hero's pills. */}
+          {!showMemberNote && (
+            <OverviewNeedsAction
+              loading={showLoading && !moneyFailed}
+              failed={moneyFailed}
+              onRetry={() => setReloadKey((k) => k + 1)}
+              companyRefunds={pendingRefunds}
+              bankRefunds={bankOutstanding}
+              companyHref={refundHref("company")}
+              bankHref={refundHref("bank")}
+            />
+          )}
           <OverviewAgenda
             groups={agendaGroups}
             planningHref={planningHref}

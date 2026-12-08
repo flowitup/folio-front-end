@@ -25,7 +25,6 @@ function renderPanel(totals: number[], overrides: Partial<OverviewMoneyPanelProp
     monthlySeries,
     monthDelta: computeMonthDelta(monthlySeries),
     pendingRefunds: { count: 0, total: 0 },
-    bankOutstanding: { count: 0, total: 0 },
     purses: [],
     ...overrides,
   };
@@ -87,26 +86,20 @@ describe("OverviewMoneyPanel drill-down", () => {
     expect(hit.getAttribute("tabindex")).toBe("0");
   });
 
-  it("links the purses, the spend in no purse and the refund pills", () => {
+  it("links the purses and the spend in no purse; the refund pills left the hero for Cần xử lý [L52]", () => {
     renderPanel([0, 0, 0, 0, 0, 100], {
       expensesHref: BASE,
-      refundableHref: "/fr/billing/refundable-invoices?project=p1",
       purses,
       unassigned: { count: 1, total: 50 },
       pendingRefunds: { count: 1, total: 120 },
-      bankOutstanding: { count: 1, total: 120 },
     });
     const companyLinks = screen.getByTestId("overview-purse-company").querySelectorAll("a");
     expect(companyLinks[0].getAttribute("href")).toBe(`${BASE}?purse=company`);
     expect(screen.getByTestId("overview-unassigned-spend").querySelector("a")!.getAttribute("href")).toBe(
       `${BASE}?purse=none`
     );
-    expect(screen.getByTestId("dashboard-refundable-by-company").getAttribute("href")).toBe(
-      "/fr/billing/refundable-invoices?project=p1&channel=company"
-    );
-    expect(screen.getByTestId("dashboard-refundable-by-bank").getAttribute("href")).toBe(
-      "/fr/billing/refundable-invoices?project=p1&channel=bank"
-    );
+    expect(screen.queryByTestId("dashboard-refundable-by-company")).toBeNull();
+    expect(screen.queryByTestId("dashboard-refundable-by-bank")).toBeNull();
   });
 
   it("rings an unfunded purse that spent, and draws no arc at 0 %", () => {

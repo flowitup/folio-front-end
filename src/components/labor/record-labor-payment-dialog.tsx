@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { DateField } from "@/components/ui/date-field";
 import { LaborWorkerSelect } from "@/components/invoices/labor-worker-select";
 import { PaymentMethodSelect } from "@/components/invoices/payment-method-select";
 import { createInvoice } from "@/lib/api/invoice-api";
@@ -121,6 +122,8 @@ export function RecordLaborPaymentDialog({
   const showsWageDefault = !methodTouched && wageDefault !== null;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The date box holds a text that is not a date: saving waits (S3-WEB-23).
+  const [dateInvalid, setDateInvalid] = useState(false);
   // Each label names its field (screen readers, click-to-focus).
   const fieldId = useId();
   const workerFieldId = `${fieldId}-worker`;
@@ -197,6 +200,7 @@ export function RecordLaborPaymentDialog({
   }, [open, prefillTick]);
 
   async function handleSave() {
+    if (dateInvalid) return;
     setError(null);
     if (!workerId) {
       setError(t("errorWorkerRequired"));
@@ -286,13 +290,14 @@ export function RecordLaborPaymentDialog({
             <label htmlFor={dateFieldId} className="mb-1 block text-xs font-medium">
               {tLabor("date")}
             </label>
-            <input
+            <DateField
               id={dateFieldId}
-              type="date"
               value={issueDate}
-              onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              onChange={setIssueDate}
+              className="h-auto py-1.5"
               disabled={isSaving}
+              helpLine
+              onInvalidChange={setDateInvalid}
             />
           </div>
 
@@ -381,7 +386,7 @@ export function RecordLaborPaymentDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
             {tLabor("cancel")}
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading}>
+          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading || dateInvalid}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {tInvoices("save")}
           </Button>

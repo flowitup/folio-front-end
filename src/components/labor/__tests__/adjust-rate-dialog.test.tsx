@@ -502,6 +502,28 @@ describe("AdjustRateDialog — effective date and API errors", () => {
     expect(createWorkerRateChange).not.toHaveBeenCalled();
   });
 
+  it("S3-WEB-23: a date text that is not a day blocks the form, even a forced submit", async () => {
+    renderDialog();
+    await waitFor(() => {
+      expect(document.querySelector("[data-testid='adjust-rate-form']")).toBeTruthy();
+    });
+    fireEvent.change(document.querySelector("[data-testid='adjust-rate-amount']") as HTMLInputElement, {
+      target: { value: "200" },
+    });
+    const dateInput = document.querySelector("[data-testid='adjust-rate-date']") as HTMLInputElement;
+    expect(dateInput.type).toBe("text");
+    fireEvent.change(dateInput, { target: { value: "07/13/2026" } });
+    fireEvent.blur(dateInput);
+
+    expect(dateInput.value).toBe("07/13/2026");
+    // The browser refuses a native submit (custom validity) and the button waits.
+    expect(dateInput.validity.valid).toBe(false);
+    const add = screen.getByText("rateChange.add").closest("button")!;
+    await waitFor(() => expect(add).toBeDisabled());
+    fireEvent.submit(document.querySelector("[data-testid='adjust-rate-form']") as HTMLFormElement);
+    expect(createWorkerRateChange).not.toHaveBeenCalled();
+  });
+
   it("shows the translated message, never the raw 'HTTP 400: BAD REQUEST'", async () => {
     vi.mocked(createWorkerRateChange).mockRejectedValue(
       new ApiError("HTTP 400: BAD REQUEST", 400, { error: "ValidationError", message: "..." }),

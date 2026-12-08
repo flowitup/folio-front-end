@@ -192,7 +192,8 @@ describe("PayMonth entry", () => {
     expect(boxes).toHaveLength(2);
     boxes.forEach((b) => expect(b).toBeChecked());
     // Read-only amounts: no amount field, the server's figures in the C6 format.
-    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    // The only text box is the typed date (S3-WEB-23), never an amount.
+    expect(within(dialog).queryAllByRole("textbox")).toEqual([within(dialog).getByTestId("pay-month-date")]);
     expect(text(within(dialog).getByTestId("pay-month-row-w-son"))).toContain(formatMoney("1200.00"));
     expect(text(within(dialog).getByTestId("pay-month-row-w-lan"))).toContain(formatMoney("517.5"));
     const total = formatMoney("1717.50");
@@ -270,6 +271,29 @@ describe("PayMonth body", () => {
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
     expect(sent().expected.map((l) => l.worker_id)).toEqual(["w-lan"]);
+  });
+
+  it("S3-WEB-23: a date text that is not a day cannot be paid; the day it reads is sent", async () => {
+    payMock.mockResolvedValue(answer(2, "1717.50"));
+    renderPayMonth();
+    const dialog = await openDialog();
+    const date = within(dialog).getByTestId("pay-month-date");
+    expect(date).toHaveAttribute("type", "text");
+    const submit = within(dialog).getByTestId("pay-month-submit");
+
+    fireEvent.change(date, { target: { value: "29/02/2026" } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue("29/02/2026");
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(submit).toBeDisabled());
+    fireEvent.click(submit);
+    expect(payMock).not.toHaveBeenCalled();
+
+    fireEvent.change(date, { target: { value: "28/02/2026" } });
+    await waitFor(() => expect(submit).not.toBeDisabled());
+    fireEvent.click(submit);
+    await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
+    expect(sent().issue_date).toBe("2026-02-28");
   });
 
   it("no default set, or the default archived: the method stays empty and null is sent", async () => {

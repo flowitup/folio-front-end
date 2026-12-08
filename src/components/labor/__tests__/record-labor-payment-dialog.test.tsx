@@ -202,6 +202,28 @@ describe("RecordLaborPaymentDialog — worker preselected (row trigger)", () => 
     expect(mockCreateInvoice.mock.calls[0][1].items[0].unit_price).toBe(1000.5);
   });
 
+  it("S3-WEB-23: a date text that is not a day cannot be saved; the day it reads is sent", async () => {
+    mockCreateInvoice.mockResolvedValue({ id: "inv-1" } as never);
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "1200" } });
+    const date = screen.getByLabelText("labor.date");
+    const save = screen.getByText("invoices.save").closest("button")!;
+
+    fireEvent.change(date, { target: { value: "31/11/2026" } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue("31/11/2026");
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(save).toBeDisabled());
+    fireEvent.click(save);
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
+
+    fireEvent.change(date, { target: { value: "30/11/2026" } });
+    await waitFor(() => expect(save).not.toBeDisabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1].issue_date).toBe("2026-11-30");
+  });
+
   it("rejects a non-positive amount without calling createInvoice", async () => {
     render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
     fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "0" } });
@@ -401,7 +423,9 @@ describe("RecordLaborPaymentDialog — labels and errors", () => {
   it("names every field through its label", () => {
     render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={null} companyId="co-1" />);
     expect(screen.getByLabelText("invoices.workerPicker")).toBe(screen.getByTestId("labor-worker-select-mock"));
-    expect(screen.getByLabelText("labor.date")).toHaveAttribute("type", "date");
+    // Folio's typed date field (S3-WEB-23), never the browser's date input.
+    expect(screen.getByLabelText("labor.date")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("labor.date")).toHaveAttribute("inputmode", "numeric");
     expect(screen.getByLabelText("invoices.description")).toHaveAttribute("type", "text");
     expect(screen.getByLabelText("invoices.totalAmount")).toBe(screen.getByTestId("record-payment-amount"));
     expect(screen.getByLabelText("invoices.paymentMethod.label")).toBe(

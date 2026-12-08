@@ -7,15 +7,58 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import fr from "@/messages/fr.json";
 import { ApiError } from "@/lib/api/http";
+import type { LaborActivity } from "@/types/labor";
 import { ActivityDialog } from "../activity-dialog";
 
-function renderDialog(onSave: (data: { date: string; title: string }) => Promise<void>) {
+function renderDialog(
+  onSave: (data: { date: string; title: string }) => Promise<void>,
+  editActivity: LaborActivity | null = null
+) {
   return render(
-    <NextIntlClientProvider locale="fr" messages={fr}>
-      <ActivityDialog open onOpenChange={vi.fn()} initialDate="2026-10-09" onSave={onSave} />
+    <NextIntlClientProvider locale="fr" messages={fr} timeZone="Europe/Paris">
+      <ActivityDialog
+        open
+        onOpenChange={vi.fn()}
+        initialDate="2026-10-09"
+        editActivity={editActivity}
+        onSave={onSave}
+      />
     </NextIntlClientProvider>
   );
 }
+
+describe("ActivityDialog — the date field (S3-WEB-23)", () => {
+  it("a date text that is not a day cannot be saved, by the button or by the form", () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderDialog(onSave);
+    fireEvent.change(screen.getByLabelText(fr.labor.activity.titleField), { target: { value: "Coulage dalle" } });
+    const date = screen.getByLabelText(fr.labor.date) as HTMLInputElement;
+    expect(date.value).toBe("09/10/2026");
+
+    fireEvent.change(date, { target: { value: "31/11/2026" } });
+    fireEvent.blur(date);
+
+    expect(date.value).toBe("31/11/2026");
+    expect(screen.getByText(fr.dateField.errors.noSuchDay.replace("{month}", "11").replace("{days}", "30"))).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: fr.labor.save });
+    expect(save).toBeDisabled();
+    fireEvent.submit(date.closest("form")!);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("an edited activity shows its date as text, without a calendar button", () => {
+    renderDialog(vi.fn(), {
+      id: "a-1",
+      project_id: "p-1",
+      date: "2026-10-07",
+      title: "Coulage dalle",
+    } as LaborActivity);
+    const date = screen.getByLabelText(fr.labor.date) as HTMLInputElement;
+    expect(date).toBeDisabled();
+    expect(date.value).toBe("07/10/2026");
+    expect(screen.queryByRole("button", { name: fr.dateField.openCalendar })).toBeNull();
+  });
+});
 
 describe("ActivityDialog — save failure", () => {
   it("shows the translated message for an API error", async () => {

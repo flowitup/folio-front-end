@@ -70,6 +70,11 @@ import { useAuth } from "@/context/AuthContext";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import InvoicesPage from "../page";
 
+/** A type chip reads its label then its row count (J3-003): "Khác 2". */
+function chipName(label: string): RegExp {
+  return new RegExp(`^${label.replace(/\./g, "\\.")}( \\d+)?$`);
+}
+
 const mockUseParams = vi.mocked(useParams);
 const mockUseSearchParams = vi.mocked(useSearchParams);
 const mockUseRouter = vi.mocked(useRouter);
@@ -148,7 +153,7 @@ beforeEach(() => {
 async function openTab(label: string) {
   render(<InvoicesPage />);
   await waitFor(() => expect(screen.getAllByText("REL-0001").length).toBeGreaterThan(0));
-  fireEvent.click(screen.getByRole("button", { name: label }));
+  fireEvent.click(screen.getByRole("button", { name: chipName(label) }));
 }
 
 describe("InvoicesPage — cash advances listed under Others", () => {
@@ -168,7 +173,7 @@ describe("InvoicesPage — cash advances listed under Others", () => {
   it("fetches the unfiltered list once and switches tabs without refetching", async () => {
     await openTab("invoices.types.others");
     await waitFor(() => expect(screen.getAllByText("ADV-0001").length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByRole("button", { name: "invoices.types.released_funds" }));
+    fireEvent.click(screen.getByRole("button", { name: chipName("invoices.types.released_funds") }));
     await waitFor(() => expect(screen.queryAllByText("ADV-0001")).toHaveLength(0));
     expect(mockFetchInvoicesWithMeta).toHaveBeenCalledTimes(1);
     expect(mockFetchInvoicesWithMeta).toHaveBeenCalledWith("proj-ca-1");

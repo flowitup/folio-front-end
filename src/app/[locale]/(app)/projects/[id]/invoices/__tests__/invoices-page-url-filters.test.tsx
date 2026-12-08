@@ -172,7 +172,7 @@ describe("InvoicesPage — URL filters from charts", () => {
     mockUseAuth.mockReturnValue({ user: { permissions: ["project:manage_invoices"] } } as any);
     render(<InvoicesPage />);
     await waitFor(() => expect(within(desktop()).getByText("Perso Sept")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "invoices.types.labor" }));
+    fireEvent.click(screen.getByRole("button", { name: /^invoices\.types\.labor( \d+)?$/ }));
     expect(routerReplace).toHaveBeenCalledWith("/en/projects/proj-mg-1/invoices?month=2026-09&type=labor", {
       scroll: false,
     });

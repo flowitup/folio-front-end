@@ -42,6 +42,33 @@ export interface InvoiceListResponse {
    * deploy-ordering caveat as the split fields above.
    */
   company_cash_advanced_total?: number;
+  /**
+   * Bank rule A (S3-BE-6 contract, dev/backend.md). "Chưa giải ngân" =
+   * project.budget − bank_credit_drawn_total. Absent on an API from before
+   * the tick; all 0 for a caller without project:view_budget.
+   */
+  bank_credit_drawn_total?: number;
+  bank_credit_drawn_count?: number;
+  bank_credit_manual_total?: number;
+  bank_credit_manual_count?: number;
+  bank_credit_bank_refund_total?: number;
+  bank_credit_bank_refund_count?: number;
+  /** Every client payment, ticked or not: "Khách đã trả (hóa đơn)". */
+  bank_credit_client_payments_total?: number;
+  bank_credit_client_payments_count?: number;
+  /** The ticked client payments: "· ngân hàng đã hoàn {amount}". */
+  bank_credit_client_payments_refunded_total?: number;
+  bank_credit_client_payments_refunded_count?: number;
+  /**
+   * Flag "Không phải tiền NH" (dev/bank-flag-contract.md §7). The manual rows
+   * not flagged (the "Giải ngân" part of the drawn total) and the flagged ones,
+   * not deducted from "Chưa giải ngân". `bank_credit_manual_total` keeps every
+   * manual row. Absent on an API from before the flag.
+   */
+  bank_credit_manual_drawn_total?: number;
+  bank_credit_manual_drawn_count?: number;
+  bank_credit_manual_not_bank_total?: number;
+  bank_credit_manual_not_bank_count?: number;
   /** Name of the construction company associated with this project, if any. */
   company_name: string | null;
   /** True when the list holds only the caller's own payments (a member without expense rights). */
@@ -81,6 +108,27 @@ export const updateInvoice = (
   payload: UpdateInvoicePayload
 ): Promise<Invoice> =>
   api.put<Invoice, UpdateInvoicePayload>(`/projects/${encodeURIComponent(projectId)}/invoices/${encodeURIComponent(invoiceId)}`, payload);
+
+/**
+ * Bank rule A: tick (or untick) "Ngân hàng đã hoàn cho khách" on a client
+ * payment (S3-BE-6 contract). Answers the invoice as the detail route does;
+ * the list meta is not in the answer, so the caller refetches the list.
+ */
+export const setBankRefundedClient = (projectId: string, invoiceId: string, refunded: boolean): Promise<Invoice> =>
+  api.patch<Invoice, { refunded: boolean }>(
+    `/projects/${encodeURIComponent(projectId)}/invoices/${encodeURIComponent(invoiceId)}/bank-refunded-client`,
+    { refunded }
+  );
+
+/**
+ * Flag "Không phải tiền NH" (dev/bank-flag-contract.md §6): set (or clear) it on
+ * a manual release. The one-tap toggle is today's update route with a body
+ * holding only the flag (no bell line for it); there is no route of its own.
+ * Answers the invoice as the detail route does; the list meta is not in the
+ * answer, so the caller refetches the list.
+ */
+export const setNotBankMoney = (projectId: string, invoiceId: string, notBankMoney: boolean): Promise<Invoice> =>
+  updateInvoice(projectId, invoiceId, { not_bank_money: notBankMoney });
 
 export const deleteInvoice = (projectId: string, invoiceId: string): Promise<void> =>
   api.delete<void>(`/projects/${encodeURIComponent(projectId)}/invoices/${encodeURIComponent(invoiceId)}`);

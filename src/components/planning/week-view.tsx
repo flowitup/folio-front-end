@@ -11,7 +11,7 @@ import {
   weekDays,
 } from "@/lib/planning/week";
 import { PRIORITY_DOT_CLASS } from "@/lib/planning/priority";
-import { formatDate } from "@/lib/utils/formatters";
+import { formatDate, formatSpokenDay, formatWeekdayName } from "@/lib/utils/formatters";
 import type { Task, TaskPriority, TaskStatus } from "@/types/task";
 
 
@@ -52,10 +52,7 @@ export function WeekView({
   const days = useMemo(() => weekDays(weekStart), [weekStart]);
   const todayKey = toDateKey(new Date());
   // Each day's "+" names its day for screen readers ("Add task on Monday 12 October").
-  const dayLabelFmt = useMemo(
-    () => new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }),
-    [locale],
-  );
+  const dayLabelFmt = useMemo(() => ({ format: (d: Date) => formatSpokenDay(d, locale) }), [locale]);
 
   // Bucket tasks: by due-date key for in-week days, plus an unscheduled list,
   // plus — on the current week only — the unfinished tasks due before it, so
@@ -169,7 +166,7 @@ export function WeekView({
                     className="text-[11px] font-semibold uppercase tracking-wide"
                     style={{ color: isToday ? "var(--accent)" : "var(--muted)" }}
                   >
-                    {new Intl.DateTimeFormat(locale, { weekday: "short" }).format(day)}
+                    {formatWeekdayName(day, locale, "short")}
                   </span>
                   <span
                     className="num text-[13px] font-semibold tabular-nums"
@@ -285,7 +282,7 @@ function WeekTaskChip({ task, statusLabel, assigneeName, onClick }: WeekTaskChip
           onClick();
         }
       }}
-      className="task-card focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+      className="task-card focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
       style={{ padding: "6px 8px" }}
     >
       <div className="flex items-start gap-1.5">

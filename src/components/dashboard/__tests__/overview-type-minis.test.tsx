@@ -49,10 +49,11 @@ describe("OverviewTypeMinis totals", () => {
   it("shows type totals that add up to the 6-month total", () => {
     const { container } = renderMinis("en", buckets([1500.5, 449.6, 99.9]));
     const text = (container.textContent ?? "").replace(/[  ]/g, " ");
-    expect(text).toContain("1 500 €");
-    expect(text).toContain("450 €");
-    expect(text).toContain("100 €");
-    expect(text).toContain("2 050 €");
+    // C6: to the cent, and to the cent the parts add up to the total.
+    expect(text).toContain("1 500,50 €");
+    expect(text).toContain("449,60 €");
+    expect(text).toContain("99,90 €");
+    expect(text).toContain("2 050,00 €");
     expect(screen.queryByText(/1 501/)).toBeNull();
   });
 });
@@ -64,7 +65,7 @@ describe("OverviewTypeMinis screen-reader table", () => {
     renderMinis("en", b);
     const table = screen.getAllByRole("table")[0];
     expect(table).toHaveTextContent("Sep 2026");
-    expect(table.textContent?.replace(/[\u202f\u00a0]/g, " ")).toContain("-50 €");
+    expect(table.textContent?.replace(/[\u202f\u00a0]/g, " ")).toContain("\u221250,00 €");
     expect(table).toHaveTextContent(/return/i);
   });
 });
@@ -114,11 +115,108 @@ describe("OverviewTypeMinis links and values", () => {
         <OverviewTypeMinis buckets={withSpend()} viewExpenseHref={null} />
       </NextIntlClientProvider>
     );
-    expect(screen.getByTestId("overview-type-value-labor-2026-09").textContent).toMatch(/1\.2K/);
+    expect(screen.getByTestId("overview-type-value-labor-2026-09").textContent).toBe("1,2\u00a0k€");
     const delta = screen.getByTestId("overview-type-delta-labor");
     expect(delta.textContent).toMatch(/Aug/);
     expect(delta.textContent).toMatch(/16/);
     expect(delta.getAttribute("style")).toBeNull();
     expect(container.querySelector("[data-href]")).toBeNull();
+  });
+});
+
+describe("OverviewTypeMinis value labels over the trend line (L0-07 a)", () => {
+  it("paints each value label after the trend line and its dots, with a card-coloured halo", () => {
+    const b = buckets([2900, 0, 0]);
+    // Close values: the line runs between neighbouring labels.
+    b[0].monthly[3] = { key: "2026-07", total: 1000, count: 1, credited: 0, creditCount: 0 };
+    b[0].monthly[4] = { key: "2026-08", total: 1100, count: 1, credited: 0, creditCount: 0 };
+    b[0].monthly[5] = { key: "2026-09", total: 800, count: 1, credited: 0, creditCount: 0 };
+    renderMinis("vi", b);
+
+    const label = screen.getByTestId("overview-type-value-labor-2026-08");
+    const svg = label.closest("svg")!;
+    const line = svg.querySelector("polyline")!;
+    const dots = svg.querySelectorAll("circle");
+    expect(dots.length).toBeGreaterThan(0);
+    for (const node of [line, ...Array.from(dots)]) {
+      expect(node.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(label.getAttribute("stroke")).toBe("var(--card-paper)");
+    expect(label.getAttribute("stroke-width")).toBe("3");
+    expect(label.getAttribute("paint-order")).toBe("stroke");
+    expect(label.getAttribute("fill")).toBe("var(--muted)");
+  });
+
+  it("keeps the month hit areas painted last, over the labels", () => {
+    const b = buckets([1200, 0, 0]);
+    b[0].monthly[5] = { key: "2026-09", total: 1200, count: 2, credited: 0, creditCount: 0 };
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES.en}>
+        <OverviewTypeMinis buckets={b} viewExpenseHref="/en/projects/p1/invoices" />
+      </NextIntlClientProvider>
+    );
+    const label = screen.getByTestId("overview-type-value-labor-2026-09");
+    const hit = screen.getByTestId("overview-type-bar-labor-2026-09");
+    expect(label.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("OverviewTypeMinis empty month and empty base (L0-18)", () => {
+  const EMPTY = { total: 0, count: 0, credited: 0, creditCount: 0 };
+  // Labor: 41 expenses over six months, August spent, September as given.
+  function labor(current: Partial<TypeMonthlyBucket["monthly"][number]>, deltaPct: number | null, base = 5000) {
+    const b = buckets([5000, 0, 0]);
+    b[0].monthly[4] = base ? { key: "2026-08", total: base, count: 41, credited: 0, creditCount: 0 } : { key: "2026-08", ...EMPTY };
+    b[0].monthly[5] = { key: "2026-09", ...EMPTY, ...current };
+    b[0].count = 41;
+    b[0].deltaPct = deltaPct;
+    b[0].toDay = 8;
+    return b;
+  }
+
+  it("says in words that the type has nothing this month, never −100 %", () => {
+    const { container } = renderMinis("vi", labor({}, -100));
+    // The count beside it covers six months, so the month is named.
+    expect(screen.getByTestId("overview-type-no-spend-labor").textContent).toBe("chưa có khoản chi tháng 9");
+    expect(screen.queryByTestId("overview-type-delta-labor")).toBeNull();
+    expect(container.textContent).not.toMatch(/[−-]100/);
+  });
+
+  it.each([
+    ["en", "no expense in September yet"],
+    ["fr", "aucune dépense en septembre"],
+  ] as const)("words it in %s too", (locale, text) => {
+    renderMinis(locale, labor({}, -100));
+    expect(screen.getByTestId("overview-type-no-spend-labor").textContent).toBe(text);
+  });
+
+  it("shows — for an empty base, heard as 'nothing to compare with'", () => {
+    renderMinis("vi", labor({ total: 9.6, count: 1 }, null, 0));
+    const cell = screen.getByTestId("overview-type-no-base-labor");
+    expect(cell.querySelector('[aria-hidden="true"]')?.textContent).toBe("—");
+    expect(cell.querySelector(".sr-only")?.textContent).toBe("không có số để so sánh");
+    expect(screen.queryByTestId("overview-type-delta-labor")).toBeNull();
+  });
+
+  it("uses the words, never a bare —, when the month and its base are both empty", () => {
+    renderMinis("vi", labor({}, null, 0));
+    expect(screen.getByTestId("overview-type-no-spend-labor")).toBeInTheDocument();
+    expect(screen.queryByTestId("overview-type-no-base-labor")).toBeNull();
+  });
+
+  it("keeps the percentage otherwise, a month a return nets to 0 included", () => {
+    renderMinis("en", labor({ total: 0, count: 1, credited: -120, creditCount: 1 }, -100));
+    expect(screen.getByTestId("overview-type-delta-labor").textContent).toBe("\u2212100\u00a0% vs Aug 1–8");
+    expect(screen.queryByTestId("overview-type-no-spend-labor")).toBeNull();
+  });
+
+  it("says nothing about the month while the expenses are unavailable", () => {
+    render(
+      <NextIntlClientProvider locale="vi" messages={MESSAGES.vi}>
+        <OverviewTypeMinis buckets={labor({}, -100)} viewExpenseHref={null} unavailable />
+      </NextIntlClientProvider>
+    );
+    expect(screen.queryByTestId("overview-type-no-spend-labor")).toBeNull();
+    expect(screen.queryByTestId("overview-type-no-base-labor")).toBeNull();
   });
 });

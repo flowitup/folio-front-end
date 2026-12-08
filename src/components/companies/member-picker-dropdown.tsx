@@ -62,7 +62,9 @@ export function MemberPickerDropdown({
           size="sm"
           disabled={disabled}
           title={summary}
-          className="h-7 max-w-[220px] justify-between gap-1.5 text-[12px] font-normal"
+          // 160px below 2xl (1536px) so the members table fits its card at
+          // 1280 (L0-06 a); the cut value keeps its full text in `title`.
+          className="h-7 max-w-[160px] justify-between gap-1.5 text-[12px] font-normal 2xl:max-w-[220px]"
         >
           <span className="truncate">{summary}</span>
           {isMutating ? (

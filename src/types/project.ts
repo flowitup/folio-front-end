@@ -57,7 +57,8 @@ export interface ProjectListResponse {
 
 export interface ProjectUser {
   id: string;
-  email: string;
+  /** null for a worker reading another member (D1): he gets names and roles only. */
+  email: string | null;
   display_name?: string | null;
   /** Current sign-in number; the e-mail of a phone-only account keeps the one it signed up with. */
   phone?: string | null;

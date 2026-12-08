@@ -56,7 +56,8 @@ export async function fetchProjectUsers(projectId: string): Promise<ProjectUsers
   const res = await api.get<{
     members: {
       user_id: string;
-      email: string;
+      /** null for a worker reading another member's row (D1), as is the phone. */
+      email: string | null;
       display_name: string | null;
       phone?: string | null;
       role_name: ProjectUser["role_name"];

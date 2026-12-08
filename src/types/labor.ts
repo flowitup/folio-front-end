@@ -417,3 +417,125 @@ export interface LaborPaymentsSummaryResponse {
    */
   months: LaborPaymentsMonthBucket[];
 }
+
+// ─── Closed labor months ("Chốt tháng", QĐ-10) ───────────────────────────────
+
+/** What kind of write landed in a closed month (see the API's EDIT_KINDS). */
+export type LaborMonthClosureEditKind =
+  | "entry_created"
+  | "entry_updated"
+  | "entry_deleted"
+  | "entry_self_logged"
+  | "entry_self_edited"
+  | "entry_validated"
+  | "entry_rejected"
+  | "change_approved"
+  | "payment_created"
+  | "payment_updated"
+  | "payment_deleted"
+  | "rate_changed"
+  | "rate_change_deleted";
+
+export interface LaborMonthClosureEdit {
+  kind: LaborMonthClosureEditKind | string;
+  edited_at: string | null;
+  user_id: string | null;
+  user_name: string | null;
+  entry_id: string | null;
+  worker_id: string | null;
+  worker_name: string | null;
+  /** The attendance day or the rate's effective date; null for a payment. */
+  entry_date: string | null;
+}
+
+/** A closed (project, month). Closing locks nothing: later writes are recorded in `edits`. */
+export interface LaborMonthClosure {
+  project_id: string;
+  /** "YYYY-MM" */
+  month: string;
+  closed_at: string | null;
+  closed_by_user_id: string | null;
+  closed_by_name: string | null;
+  edited_after_close: number;
+  last_edited_at: string | null;
+  last_edited_by_user_id: string | null;
+  last_edited_by_name: string | null;
+  /** Newest first. */
+  edits: LaborMonthClosureEdit[];
+}
+
+export interface LaborMonthClosureListResponse {
+  closures: LaborMonthClosure[];
+}
+
+// ─── "Trả cả tháng" (C2, S3-BE-2; po.md §2.1; tl-be2-decision.md §4) ─────────
+
+/** One month of one worker in the owed list (amounts: strings with 2 decimals). */
+export interface OwedMonth {
+  /** "YYYY-MM". */
+  month: string;
+  earned: string;
+  paid: string;
+  remaining: string;
+}
+
+/** One worker still owed (GET /projects/<id>/labor-owed-workers). */
+export interface OwedWorker {
+  worker_id: string;
+  name: string;
+  is_active: boolean;
+  /** What the worker is owed, as the server wrote it: sent back unchanged. */
+  owed: string;
+  overpaid: string;
+  unassigned_paid: string;
+  months: OwedMonth[];
+}
+
+export interface OwedWorkersResponse {
+  as_of: string;
+  workers: OwedWorker[];
+  total_owed: string;
+}
+
+/** One line of the bulk payment: the worker and the server's owed string, untouched. */
+export interface PayMonthLine {
+  worker_id: string;
+  amount: string;
+  /** The line text the single dialog writes ("<Tên> — tháng 11 2026"). */
+  description?: string;
+}
+
+export interface PayMonthPayload {
+  /** "YYYY-MM-01". */
+  service_month: string;
+  /** "YYYY-MM-DD", one date for all rows. */
+  issue_date: string;
+  payment_method_id: string | null;
+  /** One uuid per opening of the confirmation; the same one on a retry. */
+  idempotency_key: string;
+  expected: PayMonthLine[];
+}
+
+export interface PayMonthResponse {
+  batch_id: string;
+  service_month: string;
+  count: number;
+  total: string;
+  invoices: unknown[];
+  /** Only on a replay of the same key (200). */
+  replayed?: boolean;
+  month_closed?: boolean;
+  closed_months?: string[];
+}
+
+/** The 409 answers of the bulk route that the confirmation handles. */
+export type PayMonthConflictCode = "stale_preview" | "nothing_to_pay" | "idempotency_key_reused";
+
+export interface PayMonthConflict {
+  error: PayMonthConflictCode;
+  message?: string;
+  /** The fresh owed list for that month (stale_preview), empty for nothing_to_pay. */
+  workers?: OwedWorker[];
+  total_owed?: string;
+}
+

@@ -6,13 +6,15 @@
  */
 
 import { notFound, redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getSession } from "@/lib/auth/session";
+import { memberLabel } from "@/lib/auth/user-display";
 import { getProjectAnalysis, listProjectAnalyses } from "@/lib/api/project-analyses";
 import { listMembers } from "@/lib/api/members";
 import { getProjectById } from "@/lib/api/projects-server";
 import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { AnalysisDetailPanel } from "./analysis-detail-panel";
+import { formatDate } from "@/lib/utils/formatters";
 
 interface PageProps {
   params: Promise<{ id: string; analysisId: string }>;
@@ -59,10 +61,14 @@ export default async function AnalysisDetailPage({ params }: PageProps) {
     hasAdminPermission ||
     can("project:update", session.user.permissions, project?.my_permissions);
 
-  // The API names the uploader even when they are not a project member.
+  // The API names the uploader even when they are not a project member. A
+  // teammate without a name reads by their role word: a worker gets the
+  // others' e-mail and phone as null (D1).
   const uploader = members.find((m) => m.user_id === analysis.uploader_id);
+  const tMembers = await getTranslations("members");
   const uploaderName =
-    analysis.uploader_name || uploader?.display_name || uploader?.email || "";
+    analysis.uploader_name ||
+    (uploader ? memberLabel(uploader, (role) => tMembers(`roles.${role}`)) : "");
 
   const siblings = siblingsResult.items
     .filter((a) => a.id !== analysis.id)
@@ -71,14 +77,12 @@ export default async function AnalysisDetailPage({ params }: PageProps) {
 
   // Format server-side so client hydration renders the identical string
   // (server and browser timezones can disagree across midnight).
-  const addedOn = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
-    new Date(analysis.created_at)
-  );
+  const addedOn = formatDate(analysis.created_at);
 
   return (
     // h-full fills the app shell's visible scroll area (the zoomed layout div
     // is h-full); a vh-based height would be scaled down by the shell's
-    // zoom: 0.8 and leave dead space below the viewer.
+    // zoom: 0.9 and leave dead space below the viewer.
     <div className="flex h-full min-h-[600px] flex-col gap-4 px-6 py-6">
       <AnalysisDetailPanel
         // Keyed by analysis id: the meta rail links to sibling analyses, and

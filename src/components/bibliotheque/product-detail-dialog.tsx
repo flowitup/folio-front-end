@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
 import {
   Dialog,
@@ -26,7 +26,7 @@ import {
   getProductAction,
 } from "@/app/[locale]/(app)/bibliotheque/_actions/bibliotheque-actions";
 import type { ProductDetailResult, Supplier } from "@/lib/api/bibliotheque";
-import { formatDate } from "@/lib/utils/formatters";
+import { formatDate, formatUnitPrice, formatQuantity } from "@/lib/utils/formatters";
 import { localizeCategory } from "@/lib/bibliotheque/categories";
 
 interface ProductDetailDialogProps {
@@ -47,7 +47,6 @@ export function ProductDetailDialog({
   onDelete,
 }: ProductDetailDialogProps) {
   const t = useTranslations("bibliotheque");
-  const locale = useLocale();
 
   const [detail, setDetail] = useState<ProductDetailResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -93,16 +92,11 @@ export function ProductDetailDialog({
 
   const fmtDate = (iso: string) => formatDate(iso);
 
-  const fmtPrice = (val: string) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: "EUR",
-      minimumFractionDigits: 2,
-    }).format(parseFloat(val));
+  // A unit price keeps its decimals (C6 exempt precision): "12,3456 €", "200,00 €".
+  const fmtPrice = (val: string) => formatUnitPrice(val);
 
   // "1", "2,5" — not the API's "1.0000".
-  const fmtQty = (val: string) =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(parseFloat(val));
+  const fmtQty = (val: string) => formatQuantity(val, 4);
 
   const product = detail?.product;
   const supplier = product ? suppliersById[product.supplier_id] : undefined;

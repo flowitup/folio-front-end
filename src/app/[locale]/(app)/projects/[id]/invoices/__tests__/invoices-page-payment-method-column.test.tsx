@@ -188,11 +188,11 @@ describe("InvoicesPage — payment method column", () => {
 
     await waitFor(
       () => {
-        // The data row is rendered as <tr role="button">, so scope by that
-        // role rather than "row" — the explicit role overrides the implicit
-        // <tr> row role. Keeps us from matching em-dashes elsewhere on the page.
+        // Scope by the data rows (plain <tr> since J1-015: the opener is a
+        // button inside the first cell). Keeps us from matching em-dashes
+        // elsewhere on the page.
         const dashes = screen
-          .getAllByRole("button")
+          .getAllByRole("row")
           .flatMap((row) => within(row).queryAllByText("—"));
         expect(dashes.length).toBeGreaterThanOrEqual(1);
       },

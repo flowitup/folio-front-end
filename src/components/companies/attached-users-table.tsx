@@ -135,7 +135,7 @@ export function AttachedUsersTable({
                       {u.is_primary && (
                         <span
                           className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-                          style={{ background: "var(--accent)", color: "white" }}
+                          style={{ background: "var(--accent)", color: "var(--ink)" }}
                         >
                           <Star size={8} aria-hidden="true" />
                           {t("admin.manage.attached.primaryBadge")}
@@ -159,7 +159,7 @@ export function AttachedUsersTable({
                     className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium"
                     style={
                       u.role === "admin"
-                        ? { background: "var(--accent)", color: "white" }
+                        ? { background: "var(--accent)", color: "var(--ink)" }
                         : { background: "var(--surface-2, #eee)", color: "var(--muted)" }
                     }
                   >

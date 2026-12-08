@@ -201,11 +201,11 @@ describe("ExpenseTypeBreakdown — reconciliation", () => {
     render(<ExpenseTypeBreakdown company={COMPANY} personal={PERSONAL} />);
     const total = COMPANY.spent + PERSONAL.spent; // 71 089,94
     expect(Math.round(total)).toBe(71090);
-    // formatEURWhole renders with narrow no-break spaces — compare on digits.
+    // C6: to the cent (71 089,94 €), narrow no-break spaces — compare on digits.
     const rendered = screen
       .getByTestId("type-breakdown-total")
       .textContent!.replace(/[^0-9]/g, "");
-    expect(rendered).toContain("71090");
+    expect(rendered).toContain("7108994");
   });
 });
 
@@ -247,7 +247,7 @@ describe("ExpenseTypeBreakdown — axis and shares", () => {
     const labels = Array.from(ticks.children).map((el) => el.textContent);
     expect(labels).toHaveLength(5);
     // 0 · 15k · 30k · 45k · 60k — the ceiling is the last tick.
-    expect(labels[0]).toBe("0");
+    expect(labels[0]).toBe("0\u00a0€");
     expect(labels[4]).toMatch(/60/);
     expect(labels[2]).toMatch(/30/);
   });
@@ -289,15 +289,16 @@ describe("ExpenseTypeBreakdown — axis labels", () => {
       />
     );
 
-    for (const label of ["600", "1.2K", "1.8K", "2.4K"]) {
+    // C6 chart form; Testing Library reads the no-break space as a space.
+    for (const label of ["600 €", "1,2 k€", "1,8 k€", "2,4 k€"]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    expect(screen.queryByText("2K")).toBeNull();
+    expect(screen.queryByText("2,0 k€")).toBeNull();
   });
 });
 
-describe("ExpenseTypeBreakdown — whole-euro totals add up (expenses-invoices-21)", () => {
-  it("rounds the rows like the Overview so they sum to the total", () => {
+describe("ExpenseTypeBreakdown — totals to the cent add up (expenses-invoices-21, C6)", () => {
+  it("shows the rows to the cent, like the Overview, so they sum to the total", () => {
     render(
       <ExpenseTypeBreakdown
         company={breakdown({ others: [28.64, 1], materials_services: [346.75, 2] })}
@@ -305,8 +306,20 @@ describe("ExpenseTypeBreakdown — whole-euro totals add up (expenses-invoices-2
       />
     );
     const txt = (id: string) => screen.getByTestId(id).textContent!.replace(/\s/g, "");
-    expect(txt("type-total-others")).toBe("28€");
-    expect(txt("type-total-materials_services")).toBe("347€");
-    expect(txt("type-breakdown-total")).toContain("375€");
+    expect(txt("type-total-others")).toBe("28,64€");
+    expect(txt("type-total-materials_services")).toBe("346,75€");
+    expect(txt("type-breakdown-total")).toContain("375,39€");
+  });
+});
+
+describe("ExpenseTypeBreakdown — label contrast (L0-14 d)", () => {
+  it("draws axis ticks and share labels in --muted (5.06:1 on paper), never --muted-2 (3.7:1)", () => {
+    const { container } = render(<ExpenseTypeBreakdown company={COMPANY} personal={PERSONAL} />);
+    const texts = Array.from(container.querySelectorAll<HTMLElement>("[style]")).filter(
+      (el) => el.style.color && el.textContent?.trim()
+    );
+    expect(texts.length).toBeGreaterThan(3);
+    for (const el of texts) expect(el.style.color, el.textContent ?? "").not.toBe("var(--muted-2)");
+    expect(screen.getByTestId("type-share-labor").style.color).toBe("var(--muted)");
   });
 });

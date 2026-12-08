@@ -59,6 +59,27 @@ describe("MemberPickerDropdown", () => {
     expect(screen.getByRole("button", { name: "Alpha, Beta" })).toBeDefined();
   });
 
+  it("is at most 160px wide below 2xl and 220px from 2xl, cutting the value with its full text in title (L0-06 a)", () => {
+    const long = [
+      { id: "a", label: "Xây Dựng Minh An" },
+      { id: "b", label: "Folio Demo SARL" },
+    ];
+    render(
+      <MemberPickerDropdown
+        options={long}
+        selectedIds={["a", "b"]}
+        placeholder="Pick one"
+        emptyText="Nothing here"
+        onToggle={vi.fn()}
+      />
+    );
+    const trigger = screen.getByRole("button", { name: "Xây Dựng Minh An, Folio Demo SARL" });
+    expect(trigger).toHaveClass("max-w-[160px]", "2xl:max-w-[220px]");
+    expect(trigger.className).not.toMatch(/(^|\s)max-w-\[220px\]/);
+    expect(trigger).toHaveAttribute("title", "Xây Dựng Minh An, Folio Demo SARL");
+    expect(screen.getByText("Xây Dựng Minh An, Folio Demo SARL")).toHaveClass("truncate");
+  });
+
   it("disables the trigger when disabled is set (pending row)", () => {
     render(
       <MemberPickerDropdown

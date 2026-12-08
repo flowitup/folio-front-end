@@ -15,6 +15,8 @@
  * company (methods are company-scoped — same gate as invoice-form). It
  * feeds the labor payments company/personal split; leaving it empty keeps
  * the payment unattributed, editable later via the normal invoices flow.
+ * It opens on the company's "Mặc định khi trả lương" (po.md §2.2), read fresh at
+ * each opening; the user can change it or empty it. No default: empty, as before.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -38,20 +40,18 @@ import type { Worker } from "@/types/labor";
 import type { CreateInvoicePayload } from "@/types/invoice";
 import { MAX_LINE_UNIT_PRICE } from "@/lib/numeric-bounds";
 import { ApiError } from "@/lib/api/http";
-import { parseMoneyInput } from "@/lib/utils/parse-money-input";
+import { formatGroupedMoneyInput, parseMoneyInput } from "@/lib/utils/parse-money-input";
 import { formatEUR } from "@/lib/api/labor";
+import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
+import { listPaymentMethodsAction } from "@/app/[locale]/(app)/settings/companies/[id]/_actions/payment-methods-actions";
+import { defaultWageMethod } from "@/lib/payment-methods/default-wage-method";
 
 /** The API's limit on an invoice line description. */
 const DESCRIPTION_MAX_LENGTH = 500;
 
-const INPUT_LOCALE_TAG: Record<string, string> = { en: "en-GB", fr: "fr-FR", vi: "vi-VN" };
-
 /** An amount as the amount field shows it: "1 425,00" (fr), "1.425,00" (vi), "1,425.00" (en). */
 function amountText(value: number, locale: string): string {
-  return new Intl.NumberFormat(INPUT_LOCALE_TAG[locale] ?? "fr-FR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  return formatGroupedMoneyInput(value, locale);
 }
 
 /** What is still owed from a month balance (owed − paid): never below 0, in cents. */
@@ -97,6 +97,8 @@ export function RecordLaborPaymentDialog({
   const t = useTranslations("labor.payments");
   const tLabor = useTranslations("labor");
   const tInvoices = useTranslations("invoices");
+  const tWageDefault = useTranslations("paymentMethods.wageDefault");
+  const { confirmWrite } = useLaborMonthClosures();
   const locale = useLocale();
 
   const [workerId, setWorkerId] = useState<string | null>(null);
@@ -109,7 +111,14 @@ export function RecordLaborPaymentDialog({
   // Bumped on every prefill so the amount gets selected once it is rendered.
   const [prefillTick, setPrefillTick] = useState(0);
   const amountRef = useRef<HTMLInputElement>(null);
-  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
+  // The method field: what the user picked once touched, else the company's
+  // wage default of this opening (null while it is read, or when none is set).
+  const [pickedMethodId, setPickedMethodId] = useState<string | null>(null);
+  const [methodTouched, setMethodTouched] = useState(false);
+  const [wageDefault, setWageDefault] = useState<{ id: string; label: string } | null>(null);
+  const [wageDefaultLoading, setWageDefaultLoading] = useState(false);
+  const paymentMethodId = methodTouched ? pickedMethodId : (wageDefault?.id ?? null);
+  const showsWageDefault = !methodTouched && wageDefault !== null;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Each label names its field (screen readers, click-to-focus).
@@ -137,11 +146,40 @@ export function RecordLaborPaymentDialog({
     setDescription(name ? `${name} — ${formatMonthYear(month, locale)}` : "");
     setAmountEdited(false);
     prefill(worker?.id ?? null);
-    setPaymentMethodId(null);
+    setPickedMethodId(null);
+    setMethodTouched(false);
     setError(null);
     // `prefill` reads balanceFor at open time; a later refetch must not rewrite the field.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, worker, month, locale]);
+
+  // The company's wage default, read at each opening (fresh after a Cài đặt change).
+  // Save waits for it, so a quick click never sends "no method" by accident.
+  useEffect(() => {
+    if (!open || !companyId) {
+      setWageDefault(null);
+      setWageDefaultLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setWageDefault(null);
+    setWageDefaultLoading(true);
+    listPaymentMethodsAction(companyId)
+      .then((res) => {
+        if (cancelled || !res.ok) return;
+        const found = defaultWageMethod(res.data);
+        setWageDefault(found ? { id: found.id, label: found.label } : null);
+      })
+      .catch(() => {
+        // The field stays empty, as with no default.
+      })
+      .finally(() => {
+        if (!cancelled) setWageDefaultLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, companyId]);
 
   // Select the prefilled amount so typing replaces it.
   useEffect(() => {
@@ -191,6 +229,8 @@ export function RecordLaborPaymentDialog({
       service_month: `${month}-01`,
       worker_id: workerId,
     };
+    // A payment for a closed month still saves, after "Tháng X đã chốt. Vẫn lưu?".
+    if (!(await confirmWrite([month]))) return;
     setIsSaving(true);
     try {
       await createInvoice(projectId, payload);
@@ -315,9 +355,18 @@ export function RecordLaborPaymentDialog({
                 id={methodFieldId}
                 companyId={companyId}
                 value={paymentMethodId}
-                onChange={setPaymentMethodId}
+                fallbackSelectedLabel={showsWageDefault ? wageDefault.label : null}
+                onChange={(id) => {
+                  setMethodTouched(true);
+                  setPickedMethodId(id);
+                }}
                 disabled={isSaving}
               />
+              {showsWageDefault && (
+                <p className="mt-1 text-xs text-muted-foreground" data-testid="record-payment-wage-default">
+                  {tWageDefault("hint")}
+                </p>
+              )}
             </div>
           )}
 
@@ -332,7 +381,7 @@ export function RecordLaborPaymentDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
             {tLabor("cancel")}
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isSaving}>
+          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {tInvoices("save")}
           </Button>

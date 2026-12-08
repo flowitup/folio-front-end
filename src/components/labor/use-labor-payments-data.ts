@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { fetchLaborSummary, fetchLaborMonthlySummary, fetchLaborPaymentsSummary } from "@/lib/api/labor";
 import { fetchInvoicesWithMeta, updateInvoice } from "@/lib/api/invoice-api";
+import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
 import type {
   LaborSummaryResponse,
   LaborPaymentsSummaryResponse,
@@ -38,6 +39,7 @@ export function useLaborPaymentsData(
   reloadSharedPaymentsSummary?: () => Promise<LaborPaymentsSummaryResponse>,
 ) {
   const t = useTranslations("labor.payments");
+  const { confirmWrite } = useLaborMonthClosures();
   // Both must be provided together — a caller that shares the summary value
   // but forgets the reload function (or vice versa) falls back to the
   // self-contained fetch rather than crashing on a missing reload call.
@@ -65,6 +67,10 @@ export function useLaborPaymentsData(
 
   const [reloadSignal, setReloadSignal] = useState(0);
   const bump = () => setReloadSignal((v) => v + 1);
+  // "Thử lại" after a failed read (J1-002): the first read again while no month
+  // is picked yet, else the viewed month's read; the picked month is kept.
+  const [firstReadAttempt, setFirstReadAttempt] = useState(0);
+  const [monthReadAttempt, setMonthReadAttempt] = useState(0);
 
   const loadPaymentsSummary = useCallback(async () => {
     if (isShared) return reloadSharedPaymentsSummary!();
@@ -139,7 +145,7 @@ export function useLaborPaymentsData(
     // re-run the pick — and refetch the monthly rollup — on every later
     // payments update, silently overriding the user's selected month.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, loadPaymentsSummary, loadNoMonthInvoices, t]);
+  }, [projectId, loadPaymentsSummary, loadNoMonthInvoices, t, firstReadAttempt]);
 
   // Refetch owed + unassigned whenever the viewed month changes.
   useEffect(() => {
@@ -156,7 +162,13 @@ export function useLaborPaymentsData(
     return () => {
       cancelled = true;
     };
-  }, [month, loadMonthData, t]);
+  }, [month, loadMonthData, t, monthReadAttempt]);
+
+  const retry = useCallback(() => {
+    setError(null);
+    if (month) setMonthReadAttempt((n) => n + 1);
+    else setFirstReadAttempt((n) => n + 1);
+  }, [month]);
 
   const bucket = useMemo(() => findMonthBucket(paymentsSummary, month), [paymentsSummary, month]);
   const rows = useMemo(
@@ -182,6 +194,8 @@ export function useLaborPaymentsData(
   );
 
   async function handleAssignWorker(invoiceId: string, workerId: string, includeMonth: boolean) {
+    // The payment is (or lands) in the viewed month: ask first when it is closed.
+    if (!(await confirmWrite([month]))) return;
     try {
       await updateInvoice(
         projectId,
@@ -198,6 +212,7 @@ export function useLaborPaymentsData(
 
   /** Stamps a service month ("YYYY-MM", default: the viewed month) on a payment. */
   async function handleAssignMonth(invoiceId: string, targetMonth: string = month) {
+    if (!(await confirmWrite([targetMonth]))) return;
     try {
       await updateInvoice(projectId, invoiceId, { service_month: `${targetMonth}-01` });
       toast.success(t("assignedToast"));
@@ -226,6 +241,7 @@ export function useLaborPaymentsData(
     noMonthInvoices,
     noMonthLoading,
     reloadSignal,
+    retry,
     handleAssignWorker,
     handleAssignMonth,
     handleRecordSaved,

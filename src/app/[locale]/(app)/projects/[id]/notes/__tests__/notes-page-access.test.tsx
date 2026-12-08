@@ -5,6 +5,7 @@
  * from the loaded project's effective permissions.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ApiError } from "@/lib/api/http";
 
 const REDIRECT = new Error("NEXT_REDIRECT");
 vi.mock("next/navigation", () => ({
@@ -45,7 +46,7 @@ beforeEach(() => {
 
 describe("NotesPage", () => {
   it("redirects a caller who cannot access the project", async () => {
-    vi.mocked(getProjectById).mockRejectedValue(new Error("403"));
+    vi.mocked(getProjectById).mockRejectedValue(new ApiError("HTTP 403", 403));
     vi.mocked(listProjectNotes).mockRejectedValue(new Error("403"));
     await expect(NotesPage({ params })).rejects.toBe(REDIRECT);
     expect(redirect).toHaveBeenCalledWith("/en/projects");
@@ -66,7 +67,7 @@ describe("NotesPage", () => {
 
   it("grants no write controls to platform ops when the project could not be loaded", async () => {
     vi.mocked(getSession).mockResolvedValue({ user: { id: "ops", permissions: ["*:*"] } } as never);
-    vi.mocked(getProjectById).mockRejectedValue(new Error("404"));
+    vi.mocked(getProjectById).mockRejectedValue(new ApiError("HTTP 404", 404));
     const props = viewProps(await NotesPage({ params }));
     expect(redirect).not.toHaveBeenCalled();
     expect(props.canEdit).toBe(false);

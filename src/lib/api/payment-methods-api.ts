@@ -8,6 +8,7 @@
  *   POST   /api/v1/companies/<id>/payment-methods
  *   PATCH  /api/v1/companies/<id>/payment-methods/<pm_id>
  *   DELETE /api/v1/companies/<id>/payment-methods/<pm_id>
+ *   PUT    /api/v1/companies/<id>  (only `default_payment_method_id`, the wage default)
  */
 
 import "server-only";
@@ -33,6 +34,11 @@ export type PaymentMethod = {
   isCompanyPayment: boolean;
   /** True when invoices paid with this method are counted as personal spend. Mutually exclusive with isCompanyPayment. */
   isPersonalPayment: boolean;
+  /**
+   * The company's "Mặc định khi trả lương" (po.md §2.2, S3-BE-2): preselected
+   * in the wage payment dialogs only. False when the server does not send it.
+   */
+  isDefault?: boolean;
 };
 
 // Raw snake_case shape from the BE
@@ -45,6 +51,7 @@ interface PaymentMethodRaw {
   usage_count: number;
   is_company_payment: boolean;
   is_personal_payment: boolean;
+  is_default?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,6 +91,7 @@ function mapPaymentMethod(raw: PaymentMethodRaw): PaymentMethod {
     usageCount: raw.usage_count,
     isCompanyPayment: raw.is_company_payment ?? false,
     isPersonalPayment: raw.is_personal_payment ?? false,
+    isDefault: raw.is_default === true,
   };
 }
 
@@ -226,4 +234,32 @@ export async function deletePaymentMethod(
   }
   if (!response.ok)
     throw await buildHttpError(response, "Failed to delete payment method");
+}
+
+/**
+ * Set or clear the company's "Mặc định khi trả lương" (po.md §2.2, S3-BE-2).
+ * PUT /api/v1/companies/<companyId> with `default_payment_method_id` alone: a
+ * method id sets it (it moves off the previous one), null clears it, and every
+ * other company field is left unchanged (absent keys). Only an active method of
+ * this company is accepted (400 otherwise); the right is the one that edits
+ * payment methods (a company admin, or platform ops).
+ */
+export async function setDefaultPaymentMethod(
+  companyId: string,
+  methodId: string | null
+): Promise<void> {
+  const authHeaders = await sessionAuthHeader();
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl()}/companies/${encodeURIComponent(companyId)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({ default_payment_method_id: methodId }),
+      cache: "no-store",
+    });
+  } catch (err) {
+    throw new Error(`Network error setting the wage default: ${String(err)}`);
+  }
+  if (!response.ok)
+    throw await buildHttpError(response, "Failed to set the wage default");
 }

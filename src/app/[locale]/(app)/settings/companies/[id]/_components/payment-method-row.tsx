@@ -10,9 +10,14 @@
  * locally, and save always sends both flags so the effective state on the
  * server is explicit. The delete confirmation dialog is managed by the
  * parent; this component only fires the callbacks.
+ *
+ * With `onWageDefaultChange`, the row also carries the switch "Mặc định khi trả
+ * lương" (po.md §2.2): on for the one method the server marks `isDefault`. The
+ * switch follows the server's list only (no optimistic state), so a refused
+ * save leaves it where it was.
  */
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Loader2, Pencil, Trash2, Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -37,6 +42,10 @@ interface PaymentMethodRowProps {
     isPersonalPayment: boolean
   ) => Promise<boolean>;
   onDeleteRequest: (method: PaymentMethod) => void;
+  /** Sets (true) or clears (false) this method as the company's wage default. */
+  onWageDefaultChange?: (method: PaymentMethod, on: boolean) => void;
+  /** This row's wage-default save is running: the switch shows progress. */
+  wageDefaultBusy?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -48,6 +57,8 @@ export function PaymentMethodRow({
   isMutating,
   onRenameRequest,
   onDeleteRequest,
+  onWageDefaultChange,
+  wageDefaultBusy = false,
 }: PaymentMethodRowProps) {
   const t = useTranslations("paymentMethods");
   const tBuiltins = useTranslations("paymentMethods.builtins");
@@ -60,6 +71,10 @@ export function PaymentMethodRow({
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
   const { ask, dialog: confirmDialog } = useConfirm();
+  const rowId = useId();
+  const nameId = `${rowId}-name`;
+  const wageDefaultTextId = `${rowId}-wage-default`;
+  const isWageDefault = method.isDefault === true;
 
   function startEdit() {
     setEditValue(method.label);
@@ -179,7 +194,32 @@ export function PaymentMethodRow({
             </label>
           </div>
         ) : (
-          <span className="text-[13px] truncate block">{displayLabel}</span>
+          <>
+            <span id={nameId} className="text-[13px] truncate block">{displayLabel}</span>
+            {/* An archived method cannot be the default (the list holds active ones). */}
+            {onWageDefaultChange && method.isActive && (
+              // 12 px on screen (text-step-1); under lg the whole label is a 44 px target.
+              <label
+                className="inline-flex cursor-pointer select-none items-center gap-2 py-1 text-step-1 max-lg:min-h-[calc(44px/var(--zoom-here))]"
+                data-testid={`wage-default-label-${method.id}`}
+                style={{ color: isWageDefault ? "var(--ink)" : "var(--muted)" }}
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-checked={isWageDefault}
+                  aria-labelledby={`${nameId} ${wageDefaultTextId}`}
+                  checked={isWageDefault}
+                  disabled={rowDisabled}
+                  onChange={(e) => onWageDefaultChange(method, e.target.checked)}
+                  className="h-4 w-4 cursor-pointer accent-[var(--accent)]"
+                  data-testid={`wage-default-${method.id}`}
+                />
+                <span id={wageDefaultTextId}>{t("wageDefault.label")}</span>
+                {wageDefaultBusy && <Loader2 size={12} className="animate-spin" aria-hidden />}
+              </label>
+            )}
+          </>
         )}
       </div>
 

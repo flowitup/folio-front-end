@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { triggerBrowserDownload } from "@/lib/util/trigger-browser-download";
 import { deleteBillingDocumentAction, convertDevisToFactureAction } from "@/app/[locale]/(app)/billing/_actions/billing-actions";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   BillingFileError,
   billingFileBlob,
@@ -60,6 +61,7 @@ export function BillingActionsMenu({ document, onMutated }: BillingActionsMenuPr
   const tErrors = useTranslations("billing.form.errors");
   const tCommon = useTranslations("common");
   const tToast = useTranslations("billing.form.toast");
+  const tConvert = useTranslations("billing.form.confirmConvert");
   const errorMessage = useBillingErrorMessage();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -67,6 +69,8 @@ export function BillingActionsMenu({ document, onMutated }: BillingActionsMenuPr
   const [isPdfLoading, setIsPdfLoading] = useState(false);
   const [isXlsxLoading, setIsXlsxLoading] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  // B11: quote → invoice asks first; Cancel and Escape create nothing.
+  const [convertOpen, setConvertOpen] = useState(false);
 
   // Double-submit guards — synchronous check before React commit
   const pdfLoadingRef = useRef(false);
@@ -215,8 +219,9 @@ export function BillingActionsMenu({ document, onMutated }: BillingActionsMenuPr
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleConvertToFacture}
+                onClick={() => setConvertOpen(true)}
                 disabled={isConverting}
+                data-testid="billing-menu-convert"
               >
                 <ArrowRightLeft size={13} className="mr-2" />
                 {tActions("convertToFacture")}
@@ -249,6 +254,18 @@ export function BillingActionsMenu({ document, onMutated }: BillingActionsMenuPr
         onOpenChange={setDeleteOpen}
         documentNumber={document.document_number}
         onConfirm={handleDelete}
+      />
+
+      <ConfirmDialog
+        open={convertOpen}
+        onOpenChange={setConvertOpen}
+        title={tConvert("title")}
+        description={tConvert("description", { number: document.document_number })}
+        confirmLabel={tActions("convertToFacture")}
+        cancelLabel={tActions("cancel")}
+        onConfirm={handleConvertToFacture}
+        busy={isConverting}
+        data-testid="billing-convert-confirm"
       />
 
       <BillingPdfPreviewDialog

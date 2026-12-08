@@ -73,7 +73,7 @@ describe("BillingDocumentList import action", () => {
   it("opens the invoice import dialog from the empty list", () => {
     renderList([COMPANY]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import from file" }));
 
     expect(screen.getByText("Import invoices")).toBeDefined();
     expect(screen.getByText("Choose a CSV or JSON file, or drop it here")).toBeDefined();
@@ -83,7 +83,7 @@ describe("BillingDocumentList import action", () => {
     mockImport.mockResolvedValueOnce({ ok: true, data: IMPORTED });
     const { rerender } = renderList([COMPANY]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import from file" }));
     fireEvent.change(screen.getByLabelText("Choose a CSV or JSON file, or drop it here"), {
       target: {
         files: [
@@ -111,7 +111,7 @@ describe("BillingDocumentList import action", () => {
 
   it("is hidden when the caller cannot issue documents for any company", () => {
     renderList([]);
-    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import from file" })).toBeNull();
     expect(screen.getByRole("button", { name: "New invoice" })).toBeDefined();
   });
 });

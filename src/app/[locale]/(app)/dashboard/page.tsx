@@ -29,7 +29,10 @@ import { groupAgendaTasks } from "@/lib/dashboard/overview-agenda";
 import { OverviewMoneyPanel } from "@/components/dashboard/overview-money-panel";
 import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
 import { OverviewAgenda } from "@/components/dashboard/overview-agenda";
+import { OverviewNeedsAction } from "@/components/dashboard/overview-needs-action";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
+import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
+import { expenseListHref } from "@/lib/invoices/expense-filters";
 import Link from "next/link";
 import { ArrowRight, Building2, Clock, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -37,6 +40,7 @@ import { can, canCreateProject, isCompanyAdmin } from "@/lib/auth/permissions";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import { CompanyOverview } from "@/components/dashboard/company-overview";
 import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/overview-scope-toggle";
+import { setOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
 
 /** Remembers the Project / Company switch per browser. */
 const SCOPE_KEY = "folio.overview.scope";
@@ -51,12 +55,15 @@ interface OverviewMeta {
   personalSpentTotal: number;
   /** Company money handed to a person (cash-advance releases); 0 on older BE. */
   companyCashAdvancedTotal?: number;
+  /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
+  bankCredit: BankCreditMeta;
 }
 
 const EMPTY_META: OverviewMeta = {
   fundsReleasedTotal: 0,
   companySpentTotal: 0,
   personalSpentTotal: 0,
+  bankCredit: readBankCreditMeta({ funds_released_total: 0 }),
 };
 const EMPTY_INVOICES: Invoice[] = [];
 const EMPTY_TASKS: Task[] = [];
@@ -143,6 +150,16 @@ export default function DashboardPage() {
   // a stored "company" without the right falls back to the project view.
   const scope: OverviewScope =
     scopePref === undefined || !canSeeCompany ? "project" : (scopePref ?? "company");
+  // The Topbar breadcrumb names the company while the company view is shown,
+  // not the selected project (D1-013). Same condition as the render below.
+  const companyViewName =
+    scope === "company" && (projectsLoading || selectedProject)
+      ? (companies.find((c) => c.id === activeCompanyId)?.name ?? "")
+      : null;
+  useEffect(() => {
+    setOverviewCompanyCrumb(companyViewName);
+  }, [companyViewName]);
+  useEffect(() => () => setOverviewCompanyCrumb(null), []);
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [meta, setMeta] = useState<OverviewMeta>(EMPTY_META);
@@ -153,6 +170,8 @@ export default function DashboardPage() {
   const [invoicesStatus, setInvoicesStatus] = useState<"loading" | "ok" | "error">("loading");
   const [tasksFailed, setTasksFailed] = useState(false);
   const [tasksLoading, setTasksLoading] = useState(true);
+  // Bumped by "Retry" on the load-error block: runs the project fetches again.
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Reference "now" for month labels / agenda-week math is resolved once on
   // mount instead of at render time: this component is SSR-prerendered, and
@@ -191,6 +210,7 @@ export default function DashboardPage() {
           companySpentTotal: invoiceRes.company_spent_total ?? 0,
           personalSpentTotal: invoiceRes.personal_spent_total ?? 0,
           companyCashAdvancedTotal: invoiceRes.company_cash_advanced_total ?? 0,
+          bankCredit: readBankCreditMeta(invoiceRes),
         });
         setInvoicesStatus("ok");
       })
@@ -216,11 +236,17 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, reloadKey]);
 
   const error = projectId && (invoicesStatus === "error" || tasksFailed) ? t("loadError") : null;
+  // The project list is still loading and no project is known yet: nothing
+  // below has been fetched, so every panel shows its loading state instead of
+  // final-looking zeros and empty-state copy ("0 €", "no bank credit", "nothing
+  // this week") that are not facts yet.
+  const projectPending = Boolean(projectsLoading) && !selectedProject;
   // No expense data to show: while loading, and after a failed load.
-  const moneyUnavailable = Boolean(projectId) && invoicesStatus !== "ok";
+  const moneyUnavailable = projectPending || (Boolean(projectId) && invoicesStatus !== "ok");
+  const moneyFailed = Boolean(projectId) && invoicesStatus === "error";
 
   // Overview is reachable with no selected project. Mask any previously
   // fetched data instead of resetting it from an effect (which would cause a
@@ -285,6 +311,10 @@ export default function DashboardPage() {
   const planningHref = projectId ? `/${locale}/projects/${projectId}/planning` : null;
   const projectSettingsHref = projectId ? `/${locale}/projects/${projectId}/settings` : null;
   const laborHref = projectId ? `/${locale}/projects/${projectId}/labor` : null;
+  // The two "chờ hoàn" rows open the refundable list on their own channel
+  // (where the hero's pills went before L52).
+  const refundHref = (channel: "company" | "bank") =>
+    projectId ? `/${locale}/billing/refundable-invoices?project=${projectId}&channel=${channel}` : null;
 
   // The project list failed to load: say so with a retry, rather than the
   // "create your first project" state an account with projects must not see.
@@ -368,8 +398,13 @@ export default function DashboardPage() {
         </div>
       )}
       {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+        <Alert variant="destructive" data-testid="overview-load-error">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)}>
+              {tProjects("retry")}
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -380,26 +415,24 @@ export default function DashboardPage() {
           monthlySeries={monthlySeries}
           monthDelta={monthDelta}
           pendingRefunds={pendingRefunds}
-          bankOutstanding={bankOutstanding}
           purses={purses}
           unassigned={unassigned}
           loading={showLoading}
           canViewBudget={canViewBudget}
           settingsHref={projectSettingsHref}
           expensesHref={viewExpenseHref}
-          refundableHref={projectId ? `/${locale}/billing/refundable-invoices?project=${projectId}` : null}
         />
       )}
 
       {canViewBudget && (
         <BankReleaseChart
           credit={selectedProject?.budget}
-          releasedTotal={activeMeta.fundsReleasedTotal}
+          bankCredit={activeMeta.bankCredit}
           invoices={activeInvoices}
           settingsHref={projectSettingsHref}
           loading={showLoading}
           expensesHref={viewExpenseHref}
-          customerPaidHref={projectId ? `/${locale}/projects/${projectId}/billing` : null}
+          customerPaidHref={viewExpenseHref ? expenseListHref(viewExpenseHref, { type: "released_funds" }) : null}
         />
       )}
 
@@ -428,10 +461,23 @@ export default function DashboardPage() {
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
+          {/* "Cần xử lý" (L52): the two refund rows, each its own figure and
+              list, never added. Shown to whoever saw the hero's pills. */}
+          {!showMemberNote && (
+            <OverviewNeedsAction
+              loading={showLoading && !moneyFailed}
+              failed={moneyFailed}
+              onRetry={() => setReloadKey((k) => k + 1)}
+              companyRefunds={pendingRefunds}
+              bankRefunds={bankOutstanding}
+              companyHref={refundHref("company")}
+              bankHref={refundHref("bank")}
+            />
+          )}
           <OverviewAgenda
             groups={agendaGroups}
             planningHref={planningHref}
-            loading={Boolean(projectId) && tasksLoading}
+            loading={projectPending || (Boolean(projectId) && tasksLoading)}
           />
         </div>
       </div>

@@ -28,6 +28,7 @@ import { ApiError } from "@/lib/api/http";
 import { rateLimitMessage, retryAfterOf } from "@/lib/api/rate-limit";
 import type { Worker } from "@/types/labor";
 import type { LaborExportFormat } from "@/types/labor";
+import { formatMonthName } from "@/lib/utils/formatters";
 
 interface LaborExportDialogProps {
   projectId: string;
@@ -50,11 +51,8 @@ interface LaborExportDialogProps {
 /** "octobre 2026" in the app's language (not the browser's). */
 function formatMonth(ym: string, locale: string): string {
   if (!ym) return "";
-  const [y, m] = ym.split("-").map(Number);
   try {
-    return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
-      new Date(y, m - 1, 1),
-    );
+    return formatMonthName(ym, locale, { year: true });
   } catch {
     return ym;
   }

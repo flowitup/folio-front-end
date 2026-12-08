@@ -16,6 +16,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { NoteEditor } from "./note-editor";
 import type { Note } from "@/lib/api/notes";
 import type { NoteSavePayload } from "./note-editor";
+import { formatDate, formatDayMonth } from "@/lib/utils/formatters";
 
 interface NoteCardProps {
   note: Note;
@@ -41,10 +42,9 @@ function createdLabel(
   const days = calendarDaysFromToday(created);
   if (days === 0) return t("addedToday");
   if (days === -1) return t("addedYesterday");
-  // The year only when it is not this one, so last year's 9 Oct is not read as this year's.
-  const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
-  if (created.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
-  return t("addedOn", { date: created.toLocaleDateString(locale, opts) });
+  // The year only when it is not this one, so last year's 09/10 is not read as this year's.
+  const date = created.getFullYear() !== new Date().getFullYear() ? formatDate(created) : formatDayMonth(created);
+  return t("addedOn", { date });
 }
 
 export function NoteCard({

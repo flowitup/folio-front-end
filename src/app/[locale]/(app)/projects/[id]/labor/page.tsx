@@ -12,14 +12,16 @@
  * the server-rendered HTML and the hydrated client agree by construction.
  *
  * Access gate, as on the other project tabs: someone who cannot see the
- * project (the project fetch fails) goes back to the projects list instead
- * of a manager shell full of "Failed to load" and 0,00 € figures.
+ * project (the API answers 403 or 404) goes back to the projects list instead
+ * of a manager shell full of "Failed to load" and 0,00 € figures. Any other
+ * failure (an outage, a timeout) keeps the URL and offers "Thử lại" (J1-035).
  */
 
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { getSession } from "@/lib/auth/session";
-import { getProjectById } from "@/lib/api/projects-server";
+import { loadProjectForPage } from "@/lib/api/project-load";
+import { ProjectLoadError } from "@/components/projects/project-load-error";
 import { isPlatformOps } from "@/lib/auth/permissions";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import { LaborPageClient } from "./labor-page-client";
@@ -40,8 +42,10 @@ export default async function LaborPage({ params }: PageProps) {
     redirect(`/${locale}/login`);
   }
 
-  const project = await getProjectById(projectId).catch(() => null);
-  if (!project && !isPlatformOps(session.user.permissions)) {
+  const load = await loadProjectForPage(projectId);
+  if (load.kind === "unauthenticated") redirect(`/${locale}/login`);
+  if (load.kind === "error") return <ProjectLoadError />;
+  if (load.kind === "notFound" && !isPlatformOps(session.user.permissions)) {
     redirect(`/${locale}/projects`);
   }
 

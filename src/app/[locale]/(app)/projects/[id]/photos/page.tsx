@@ -12,6 +12,7 @@ import { listProjectPhotos } from "@/lib/api/project-photos";
 import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { PhotosGallery } from "./photos-gallery";
 import { pageTitle } from "@/lib/i18n/page-title";
+import { MediaTabs } from "@/components/layout/media-tabs";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -48,6 +49,7 @@ export default async function PhotosPage({ params }: PageProps) {
 
   return (
     <div className="px-6 py-6">
+      <MediaTabs projectId={projectId} />
       <PhotosGallery
         projectId={projectId}
         initialPhotos={photosResult?.items ?? []}

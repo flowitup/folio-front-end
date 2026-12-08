@@ -16,13 +16,14 @@ import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
 import { personInitials } from "@/lib/utils/person-color";
 import Link from "next/link";
+import { PaymentNote } from "@/components/labor/payment-note";
 import { ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatEUR } from "@/lib/api/labor";
 import { formatDate } from "@/lib/utils/formatters";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import { localizeMethodLabel } from "@/lib/payment-methods/localize-method-label";
-import { PaymentNoteButton, PaymentNoteText } from "@/components/labor/labor-payment-note-parts";
+import { PaymentNoteButton } from "@/components/labor/labor-payment-note-parts";
 import type { Invoice } from "@/types/invoice";
 import type { WorkerPaymentRow } from "@/components/labor/labor-payments-tab-state";
 
@@ -167,9 +168,9 @@ export function LaborPaymentRow({
     </Button>
   );
 
-  const noteText = note ? (
-    <PaymentNoteText note={note} testId={`labor-payment-note-${testIdSuffix}`} />
-  ) : null;
+  const noteText = note && (
+    <PaymentNote note={note} testId={`labor-payment-note-${testIdSuffix}`} />
+  );
 
   const noteButton = canManage && onEditNote && (
     <PaymentNoteButton

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import {
   ChevronDown,
   ChevronRight,
+  Layers,
   Pencil,
   Plus,
   Scale,
@@ -30,8 +31,14 @@ interface Props {
   /** Open the head-to-head shop comparison for this section. */
   onCompare: () => void;
   onEdit: () => void;
+  /** Open the dialog of the poste's stages (giai đoạn). */
+  onManagePhases?: () => void;
   onDelete: () => void;
   onAddArticle: () => void;
+  /** Section colour: tints the header like its overview tile. */
+  accent?: string;
+  /** Progress panel shown under the header while the section is open. */
+  progress?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -44,17 +51,27 @@ export function PosteCard({
   canCompare,
   onCompare,
   onEdit,
+  onManagePhases,
   onDelete,
   onAddArticle,
+  accent,
+  progress,
   children,
 }: Props) {
   const t = useTranslations("chiffrage");
 
   return (
-    <section className="rounded-lg border bg-card" data-testid="poste-card">
+    <section
+      className="rounded-lg border bg-card"
+      data-testid="poste-card"
+      style={accent ? { borderColor: `color-mix(in srgb, ${accent} 30%, var(--border))` } : undefined}
+    >
       {/* Wraps on narrow screens so the section name keeps room instead of
           being squeezed to a few letters by the totals and action buttons. */}
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+      <header
+        className="flex flex-wrap items-center gap-2 border-b px-3 py-2"
+        style={accent ? { background: `color-mix(in srgb, ${accent} 10%, var(--card))` } : undefined}
+      >
         {dragHandle ?? (canManage ? <span className="w-4" /> : null)}
         <Button
           type="button"
@@ -122,6 +139,22 @@ export function PosteCard({
             >
               <Plus className="h-4 w-4" />
             </Button>
+            {onManagePhases ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onManagePhases}
+                aria-label={t("managePhases")}
+                title={t("managePhases")}
+                data-testid="poste-phases"
+              >
+                <Layers className="h-4 w-4" />
+                {(poste.phases ?? []).length > 0 ? (
+                  <span className="ml-1 text-xs tabular-nums">{(poste.phases ?? []).length}</span>
+                ) : null}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
@@ -146,6 +179,7 @@ export function PosteCard({
 
       {collapsed ? null : (
         <>
+          {progress}
           {poste.articles.length === 0 ? (
             <p className="px-4 py-4 text-sm text-muted-foreground">
               {t("noArticlesYet")}

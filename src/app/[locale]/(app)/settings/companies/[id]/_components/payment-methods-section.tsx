@@ -11,6 +11,12 @@
  * and passes it as `initial`; after each mutation the section refetches via the
  * server action so usage_count stays accurate.
  *
+ * Each active row carries the switch "Mặc định khi trả lương" (po.md §2.2, S3-BE-2):
+ * one method per company, preselected in the wage payment dialogs only. Turning
+ * it on for a method moves it there; turning it off clears it. The server keeps
+ * the rule (an active method of this company; archiving the default clears it),
+ * and the list it returns is the one shown.
+ *
  * Split across three files:
  *   - payment-methods-section.tsx   (this file — Card, list, dialog state)
  *   - payment-method-row.tsx        (single row with edit-in-place + badges)
@@ -42,6 +48,7 @@ import {
   createPaymentMethodAction,
   updatePaymentMethodAction,
   deletePaymentMethodAction,
+  setWageDefaultMethodAction,
 } from "../_actions/payment-methods-actions";
 import { PaymentMethodRow } from "./payment-method-row";
 import { PaymentMethodAddForm } from "./payment-method-add-form";
@@ -69,6 +76,8 @@ export function PaymentMethodsSection({
   const [methods, setMethods] = useState<PaymentMethod[]>(initial);
   const [isMutating, setIsMutating] = useState(false);
   const mutatingRef = useRef(false);
+  // The row whose "Mặc định khi trả lương" save is running (its switch shows progress).
+  const [wageDefaultBusyId, setWageDefaultBusyId] = useState<string | null>(null);
 
   // Delete confirm dialog state
   const [deletingMethod, setDeletingMethod] = useState<PaymentMethod | null>(null);
@@ -144,6 +153,25 @@ export function PaymentMethodsSection({
     }
   }
 
+  async function handleWageDefault(method: PaymentMethod, on: boolean) {
+    if (!startMutation()) return;
+    setWageDefaultBusyId(method.id);
+    try {
+      const result = await setWageDefaultMethodAction(companyId, on ? method.id : null);
+      if (!result.ok) {
+        toast.error(result.error.message);
+        return;
+      }
+      setMethods(result.data);
+      toast.success(t("toasts.updated"));
+    } catch {
+      toast.error(t("errors.generic"));
+    } finally {
+      setWageDefaultBusyId(null);
+      endMutation();
+    }
+  }
+
   async function handleDeleteConfirm() {
     if (!deletingMethod || deletingRef.current) return;
     deletingRef.current = true;
@@ -195,6 +223,8 @@ export function PaymentMethodsSection({
                   isMutating={isMutating}
                   onRenameRequest={handleRename}
                   onDeleteRequest={setDeletingMethod}
+                  onWageDefaultChange={(method, on) => void handleWageDefault(method, on)}
+                  wageDefaultBusy={wageDefaultBusyId === m.id}
                 />
               ))}
             </ul>

@@ -335,7 +335,7 @@ describe("InvoicesPage — month-grouped all tab", () => {
     render(<InvoicesPage />);
 
     await screen.findByTestId("invoices-table-desktop");
-    fireEvent.click(screen.getByRole("button", { name: /invoices\.types\.labor$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^invoices\.types\.labor( \d+)?$/i }));
 
     await waitFor(() => {
       const desktop = screen.getByTestId("invoices-table-desktop");

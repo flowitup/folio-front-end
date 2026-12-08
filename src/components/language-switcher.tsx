@@ -48,7 +48,9 @@ export function LanguageSwitcher({ tone = "paper" }: { tone?: "paper" | "ink" } 
           type="button"
           className={`btn btn-quiet gap-1.5${onInk ? " hover:bg-white/10" : ""}`}
           style={onInk ? { color: "#f1ece3" } : undefined}
-          aria-label={tCommon("language")}
+          // The name holds the code the button shows ("Ngôn ngữ: VI"), so
+          // speech input can say what is on screen (L0-14 f).
+          aria-label={`${tCommon("language")}: ${locale.toUpperCase()}`}
         >
           <Globe size={16} />
           <span className="text-[13px] font-medium">{locale.toUpperCase()}</span>

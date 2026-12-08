@@ -297,6 +297,27 @@ export function computeMonthToDateDelta(
   };
 }
 
+/**
+ * What stands in the "vs last month" slot. PO rule (L0-18): words replace the
+ * percentage only when the current value is 0 or the comparison base is empty.
+ * - "noSpend": the month has no expense and no return yet. It reads "No
+ *   expense in December yet", never "−100 %" and never a bare "—".
+ * - "noBase": the base is empty, so there is no percentage. It reads "—" with
+ *   a spoken "nothing to compare with".
+ * - "percent": every other case keeps its percentage, calculated as before.
+ * A month that does hold expenses keeps its percentage, even when they net to
+ * 0 or fall after today: neither text would be true there.
+ */
+export type MonthComparison = "percent" | "noSpend" | "noBase";
+
+export function monthComparison(
+  month: { total: number; count: number; creditCount?: number },
+  deltaPct: number | null
+): MonthComparison {
+  if (month.count === 0 && (month.creditCount ?? 0) === 0 && month.total === 0) return "noSpend";
+  return deltaPct === null ? "noBase" : "percent";
+}
+
 export interface BudgetMetrics {
   /** Bar/percent denominator: the project's credit total when set, else
    * total funds released (the only meaningful "available money" figure when

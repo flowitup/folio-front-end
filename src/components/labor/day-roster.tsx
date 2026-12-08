@@ -192,7 +192,7 @@ export function DayRoster({ projectId, initialDate }: Props) {
                     className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium"
                     style={
                       row.status === "present"
-                        ? { background: "var(--accent)", color: "white" }
+                        ? { background: "var(--accent)", color: "var(--ink)" }
                         : row.status === "pending"
                           ? { background: "var(--surface-2, #eee)", color: "var(--muted)" }
                           : { background: "var(--negative-tint, #fee)", color: "var(--negative)" }

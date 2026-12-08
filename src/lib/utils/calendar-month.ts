@@ -1,3 +1,4 @@
+import { formatMonthName } from "@/lib/utils/formatters";
 /**
  * Calendar grid helpers for the labor month view (Phase 2 of the labor
  * UX overhaul). Pure functions over Date objects — no timezone tricks,
@@ -111,5 +112,5 @@ export function toDateKey(d: Date): string {
  * helper stays SSR-safe.
  */
 export function monthLabel(d: Date, locale: string): string {
-  return d.toLocaleDateString(locale, { month: "long", year: "numeric" });
+  return formatMonthName(d, locale, { year: true });
 }

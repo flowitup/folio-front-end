@@ -116,6 +116,7 @@ import {
   createBillingDocumentAction,
   updateBillingDocumentAction,
   deleteBillingDocumentAction,
+  convertDevisToFactureAction,
 } from "@/app/[locale]/(app)/billing/_actions/billing-actions";
 import { toast } from "sonner";
 import type { MyCompany } from "@/types/companies";
@@ -486,6 +487,25 @@ describe("test_form_edit_calls_update_with_partial_payload", () => {
     ).toBeDefined();
   });
 
+  it("asks before converting a quote, and converts only on the dialog's action (B11)", async () => {
+    vi.mocked(convertDevisToFactureAction).mockResolvedValue({ ok: true, data: makeDoc({ id: "fac-9", kind: "facture" }) } as never);
+    render(
+      <BillingDocumentForm mode="edit" kind="devis" document={makeDoc({ status: "accepted", kind: "devis" })} attachedCompanies={ATTACHED_COMPANIES} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /convert to invoice/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Convert the quote to an invoice?");
+    expect(dialog).toHaveTextContent("A new invoice will be created from quote DEV-2026-001.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(convertDevisToFactureAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /convert to invoice/i }));
+    const again = await screen.findByRole("alertdialog");
+    fireEvent.click(within(again).getByRole("button", { name: /convert to invoice/i }));
+    await waitFor(() => expect(convertDevisToFactureAction).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockRouterPush).toHaveBeenCalledWith(expect.stringContaining("/billing/factures/fac-9")));
+  });
+
   it("does NOT show Convert to Facture for draft devis", () => {
     render(
       <BillingDocumentForm mode="edit" kind="devis" document={makeDoc({ status: "draft" })} attachedCompanies={ATTACHED_COMPANIES} />
@@ -778,6 +798,27 @@ describe("BillingDocumentForm — back button", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
 
+    expect(mockRouterPush).toHaveBeenCalledWith("/en/billing/devis");
+  });
+
+  it("asks before leaving once a client name is typed, by the back arrow and by Cancel (B11, J1-018)", async () => {
+    render(<BillingDocumentForm mode="create" kind="devis" attachedCompanies={ATTACHED_COMPANIES} />);
+    const name = screen.getByLabelText(/name \*/i);
+    fireEvent.focus(name);
+    fireEvent.change(name, { target: { value: "Client X" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Leave this page?");
+    expect(dialog).toHaveTextContent("You have unsaved changes. If you leave, they will be lost.");
+    expect(mockRouterPush).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(name).toHaveValue("Client X");
+    expect(mockRouterPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave" }));
     expect(mockRouterPush).toHaveBeenCalledWith("/en/billing/devis");
   });
 });

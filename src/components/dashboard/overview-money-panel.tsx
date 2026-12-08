@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
-import { formatEURExact, formatEURWhole } from "@/lib/utils/formatters";
+import { formatEURExact, formatEURWhole, formatMonthName } from "@/lib/utils/formatters";
 import { formatPercent, formatShare } from "@/lib/utils/format-percent";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type ExpenseListFilters } from "@/lib/invoices/expense-filters";
 import {
+  monthComparison,
   monthKeyToDate,
   type BudgetMetrics,
   type MonthDelta,
@@ -19,14 +20,6 @@ import {
 // Dark-panel-only tints — no light-mode equivalent CSS var, kept literal
 // (design Canvas 3a "4b ink money panel").
 const NEGATIVE_ON_DARK = "#e8a58a";
-const REFUND_PILL_BG = "rgba(232,132,60,0.16)";
-const REFUND_PILL_BORDER = "rgba(241,200,163,0.35)";
-const REFUND_PILL_TEXT = "#f1c8a3";
-// Bank-channel pill — cool counterpart to the warm company pill, mirroring the
-// emerald/sky company-vs-bank pairing RefundSourceIndicator established.
-const BANK_PILL_BG = "rgba(60,132,232,0.16)";
-const BANK_PILL_BORDER = "rgba(157,201,232,0.35)";
-const BANK_PILL_TEXT = "#9dc9e8";
 const DIAL_TRACK = "rgba(245,241,234,0.16)";
 const DIVIDER = "rgba(245,241,234,0.12)";
 const TRACK_BG = "rgba(245,241,234,0.14)";
@@ -79,9 +72,6 @@ export interface OverviewMoneyPanelProps {
   monthlySeries: MonthlySpendPoint[];
   monthDelta: MonthDelta;
   pendingRefunds: PendingRefunds;
-  /** Bank-channel outstanding — overlaps pendingRefunds by design; the two are
-   * separate balances and are never summed. */
-  bankOutstanding: PendingRefunds;
   purses: MoneyPurseView[];
   /** Expenses in neither purse (no company/personal payment method). */
   unassigned?: PendingRefunds;
@@ -102,8 +92,6 @@ export interface OverviewMoneyPanelProps {
   settingsHref?: string | null;
   /** The project's Expense list: every figure opens the expenses it adds up. */
   expensesHref?: string | null;
-  /** The refundable expenses list for this project (pills open it per channel). */
-  refundableHref?: string | null;
 }
 
 const PLACEHOLDER = "—";
@@ -117,14 +105,12 @@ export function OverviewMoneyPanel({
   monthlySeries,
   monthDelta,
   pendingRefunds,
-  bankOutstanding,
   purses,
   unassigned,
   loading = false,
   canViewBudget = true,
   settingsHref = null,
   expensesHref = null,
-  refundableHref = null,
 }: OverviewMoneyPanelProps) {
   const t = useTranslations("dashboard");
   const tInvoices = useTranslations("invoices");
@@ -134,7 +120,10 @@ export function OverviewMoneyPanel({
   // project with no credit and no released funds shows what was spent.
   const showRemaining = canViewBudget && budgetMetrics.hasBaseline;
   const locale = useLocale();
-  const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthLongFmt = { format: (d: Date) => formatMonthName(d, locale) };
+  // No key before the reference date is set: nothing to say about the month yet.
+  const comparison = monthDelta.current.key ? monthComparison(monthDelta.current, monthDelta.deltaPct) : null;
   const fig = (value: string) => (loading ? PLACEHOLDER : value);
   // Remaining, credit and spent are subtracted on cents and shown to the cent
   // when not whole: 150 000,50 − 4 199,40 reads 145 801,10 €, never 150 001 −
@@ -144,9 +133,7 @@ export function OverviewMoneyPanel({
   const chartLink = useChartLink();
   const listHref = (filters: ExpenseListFilters) =>
     expensesHref ? expenseListHref(expensesHref, filters) : null;
-  const refundHref = (channel: "company" | "bank") =>
-    refundableHref ? `${refundableHref}${refundableHref.includes("?") ? "&" : "?"}channel=${channel}` : null;
-  const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
+  const monthYearFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
   /** A figure that opens its expenses when there is a list to open. */
   const linked = (href: string | null, node: React.ReactNode, label?: string) =>
     href && !loading ? (
@@ -210,7 +197,9 @@ export function OverviewMoneyPanel({
             }}
           >
             {fig(formatEURWhole(hasReleased ? left : purse.spent))}{" "}
-            <span className="font-sans text-[11px]" style={{ opacity: 0.6 }}>
+            {/* Its own paper colour: dimmed from a negative amount's red it
+                was #966d5d, 3.8:1 on the panel [J1-041]. */}
+            <span className="font-sans text-[11px]" style={{ color: "var(--paper)", opacity: 0.6 }}>
               {hasReleased ? tInvoices("summary.left") : t("money.purseSpent")}
             </span>
           </div>
@@ -222,7 +211,9 @@ export function OverviewMoneyPanel({
           {purse.cashAdvanced > 0 && (
             <div
               className="mt-0.5 text-[11px]"
-              style={{ color: "var(--accent-ink)" }}
+              // --accent-ink is the orange for light paper (2.9:1 on this ink
+              // panel); the orange itself reads 6.5:1 here [J1-041].
+              style={{ color: "var(--accent)" }}
               data-testid={`overview-purse-cash-${purse.key}`}
             >
               {tInvoices("summary.cashAdvance", { amount: fig(formatEURWhole(purse.cashAdvanced)) })}
@@ -272,9 +263,28 @@ export function OverviewMoneyPanel({
                   PLACEHOLDER
                 ) : (
                   <>
+                    {/* An empty month says so in words, never "−100 %", and the
+                        zero count that would repeat them is left out, as in the
+                        design's empty cell. An empty base shows "—" and is
+                        heard as "nothing to compare with" (L0-18). */}
+                    {comparison === "noSpend" && (
+                      <span data-testid="overview-month-no-spend">
+                        {tInvoices("summary.noSpendMonth", {
+                          m: monthKeyToDate(monthDelta.current.key).getMonth() + 1,
+                          month: monthLongFmt.format(monthKeyToDate(monthDelta.current.key)),
+                        })}
+                      </span>
+                    )}
+                    {comparison === "noBase" && monthDelta.previous && (
+                      <span data-testid="overview-month-no-base">
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">{tInvoices("summary.noComparison")}</span>
+                        {" · "}
+                      </span>
+                    )}
                     {/* Neutral: spending less is not good or bad by itself. While the
                         month runs, both months are cut at today's day. */}
-                    {monthDelta.deltaPct !== null && monthDelta.previous && (
+                    {comparison === "percent" && monthDelta.deltaPct !== null && monthDelta.previous && (
                       <span>
                         {monthDelta.toDay
                           ? t("money.vsMonthToDate", {
@@ -289,7 +299,7 @@ export function OverviewMoneyPanel({
                         {" · "}
                       </span>
                     )}
-                    {tInvoices("invoiceCount", { n: monthDelta.current.count })}
+                    {comparison !== "noSpend" && tInvoices("invoiceCount", { n: monthDelta.current.count })}
                   </>
                 )}
               </div>
@@ -339,31 +349,6 @@ export function OverviewMoneyPanel({
             )}
           </div>
         </div>
-        {/* Two independent outstanding balances, one per reimbursement channel.
-            They overlap — an expense neither side refunded counts in both — so
-            each pill names its own channel and they are never summed. */}
-        {!loading && (pendingRefunds.count > 0 || bankOutstanding.count > 0) && (
-          <span className="flex flex-wrap items-center justify-end gap-1.5">
-            {pendingRefunds.count > 0 && (
-              <RefundPill
-                href={refundHref("company")}
-                style={{ background: REFUND_PILL_BG, border: `1px solid ${REFUND_PILL_BORDER}`, color: REFUND_PILL_TEXT }}
-                testId="dashboard-refundable-by-company"
-              >
-                {tInvoices("summary.refundableByCompany")} · {formatEURWhole(pendingRefunds.total)}
-              </RefundPill>
-            )}
-            {bankOutstanding.count > 0 && (
-              <RefundPill
-                href={refundHref("bank")}
-                style={{ background: BANK_PILL_BG, border: `1px solid ${BANK_PILL_BORDER}`, color: BANK_PILL_TEXT }}
-                testId="dashboard-refundable-by-bank"
-              >
-                {tInvoices("summary.refundableByBank")} · {formatEURWhole(bankOutstanding.total)}
-              </RefundPill>
-            )}
-          </span>
-        )}
       </div>
 
       {/* Credit progress + purse dials are measured against the project's
@@ -401,7 +386,7 @@ export function OverviewMoneyPanel({
           {/* The caption gets its own line on a phone instead of running into
               the two axis amounts ("0 €5 % du crédit…"). */}
           <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[11px]" style={{ opacity: 0.62 }}>
-            <span className="order-2 sm:order-1">{formatEURWhole(0)}</span>
+            <span className="order-2 sm:order-1">{fig(formatEURWhole(0))}</span>
             <span className="order-1 w-full sm:order-2 sm:w-auto">
               <span className="num">
                 {loading
@@ -429,7 +414,7 @@ export function OverviewMoneyPanel({
             personal,
             tInvoices("summary.personalPurse"),
             pendingRefunds.count > 0
-              ? `${tInvoices("summary.refundableCount", { n: pendingRefunds.count })} · ${formatEURWhole(pendingRefunds.total)}`
+              ? `${tInvoices("summary.refundableCountCompany", { n: pendingRefunds.count })} · ${formatEURWhole(pendingRefunds.total)}`
               : tInvoices("invoiceCount", { n: personal?.count ?? 0 }),
             "var(--accent)"
           )}
@@ -449,30 +434,5 @@ export function OverviewMoneyPanel({
       )}
       {overlay}
     </div>
-  );
-}
-
-/** A refund balance; a link to those expenses when the refundable list is reachable. */
-function RefundPill({
-  href,
-  style,
-  testId,
-  children,
-}: {
-  href: string | null;
-  style: React.CSSProperties;
-  testId: string;
-  children: React.ReactNode;
-}) {
-  const className =
-    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-[0.05em]";
-  return href ? (
-    <Link href={href} className={`${className} hover:underline`} style={style} data-testid={testId}>
-      {children}
-    </Link>
-  ) : (
-    <span className={className} style={style} data-testid={testId}>
-      {children}
-    </span>
   );
 }

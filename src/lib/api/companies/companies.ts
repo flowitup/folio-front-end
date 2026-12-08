@@ -8,7 +8,7 @@ import "server-only";
 
 import { env } from "@/lib/config/env";
 import { sessionAuthHeader } from "@/lib/api/auth-header";
-import type { Company, MyCompany } from "@/types/companies";
+import type { Company, LegalMentions, MyCompany } from "@/types/companies";
 
 // ---------------------------------------------------------------------------
 // Internal helpers
@@ -56,6 +56,11 @@ export interface CreateCompanyPayload {
 export type UpdateCompanyPayload = Partial<CreateCompanyPayload> & {
   /** Full list of hidden sections (replaces the stored one). */
   hidden_sections?: string[];
+  /**
+   * C3: every legal line of the company (replaces the stored ones; `{}` clears them all).
+   * Absent leaves them unchanged.
+   */
+  legal_mentions?: LegalMentions;
 };
 
 // ---------------------------------------------------------------------------

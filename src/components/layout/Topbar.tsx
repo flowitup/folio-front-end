@@ -2,14 +2,16 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { Plus, LogOut, ChevronDown, Check } from "lucide-react";
+import { Plus, LogOut, ChevronDown } from "lucide-react";
 import { HelpSheet } from "@/components/help/help-sheet";
 import { NotificationsBell } from "@/components/notifications/notifications-bell";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useAuth } from "@/context/AuthContext";
 import { projectIdFromPath, useProject } from "@/context/ProjectContext";
-import { projectDisplayName, projectSecondaryLabel } from "@/lib/projects/project-display-name";
+import { projectDisplayName } from "@/lib/projects/project-display-name";
 import { projectSwitchPath } from "@/lib/projects/project-switch-path";
+import { ProjectSwitcherList } from "@/components/layout/project-switcher-list";
+import { useOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
 import { can, canCreateProject } from "@/lib/auth/permissions";
 import { type Locale } from "@/i18n/config";
 import {
@@ -20,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { userContact, userDisplayName, userInitial } from "@/lib/auth/user-display";
+import { requestLeave } from "@/hooks/use-unsaved-changes-guard";
 
 // Page meta keys reference message keys in `topbar.*` (title/subtitle) and
 // `projects/planning/labor/invoices.newProject|newTask|logDay|newInvoice` for actions.
@@ -149,14 +152,24 @@ export function Topbar() {
   const actionLabel = cfg?.actionKey && canShowAction ? tTopbar(cfg.actionKey) : null;
 
   const projectName = pageProject ? projectDisplayName(pageProject) : undefined;
+  // Tổng quan's company view adds up a whole company: the breadcrumb names that
+  // company, not the selected project (D1-013). The switcher keeps the project.
+  const overviewCompany = useOverviewCompanyCrumb();
+  const crumbName =
+    pageKey === "dashboard" && overviewCompany !== null ? overviewCompany || undefined : projectName;
   const initials = userInitial(user);
 
   const handleSwitchProject = (projectId: string) => {
-    selectProject(projectId);
     const switchPath = projectSwitchPath(pathWithoutLocale, projectId);
-    if (switchPath) {
-      router.push(`/${locale}${switchPath}`);
+    if (!switchPath) {
+      selectProject(projectId);
+      return;
     }
+    // B11: a form with unsaved input on screen asks first (S3-WEB-13).
+    requestLeave(() => {
+      selectProject(projectId);
+      router.push(`/${locale}${switchPath}`);
+    });
   };
 
   // Each topbar action button hands off to the page that owns the create flow,
@@ -193,9 +206,9 @@ export function Topbar() {
           >
             {/* A long project name truncates (the project switcher shows it in full);
                 the page title never splits ("Main- / d'œuvre"). */}
-            {projectName && (
+            {crumbName && (
               <>
-                <span className="min-w-0 truncate">{projectName}</span>
+                <span className="min-w-0 truncate">{crumbName}</span>
                 <span className="shrink-0" style={{ color: "var(--line-2)" }}>›</span>
               </>
             )}
@@ -228,12 +241,13 @@ export function Topbar() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold shadow-sm"
+                className="flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold shadow-sm"
                 style={{ background: "var(--surface-2)", color: "var(--ink)", borderColor: "var(--line)" }}
               >
                 <span
-                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
-                  style={{ background: "var(--accent)" }}
+                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+                  // Ink on the accent fill: 6.5:1 (white was 2.7:1), as .btn-accent.
+                  style={{ background: "var(--accent)", color: "var(--ink)" }}
                 >
                   {(projectName ?? "P").charAt(0).toUpperCase()}
                 </span>
@@ -246,38 +260,40 @@ export function Topbar() {
                 <ChevronDown size={14} className="flex-shrink-0" style={{ color: "var(--muted)" }} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-[240px]">
-              {projects.map((p) => (
-                <DropdownMenuItem
-                  key={p.id}
-                  onSelect={() => handleSwitchProject(p.id)}
-                  className="flex items-center gap-2"
-                >
+            <DropdownMenuContent align="start" className="w-[min(320px,calc(100vw-2rem))]">
+              {/* Grouped by company with a search box when the sites span two
+                  companies or more (L25, J3-007); no autofocus on a phone, so
+                  the keyboard does not cover the list. */}
+              <ProjectSwitcherList
+                projects={projects}
+                companies={user?.companies}
+                selectedProjectId={selectedProjectId}
+                onSelect={handleSwitchProject}
+                renderLeading={(p, isActive) => (
                   <span
-                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
-                    style={{ background: p.id === selectedProjectId ? "var(--accent)" : "var(--muted)" }}
+                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+                    style={
+                      isActive
+                        ? { background: "var(--accent)", color: "var(--ink)" }
+                        : { background: "var(--muted)", color: "white" }
+                    }
                   >
                     {projectDisplayName(p).charAt(0).toUpperCase()}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{projectDisplayName(p)}</span>
-                    {projectSecondaryLabel(p) && (
-                      <span className="block truncate text-[11px]" style={{ color: "var(--muted)" }}>
-                        {projectSecondaryLabel(p)}
-                      </span>
-                    )}
-                  </span>
-                  {p.id === selectedProjectId && (
-                    <Check size={14} className="flex-shrink-0" style={{ color: "var(--accent)" }} />
-                  )}
-                </DropdownMenuItem>
-              ))}
+                )}
+              />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       )}
 
-      <div className="ml-auto flex flex-shrink-0 items-center gap-1 lg:gap-2">
+      {/* On a phone every control of this row is drawn at least 44 px (J2-022
+          targets, T-39): help, bell, language, the page's "+" and the avatar.
+          From lg the desktop sizes are unchanged. */}
+      <div
+        className="ml-auto flex flex-shrink-0 items-center gap-1 max-lg:[&_button]:min-h-11 max-lg:[&_button]:min-w-11 lg:gap-2"
+        data-testid="topbar-actions"
+      >
         <HelpSheet />
         <NotificationsBell />
         <LanguageSwitcher />
@@ -302,7 +318,7 @@ export function Topbar() {
                 type="button"
                 className="avatar ml-1"
                 title={userDisplayName(user)}
-                style={{ background: "var(--accent)", color: "white", cursor: "pointer" }}
+                style={{ background: "var(--accent)", color: "var(--ink)", cursor: "pointer" }}
               >
                 {initials}
               </button>

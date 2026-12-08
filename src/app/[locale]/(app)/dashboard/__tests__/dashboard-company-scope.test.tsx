@@ -17,6 +17,10 @@ vi.mock("@/lib/api/labor", () => ({
     rows: [{ year: 2026, month: 7, total_days: 5, total_cost: 500, workers: [{ worker_id: "w1", worker_name: "Ân", days_worked: 5, total_cost: 500 }] }],
   }),
   fetchLaborPaymentsSummary: vi.fn().mockResolvedValue({ months: [] }),
+  // "Nhà 13" (p-1) has July 2026 closed; the other project's closures cannot be read.
+  fetchLaborMonthClosures: vi.fn((projectId: string) =>
+    projectId === "p-1" ? Promise.resolve([{ project_id: "p-1", month: "2026-07", edits: [] }]) : Promise.reject(new Error("403")),
+  ),
 }));
 
 const mockSelectProject = vi.fn();
@@ -66,6 +70,16 @@ describe("DashboardPage — company scope", () => {
     fireEvent.click(cards[1]);
     expect(mockSelectProject).toHaveBeenCalledWith("p-1");
     expect(screen.queryByTestId("company-overview")).toBeNull();
+  });
+
+  it("marks the projects whose viewed month is closed", async () => {
+    window.localStorage.setItem("folio.overview.scope", "company");
+    renderDashboard();
+    await screen.findByTestId("company-overview");
+    const closedCard = (await screen.findByTestId("company-project-closed")).closest("[data-testid='company-project-card']");
+    expect(closedCard).toHaveTextContent("Nhà 13");
+    expect(closedCard).toHaveTextContent("Month closed");
+    expect(screen.getAllByTestId("company-project-closed")).toHaveLength(1);
   });
 
   it("opens on the company view when it was the last choice", async () => {
@@ -130,7 +144,7 @@ describe("DashboardPage — company scope", () => {
     renderDashboard();
     const attention = await screen.findByTestId("company-attention");
     // July 2026: Ân worked 5 days (500 €) on each project, nothing paid yet.
-    expect(await within(attention).findByText(/July 2026 wages: 1\s000 € still owed · 1 worker/)).toBeInTheDocument();
+    expect(await within(attention).findByText(/July 2026 wages: 1\s000,00\s€ still owed · 1 worker/)).toBeInTheDocument();
     // "Spent" is named as all-time, once.
     expect(screen.getAllByText("Spent to date")).toHaveLength(1);
     expect(screen.queryByText("Spent")).toBeNull();
@@ -142,7 +156,7 @@ describe("DashboardPage — company scope", () => {
     // The footnote sits right under the band.
     expect(screen.getByTestId("company-overview-band").nextElementSibling).toBe(screen.getByTestId("company-footnote"));
     // Worker line: days and what was paid, not days alone.
-    expect(within(screen.getByTestId("company-wages")).getByText(/10 days · paid 0 €/)).toBeInTheDocument();
+    expect(within(screen.getByTestId("company-wages")).getByText(/10 days · paid 0,00 €/)).toBeInTheDocument();
     // The KPI tiles size to the band (container query), not to the window,
     // so four tiles never squeeze their amounts out of the band.
     expect(screen.getByTestId("company-kpis").parentElement!.className).toContain("@container");

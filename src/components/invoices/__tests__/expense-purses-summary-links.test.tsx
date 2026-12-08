@@ -97,6 +97,19 @@ describe("ExpensePursesSummary drill-downs", () => {
     expect(href("refundable-by-bank")).toBe("/en/billing/refundable-invoices?project=p1&channel=bank");
   });
 
+  it("names each refund row's count by its own channel in the tip [W5]", () => {
+    renderSummary();
+    expect(screen.getByTestId("refundable-by-company").getAttribute("data-tip")).toContain(
+      "invoices.summary.refundableCountCompany(",
+    );
+    expect(screen.getByTestId("refundable-by-bank").getAttribute("data-tip")).toContain(
+      "invoices.summary.refundableCountBank(",
+    );
+    for (const id of ["refundable-by-company", "refundable-by-bank"]) {
+      expect(screen.getByTestId(id).getAttribute("data-tip")).not.toContain("invoices.summary.refundableCount(");
+    }
+  });
+
   it("highlights the current month and lists a future-dated month as upcoming", () => {
     renderSummary();
     expect(screen.getByTestId("monthly-spend-bar-2026-10").getAttribute("data-current")).toBe("true");
@@ -113,5 +126,131 @@ describe("ExpensePursesSummary drill-downs", () => {
     expect(dial.querySelector('[data-testid="purse-dial-arc"]')).toBeNull();
     expect(dial.textContent).toContain("invoices.summary.spent");
     expect(dial.textContent).not.toContain("-");
+  });
+});
+
+/** Words as axe's label-content-name-mismatch compares them: letters and digits only. */
+function words(s: string): string[] {
+  return s
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** True when `text`'s words appear, in order and side by side, in `name`. */
+function nameHoldsText(name: string, text: string): boolean {
+  const n = words(name);
+  const t = words(text);
+  for (let i = 0; i + t.length <= n.length; i++) {
+    if (t.every((w, j) => n[i + j] === w)) return true;
+  }
+  return false;
+}
+
+describe("ExpensePursesSummary link names (L0-14 f)", () => {
+  it("each type row and refund row is named with the text it shows, read without layout", () => {
+    renderSummary();
+    const rows = [
+      ...screen.getAllByTestId(/^purse-type-row-/),
+      screen.getByTestId("refundable-by-company"),
+      screen.getByTestId("refundable-by-bank"),
+    ];
+    expect(rows.length).toBeGreaterThan(2);
+    for (const row of rows) {
+      const name = row.getAttribute("aria-label") ?? "";
+      // textContent ignores layout, as axe does: the label and the amount must
+      // not run together into one word ("labor300").
+      expect(nameHoldsText(name, row.textContent ?? ""), `${name} vs ${row.textContent}`).toBe(true);
+    }
+  });
+});
+
+/** WCAG contrast ratio of two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("ExpensePursesSummary bank stamp contrast (L0-14 c)", () => {
+  it("prints the bank stamp in an ink that reaches 4.5:1 on white and on paper", () => {
+    render(
+      <ExpensePursesSummary
+        invoices={[
+          ...INVOICES,
+          inv({ id: "r", total_amount: 40, paid_by_personal: true, refundable_status: "refundable" }),
+        ]}
+        meta={META}
+        listHref="/en/projects/p1/invoices"
+        refundableHref="/en/billing/refundable-invoices?project=p1"
+        referenceDate={new Date(2026, 9, 16)}
+      />
+    );
+    const stamp = screen.getByTestId("personal-purse-refundable-bank");
+    // jsdom reports the inline colour as rgb(); back to hex for the ratio.
+    const hex =
+      "#" +
+      (stamp.style.color.match(/\d+/g) ?? [])
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("");
+    expect(hex).toBe("#2f6a8f");
+    expect(contrast(hex, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex, "#f5f1ea")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("ExpensePursesSummary empty month and empty base (L0-18)", () => {
+  function renderWith(invoices: Invoice[]) {
+    return render(
+      <ExpensePursesSummary
+        invoices={invoices}
+        meta={META}
+        listHref="/en/projects/p1/invoices"
+        refundableHref="/en/billing/refundable-invoices?project=p1"
+        referenceDate={new Date(2026, 9, 16)}
+      />
+    );
+  }
+
+  it("says in words that the current month has no spend yet, never −100 %", () => {
+    // September spent, October empty so far, November booked ahead.
+    renderWith([
+      inv({ id: "a", issue_date: "2026-09-10", total_amount: 300 }),
+      inv({ id: "d", issue_date: "2026-11-20", total_amount: 900 }),
+    ]);
+    const line = screen.getByTestId("monthly-spend-current");
+    expect(line.textContent).toMatch(/Oct 2026/);
+    expect(screen.getByTestId("monthly-spend-no-spend").textContent).toContain(
+      'invoices.summary.noSpendMonthInline({"m":10,"month":"October"})'
+    );
+    expect(line.textContent).not.toContain("vsMonth");
+    expect(line.textContent).not.toMatch(/[−-]100/);
+  });
+
+  it("shows — for an empty base, heard as 'nothing to compare with'", () => {
+    // The project's first month: nothing before it to compare with.
+    renderWith([inv({ id: "c", issue_date: "2026-10-05", total_amount: 20 })]);
+    const slot = screen.getByTestId("monthly-spend-no-base");
+    expect(slot.querySelector('[aria-hidden="true"]')?.textContent).toBe("—");
+    expect(slot.querySelector(".sr-only")?.textContent).toBe("invoices.summary.noComparison");
+    expect(screen.getByTestId("monthly-spend-current").textContent).not.toContain("vsMonth");
+  });
+
+  it("uses the words, never a bare —, when the month and its base are both empty", () => {
+    renderWith([
+      inv({ id: "a", issue_date: "2026-08-10", total_amount: 300 }),
+      inv({ id: "d", issue_date: "2026-11-20", total_amount: 900 }),
+    ]);
+    expect(screen.getByTestId("monthly-spend-no-spend")).toBeInTheDocument();
+    expect(screen.queryByTestId("monthly-spend-no-base")).toBeNull();
   });
 });

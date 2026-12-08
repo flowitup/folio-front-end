@@ -78,7 +78,7 @@ describe("LaborSummary payment notes", () => {
   it("shows the month's note under the worker in single-month mode, with the edit button for managers", async () => {
     render(<LaborSummary {...baseProps} summary={summary} monthlySummary={null} month="2026-07" canEditNotes />);
 
-    expect((await screen.findByTestId("summary-note-2026-07-w1")).textContent).toContain(
+    expect((await screen.findByTestId("summary-payment-note-2026-07-w1")).textContent).toContain(
       "Rest paid in cash on the 12th",
     );
     expect(fetchNotes).toHaveBeenCalledWith("p1");
@@ -90,7 +90,7 @@ describe("LaborSummary payment notes", () => {
   it("shows the note in the all-history worker sub-row", async () => {
     render(<LaborSummary {...baseProps} summary={null} monthlySummary={monthly} month="" canEditNotes />);
 
-    expect((await screen.findByTestId("summary-note-2026-07-w1")).textContent).toContain(
+    expect((await screen.findByTestId("summary-payment-note-2026-07-w1")).textContent).toContain(
       "Rest paid in cash on the 12th",
     );
   });
@@ -98,7 +98,7 @@ describe("LaborSummary payment notes", () => {
   it("hides the edit button from people who cannot record payments", async () => {
     render(<LaborSummary {...baseProps} summary={summary} monthlySummary={null} month="2026-07" />);
 
-    await screen.findByTestId("summary-note-2026-07-w1");
+    await screen.findByTestId("summary-payment-note-2026-07-w1");
     expect(screen.queryByTestId("summary-note-button-2026-07-w1")).toBeNull();
   });
 
@@ -107,7 +107,7 @@ describe("LaborSummary payment notes", () => {
 
     await screen.findByTestId("summary-note-button-2026-08-w1");
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByTestId("summary-note-2026-08-w1")).toBeNull();
+    expect(screen.queryByTestId("summary-payment-note-2026-08-w1")).toBeNull();
     expect(screen.getByTestId("summary-note-button-2026-08-w1").getAttribute("aria-label")).toBe(
       "labor.payments.addNote",
     );
@@ -116,7 +116,7 @@ describe("LaborSummary payment notes", () => {
   it("expands a clamped note on tap without leaving the month", async () => {
     render(<LaborSummary {...baseProps} summary={summary} monthlySummary={null} month="2026-07" />);
 
-    const noteEl = await screen.findByTestId("summary-note-2026-07-w1");
+    const noteEl = await screen.findByTestId("summary-payment-note-2026-07-w1");
     expect(noteEl.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(noteEl);
     expect(noteEl.getAttribute("aria-expanded")).toBe("true");

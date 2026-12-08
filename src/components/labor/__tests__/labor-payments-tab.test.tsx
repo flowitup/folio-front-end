@@ -133,6 +133,13 @@ vi.mock("../record-labor-payment-dialog", () => ({
     ) : null,
 }));
 
+// "Trả cả tháng" (S3-WEB-7) has its own test file; here only where it is mounted.
+vi.mock("../pay-month-dialog", () => ({
+  PayMonth: ({ month, siteName }: { month: string; siteName: string }) => (
+    <div data-testid="pay-month-entry" data-month={month} data-site={siteName} />
+  ),
+}));
+
 import { fetchLaborSummary, fetchLaborMonthlySummary, fetchLaborPaymentsSummary } from "@/lib/api/labor";
 import { fetchInvoicesWithMeta, updateInvoice } from "@/lib/api/invoice-api";
 
@@ -204,6 +211,18 @@ describe("LaborPaymentsTab — default month + merged rows", () => {
 
     // Both month-scoped fetches ran against the resolved default month (2026-07).
     await waitFor(() => expect(mockFetchLaborSummary).toHaveBeenCalledWith("p1", { from: "2026-07-01", to: "2026-07-31" }));
+  });
+});
+
+describe("LaborPaymentsTab — month picker name (J1-015)", () => {
+  it("is named by the month it shows, so the spoken name holds the visible text", async () => {
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
+    await screen.findByTestId("row-w1");
+    const trigger = document.querySelector<HTMLButtonElement>(".folio-month-picker");
+    expect(trigger).not.toBeNull();
+    expect(trigger!.hasAttribute("aria-label")).toBe(false);
+    expect(trigger!.textContent).toBe("July 2026");
+    expect(screen.getByRole("button", { name: "July 2026" })).toBe(trigger);
   });
 });
 
@@ -402,5 +421,51 @@ describe("LaborPaymentsTab — company/personal split caption under grand-total 
     await screen.findByTestId("row-w1");
 
     expect(screen.queryByTestId("payments-month-paid-split")).toBeNull();
+  });
+});
+
+describe("LaborPaymentsTab — \"Trả cả tháng\" entry (S3-WEB-7)", () => {
+  it("is mounted beside the record button for the viewed month, with the site's name", async () => {
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} projectName="Nhà 5 – Vitry" />);
+    const entry = await screen.findByTestId("pay-month-entry");
+    expect(entry).toHaveAttribute("data-month", "2026-07");
+    expect(entry).toHaveAttribute("data-site", "Nhà 5 – Vitry");
+  });
+
+  it("is not mounted for who may not record a payment", async () => {
+    render(<LaborPaymentsTab projectId="p1" canManage={false} workers={WORKERS} />);
+    await screen.findByTestId("row-w1");
+    expect(screen.queryByTestId("pay-month-entry")).toBeNull();
+  });
+});
+
+describe("LaborPaymentsTab — a failed read shows Thử lại, never a month of zeros (J1-002)", () => {
+  it("the first read fails: the block replaces the table; Thử lại reads again and the rows come", async () => {
+    mockFetchLaborMonthlySummary.mockRejectedValueOnce(new Error("HTTP 500"));
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
+
+    const block = await screen.findByTestId("labor-payments-load-failed");
+    expect(block).toHaveAttribute("role", "alert");
+    expect(block).toHaveTextContent("labor.payments.loadFailed");
+    expect(screen.queryByTestId("row-w1")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("labor-payments-load-failed-retry"));
+    expect(await screen.findByTestId("row-w1")).toHaveAttribute("data-owed", "500");
+    expect(mockFetchLaborMonthlySummary).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("labor-payments-load-failed")).toBeNull();
+  });
+
+  it("the month's read fails: Thử lại reads that month again, the month stays", async () => {
+    mockFetchLaborSummary.mockRejectedValueOnce(new Error("HTTP 500"));
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
+
+    await screen.findByTestId("labor-payments-load-failed");
+    expect(screen.queryByTestId("row-w1")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("labor-payments-load-failed-retry"));
+    expect(await screen.findByTestId("row-w1")).toHaveAttribute("data-owed", "500");
+    expect(mockFetchLaborSummary).toHaveBeenLastCalledWith("p1", { from: "2026-07-01", to: "2026-07-31" });
+    // The first read (the default month) did not run again.
+    expect(mockFetchLaborMonthlySummary).toHaveBeenCalledTimes(1);
   });
 });

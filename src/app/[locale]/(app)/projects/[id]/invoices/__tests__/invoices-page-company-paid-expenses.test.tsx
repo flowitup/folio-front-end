@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import type { Invoice } from "@/types/invoice";
 
 // ── Module mocks ──────────────────────────────────────────────────────────────
@@ -90,6 +90,11 @@ import { useParams, useSearchParams, useRouter, usePathname } from "next/navigat
 import { useAuth } from "@/context/AuthContext";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import InvoicesPage from "../page";
+
+/** The purses and the bank chart sit behind "Chi tiết quỹ & loại" (L45): open it. */
+async function openDetails(): Promise<void> {
+  fireEvent.click(await screen.findByTestId("expense-details-toggle", {}, { timeout: 5000 }));
+}
 
 const mockUseParams = vi.mocked(useParams);
 const mockUseSearchParams = vi.mocked(useSearchParams);
@@ -192,6 +197,7 @@ describe("InvoicesPage — company funds released ratio reads company_spent_tota
       company_name: "ANN ECO CONSTRUCTION",
     });
     render(<InvoicesPage />);
+    await openDetails();
 
     const card = await waitFor(
       () => {
@@ -209,6 +215,7 @@ describe("InvoicesPage — company funds released ratio reads company_spent_tota
   it("renders the company purse even when company_spent_total is 0", async () => {
     setupFetch([], { funds_released_total: 20000, company_spent_total: 0 });
     render(<InvoicesPage />);
+    await openDetails();
 
     await waitFor(
       () => {

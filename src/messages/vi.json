@@ -1,9 +1,15 @@
 {
   "common": {
+    "unsavedChanges": {
+      "title": "Rời trang này?",
+      "description": "Bạn có thay đổi chưa lưu. Nếu rời đi, các thay đổi sẽ mất.",
+      "stay": "Ở lại",
+      "leave": "Rời đi"
+    },
     "appName": "Folio",
     "appTagline": "Nhật ký xây dựng",
     "accessChanged": "Quyền truy cập của bạn đã thay đổi. Trang đã được cập nhật.",
-    "projectAccessLost": "Bạn không còn quyền truy cập dự án này.",
+    "projectAccessLost": "Bạn không còn quyền truy cập công trình này.",
     "signOut": "Đăng xuất",
     "loading": "Đang tải...",
     "language": "Ngôn ngữ",
@@ -37,8 +43,8 @@
   },
   "navigation": {
     "dashboard": "Tổng quan",
-    "projects": "Dự án",
-    "bibliotheque": "Thư viện",
+    "projects": "Công trình",
+    "bibliotheque": "Thư viện sản phẩm",
     "inventory": "Kho thiết bị",
     "labor": "Nhân công",
     "invoices": "Chi phí",
@@ -105,13 +111,13 @@
     "codeRefusedNoAccount": "Có thể số này chưa có tài khoản: hãy tạo tài khoản trên ứng dụng Folio trên điện thoại trước, rồi đăng nhập lại ở đây."
   },
   "topbar": {
-    "projectSettingsTitle": "Cài đặt dự án",
-    "projectMembersTitle": "Thành viên dự án",
+    "projectSettingsTitle": "Cài đặt công trình",
+    "projectMembersTitle": "Thành viên công trình",
     "viewNotifications": "Xem thông báo",
     "signOut": "Đăng xuất",
     "overviewTitle": "Tổng quan",
     "overviewSubtitle": "Bức tranh hằng ngày về tiến độ công trình của bạn.",
-    "projectsTitle": "Dự án",
+    "projectsTitle": "Công trình",
     "projectsSubtitle": "Mọi công trình bạn đang quản lý, song song với nhau.",
     "settingsTitle": "Cài đặt",
     "settingsSubtitle": "",
@@ -124,9 +130,14 @@
     "notesTitle": "Ghi chú",
     "notesSubtitle": "Nhật ký công trình — ghi lại mọi điều đáng nhớ",
     "membersTitle": "Thành viên",
-    "membersSubtitle": "Ai đang làm trong dự án này, với vai trò gì."
+    "membersSubtitle": "Ai đang làm trong công trình này, với vai trò gì."
   },
   "sidebar": {
+    "groups": {
+      "site": "Công trình này",
+      "companies": "Các công ty",
+      "company": "Công ty"
+    },
     "todayConditions": "{temp}° / {weather}",
     "billing": {
       "title": "Lập hóa đơn",
@@ -142,7 +153,7 @@
       "spentThisMonth": "Đã chi tháng này",
       "pctSpent": "{pct} đã chi · {spent} (mọi khoản chi)",
       "purseSpent": "đã chi",
-      "pctCreditDrawn": "Đã chi {pct} tín dụng · {spent} (mọi khoản chi)",
+      "pctCreditDrawn": "Đã chi {pct} ngân sách · {spent} (mọi khoản chi)",
       "unassigned": "{n} khoản chi · {amount} không có phương thức thanh toán công ty hoặc cá nhân — không thuộc quỹ nào ›",
       "vsMonthToDate": "{delta} so với 1–{day} {month}",
       "openExpenses": "Xem chi phí: {what}"
@@ -165,29 +176,29 @@
       "empty": "Không có việc gì trong tuần này."
     },
     "memberFinances": {
-      "title": "Tài chính dự án chỉ quản lý mới xem được",
+      "title": "Tài chính công trình chỉ quản lý mới xem được",
       "body": "Trang Nhân công hiển thị chấm công trong ngày của cả đội.",
       "link": "Mở trang Nhân công"
     },
     "company": {
-      "scopeProject": "Dự án",
+      "scopeProject": "Công trình",
       "scopeCompany": "Công ty",
       "title": "Tổng quan công ty",
       "company": "Công ty",
       "month": "Tháng",
       "monthPickerLabel": "Công & lương:",
-      "projectCountShort": "{count} dự án",
+      "projectCountShort": "{count} công trình",
       "remaining": "Còn lại để chi",
       "used": "Đã dùng {pct} của {budget}",
-      "overCount": "{count} dự án vượt ngân sách",
-      "spentToDate": "Đã chi từ đầu dự án",
+      "overCount": "{count} công trình vượt ngân sách",
+      "spentToDate": "Đã chi từ đầu công trình",
       "spentSub": "công ty + cá nhân",
       "days": "Tổng công",
       "workerCount": "{count} thợ",
       "wagesOwed": "Lương còn phải trả",
       "wagesPaid": "đã trả {amount}",
-      "personal": "Chi cá nhân chưa hoàn",
-      "projectCount": "{count} dự án",
+      "personal": "Chi bằng tiền cá nhân",
+      "projectCount": "{count} công trình",
       "attentionFirst": "Cần chú ý xếp trước",
       "status": {
         "over": "Vượt ngân sách",
@@ -200,7 +211,7 @@
       "spentShort": "đã chi",
       "spentOf": "Đã chi {spent} / {budget} ({pct})",
       "noBudgetLine": "Chưa đặt ngân sách",
-      "hiddenLine": "Bạn không xem được số tiền của dự án này",
+      "hiddenLine": "Bạn không xem được số tiền của công trình này",
       "daysChip": "{days} công",
       "owedChip": "Nợ lương {amount}",
       "paidChip": "Đã trả đủ lương",
@@ -220,50 +231,57 @@
       "workerSub": "{days} công · đã trả {paid}",
       "showAll": "Xem cả {count} thợ",
       "showLess": "Thu gọn",
-      "footnote": "Tiền tính từ đầu dự án, đã trừ hoàn trả. Công và lương tính theo tháng đã chọn; mỗi tháng tính riêng, trả dư không trừ sang tháng khác. Cùng một thợ (trùng tên) trên nhiều dự án được cộng lại.",
-      "partial": "Không tải được công thợ của {count} dự án.",
-      "spendPartial": "Không tải được chi phí của {count} dự án.",
+      "footnote": "Tiền tính từ đầu công trình, đã trừ hoàn trả. Công và lương tính theo tháng đã chọn; mỗi tháng tính riêng, trả dư không trừ sang tháng khác. Cùng một thợ (trùng tên) trên nhiều công trình được cộng lại.",
+      "partial": "Không tải được công thợ của {count} công trình.",
+      "spendPartial": "Không tải được chi phí của {count} công trình.",
       "laborChartTitle": "Công & lương 6 tháng",
       "laborChartDays": "Tổng {days} công",
       "laborEarned": "Lương phát sinh",
       "laborPaid": "Đã trả",
-      "projectChartTitle": "Chi theo dự án",
-      "budgetShort": "ngân sách"
+      "projectChartTitle": "Chi theo công trình",
+      "budgetShort": "ngân sách",
+      "closedChip": "Đã chốt tháng"
     },
     "bankRelease": {
-      "headlineNoDraws": "còn lại trên <c>{credit}</c> tín dụng · chưa giải ngân",
-      "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn"
+      "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
+      "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",
+      "customerPaidBankRefunded": "ngân hàng đã hoàn {amount}",
+      "notBankMoney": "Không phải tiền NH: {amount} · {count} khoản"
+    },
+    "needsAction": {
+      "title": "Cần xử lý",
+      "loadFailed": "Không tải được"
     }
   },
   "projects": {
-    "projectLoadError": "Hiện không thể tải dự án này. Hãy kiểm tra kết nối rồi thử lại.",
-    "settingsNoPermission": "Bạn không có quyền thay đổi cài đặt của dự án này.",
-    "title": "Dự án",
+    "projectLoadError": "Hiện không thể tải công trình này. Hãy kiểm tra kết nối rồi thử lại.",
+    "settingsNoPermission": "Bạn không có quyền thay đổi cài đặt của công trình này.",
+    "title": "Công trình",
     "description": "Mọi công trình bạn đang quản lý, song song với nhau.",
-    "selectProject": "Chọn dự án",
+    "selectProject": "Chọn công trình",
     "loading": "Đang tải...",
-    "loadError": "Không thể tải dự án",
+    "loadError": "Không thể tải công trình",
     "retry": "Thử lại",
-    "noProjects": "Không có dự án nào",
-    "newProject": "Tạo dự án",
+    "noProjects": "Không có công trình nào",
+    "newProject": "Tạo công trình",
     "member": "thành viên",
     "members": "thành viên",
     "selected": "Đã chọn",
-    "noProjectsYet": "Chưa có dự án nào",
-    "getStarted": "Bắt đầu bằng cách tạo dự án xây dựng đầu tiên của bạn.",
-    "createFirst": "Tạo dự án đầu tiên",
-    "createProjectTitle": "Tạo dự án mới",
-    "projectNameOptional": "Tên dự án (tùy chọn)",
+    "noProjectsYet": "Chưa có công trình nào",
+    "getStarted": "Bắt đầu bằng cách tạo công trình xây dựng đầu tiên của bạn.",
+    "createFirst": "Tạo công trình đầu tiên",
+    "createProjectTitle": "Tạo công trình mới",
+    "projectNameOptional": "Tên công trình (tùy chọn)",
     "projectNamePlaceholder": "Mặc định lấy địa chỉ",
     "projectAddress": "Địa chỉ",
     "projectAddressPlaceholder": "vd. 12 rue de la Paix, 75002 Paris",
     "create": "Tạo",
     "creating": "Đang tạo...",
-    "createProjectError": "Tạo dự án thất bại. Vui lòng thử lại.",
+    "createProjectError": "Tạo công trình thất bại. Vui lòng thử lại.",
     "createProjectAddressRequired": "Địa chỉ là bắt buộc",
     "createProjectCompanyLabel": "Công ty",
     "createProjectCompanyPlaceholder": "Chọn một công ty",
-    "createProjectCompanyRequired": "Chọn công ty mà dự án này thuộc về",
+    "createProjectCompanyRequired": "Chọn công ty mà công trình này thuộc về",
     "teamMembers": "Thành viên",
     "noMembers": "Chưa có thành viên nào",
     "addMember": "Thêm",
@@ -272,21 +290,21 @@
     "searchUserHint": "Nhập ít nhất 2 ký tự",
     "noUsersFound": "Không tìm thấy",
     "addMemberError": "Không thể thêm thành viên",
-    "confirmRemoveMember": "Xóa {email} khỏi dự án này?",
+    "confirmRemoveMember": "Xóa {email} khỏi công trình này?",
     "removeMemberTitle": "Xóa thành viên",
-    "removeMemberDescription": "Xóa {email} khỏi dự án này?",
+    "removeMemberDescription": "Xóa {email} khỏi công trình này?",
     "cancel": "Hủy",
     "remove": "Xóa",
     "allProjects": "Tất cả",
-    "searchProjects": "Tìm dự án",
+    "searchProjects": "Tìm công trình",
     "noSearchResults": {
-      "title": "Không có dự án nào khớp với “{query}”",
+      "title": "Không có công trình nào khớp với “{query}”",
       "clear": "Xóa tìm kiếm"
     },
-    "projectStamp": "Dự án",
-    "progress": "Đã dùng tín dụng",
-    "creditTotal": "Tổng tín dụng",
-    "spentByCredits": "Chi từ tín dụng",
+    "projectStamp": "Công trình",
+    "progress": "Đã dùng ngân sách",
+    "creditTotal": "Ngân sách",
+    "spentByCredits": "Chi từ ngân sách",
     "spentPersonal": "Chi cá nhân",
     "spentUnassigned": "{amount} chi không thuộc quỹ nào (không có phương thức thanh toán công ty hay cá nhân) ›",
     "breakdownTitle": "Tiền cá nhân đã chi vào đâu",
@@ -303,29 +321,34 @@
     "remaining": "Còn lại",
     "remainingToSpend": "Còn lại để chi",
     "overBudget": "Vượt quá",
-    "budgetLabel": "Tổng tín dụng (€)",
+    "budgetLabel": "Ngân sách (€)",
     "budgetSourceLabelOptional": "Nguồn tài trợ (tùy chọn)",
     "budgetSourcePlaceholder": "vd. Khách trả theo báo giá, vay ngân hàng",
-    "budgetInvalid": "Nhập tổng tín dụng dưới dạng số tiền, ví dụ 12500 hoặc 12.500,00",
-    "budgetTooLarge": "Tổng tín dụng không được vượt quá {max}.",
+    "budgetInvalid": "Nhập ngân sách dưới dạng số tiền, ví dụ 12500 hoặc 12.500,00",
+    "budgetTooLarge": "Ngân sách không được vượt quá {max}.",
     "bankRelease": {
       "title": "Giải ngân tín dụng ngân hàng",
       "overDrawn": "Vượt quá",
       "drawsMeta": "{count, plural, other {# lần giải ngân}} · {first} → {last}",
-      "headlineMeta": "còn lại trên <c>{credit}</c> tín dụng · đã giải ngân <p>{pct}</p>",
+      "headlineMeta": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · đã giải ngân <p>{pct}</p>",
       "segmentHint": "Mỗi đoạn một lần giải ngân · đã rút <a>{amount}</a>",
-      "creditLabel": "Tín dụng <a>{amount}</a>",
-      "leftLabel": "còn {amount}",
+      "creditLabel": "Tín dụng ngân hàng <a>{amount}</a>",
+      "leftLabel": "chưa giải ngân {amount}",
       "largestDraw": "Giải ngân lớn nhất",
       "lastDraw": "Giải ngân gần nhất",
       "noCredit": "Chưa ghi nhận tín dụng ngân hàng",
-      "noCreditHint": "Đặt hạn mức tín dụng ban đầu ngân hàng cấp trong cài đặt dự án.",
-      "openSettings": "Mở cài đặt dự án",
+      "noCreditHint": "Đặt hạn mức tín dụng ban đầu ngân hàng cấp trong cài đặt công trình.",
+      "openSettings": "Mở cài đặt công trình",
       "noReleases": "Chưa có khoản giải ngân nào",
-      "settingsCardTitle": "Ngân sách / tín dụng của dự án",
+      "settingsCardTitle": "Ngân sách / tín dụng ngân hàng của công trình",
       "settingsCardHint": "Số tiền ban đầu ngân hàng cấp. Các khoản giải ngân sẽ được trừ vào số này.",
-      "headlineMetaOver": "vượt hạn mức <c>{credit}</c> tín dụng · đã giải ngân <p>{pct}</p>",
-      "drawsMetaSingle": "{count, plural, other {# lần giải ngân}} · {month}"
+      "headlineMetaOver": "vượt hạn mức <c>{credit}</c> tín dụng ngân hàng · đã giải ngân <p>{pct}</p>",
+      "drawsMetaSingle": "{count, plural, other {# lần giải ngân}} · {month}",
+      "drawKind": {
+        "manual": "Giải ngân",
+        "bank_refund": "Ngân hàng hoàn chi phí",
+        "client_payment": "Khách trả · ngân hàng đã hoàn cho khách"
+      }
     },
     "team": "Đội",
     "openDashboard": "Mở tổng quan",
@@ -336,23 +359,23 @@
     "saving": "Đang lưu...",
     "delete": "Xóa",
     "deleting": "Đang xóa...",
-    "editProject": "Sửa dự án",
-    "deleteProject": "Xóa dự án",
-    "projectActionsLabel": "Hành động dự án",
+    "editProject": "Sửa công trình",
+    "deleteProject": "Xóa công trình",
+    "projectActionsLabel": "Hành động công trình",
     "showTeam": "Hiện đội ngũ",
     "hideTeam": "Ẩn đội ngũ",
-    "editProjectTitle": "Sửa dự án",
+    "editProjectTitle": "Sửa công trình",
     "editProjectError": "Không thể lưu thay đổi. Vui lòng thử lại.",
     "editProjectAddressRequired": "Địa chỉ là bắt buộc",
-    "deleteProjectTitle": "Xóa dự án?",
+    "deleteProjectTitle": "Xóa công trình?",
     "deleteProjectIrreversible": "Hành động này không thể hoàn tác.",
-    "deleteProjectCascade": "Mọi dữ liệu của công trình này sẽ bị xóa vĩnh viễn: thợ, chấm công và ghi chú thanh toán, tác vụ, chi phí và tệp đính kèm, ghi chú, ảnh, tài liệu, phân tích, dự toán, tin nhắn trò chuyện, lời mời và quyền truy cập dự án. Thiết bị tại công trình này chuyển sang vị trí không xác định. Hãy xuất những gì bạn cần trước.",
-    "deleteProjectBillingNote": "Báo giá và hóa đơn (tài liệu thanh toán) liên kết với dự án này sẽ được tách ra nhưng vẫn giữ lại.",
+    "deleteProjectCascade": "Mọi dữ liệu của công trình này sẽ bị xóa vĩnh viễn: thợ, chấm công và ghi chú thanh toán, tác vụ, chi phí và tệp đính kèm, ghi chú, ảnh, tài liệu, phân tích, dự toán, tin nhắn trò chuyện, lời mời và quyền truy cập công trình. Thiết bị tại công trình này chuyển sang vị trí không xác định. Hãy xuất những gì bạn cần trước.",
+    "deleteProjectBillingNote": "Báo giá và hóa đơn (tài liệu thanh toán) liên kết với công trình này sẽ được tách ra nhưng vẫn giữ lại.",
     "deleteProjectTypeToConfirm": "Để xác nhận, hãy nhập đúng chữ in đậm bên dưới:",
     "deleteProjectTypePlaceholder": "Nhập đúng chữ bên trên để xác nhận",
-    "deleteProjectError": "Không thể xóa dự án. Vui lòng thử lại.",
-    "settingsTitle": "Cài đặt dự án",
-    "invoicePrefix": "Tiền tố số hóa đơn",
+    "deleteProjectError": "Không thể xóa công trình. Vui lòng thử lại.",
+    "settingsTitle": "Cài đặt công trình",
+    "invoicePrefix": "Tiền tố mã khoản chi",
     "invoicePrefixPlaceholder": "VD: ARC",
     "invoicePrefixHint": "Chỉ chữ in hoa và số (A-Z, 0-9). Tối đa 8 ký tự. Để trống để dùng mặc định \"INV\".",
     "invoicePrefixExample": "Xem trước: {prefix}-{year}-0001",
@@ -369,18 +392,18 @@
       "description": "Tạo công ty của bạn hoặc nhập mã để tham gia một công ty có sẵn.",
       "cta": "Tạo hoặc tham gia công ty"
     },
-    "settingsReadOnly": "Chỉ quản trị viên và quản lý của dự án này mới có thể thay đổi cài đặt.",
+    "settingsReadOnly": "Chỉ quản trị viên và quản lý của công trình này mới có thể thay đổi cài đặt.",
     "teamSize": "{n, plural, other {# thành viên}}",
-    "projectCreated": "Đã tạo dự án",
-    "projectDeleted": "Đã xóa dự án",
-    "projectUpdated": "Đã cập nhật dự án",
-    "settingsForbidden": "Bạn không có quyền thay đổi cài đặt của dự án này.",
+    "projectCreated": "Đã tạo công trình",
+    "projectDeleted": "Đã xóa công trình",
+    "projectUpdated": "Đã cập nhật công trình",
+    "settingsForbidden": "Bạn không có quyền thay đổi cài đặt của công trình này.",
     "hiddenSection": {
       "title": "Mục đã ẩn",
       "body": "Công ty của công trình này đã ẩn mục này với các thành viên.",
       "back": "Quay lại công trình"
     },
-    "budgetHelp": "Số tiền tối đa dự án được chi. Bỏ trống nếu chưa biết."
+    "budgetHelp": "Số tiền tối đa công trình được chi. Bỏ trống nếu chưa biết."
   },
   "settings": {
     "profile": "Hồ sơ",
@@ -399,7 +422,7 @@
       "title": "Người dùng & vai trò",
       "permissionDenied": "Bạn không có quyền thay đổi vai trò của người dùng."
     },
-    "project": "Dự án",
+    "project": "Công trình",
     "companies": {
       "backToSettings": "Quay lại Cài đặt"
     },
@@ -555,7 +578,11 @@
     "personalPayment": "Thanh toán cá nhân",
     "loadError": "Không tải được phương thức thanh toán. Vui lòng thử lại.",
     "saveEditAria": "Lưu thay đổi",
-    "confirmPurseChange": "{count} khoản chi trước đây trả bằng phương thức này sẽ chuyển sang quỹ khác. Tiếp tục?"
+    "confirmPurseChange": "{count} khoản chi trước đây trả bằng phương thức này sẽ chuyển sang quỹ khác. Tiếp tục?",
+    "wageDefault": {
+      "label": "Mặc định khi trả lương",
+      "hint": "Mặc định khi trả lương · đổi được"
+    }
   },
   "errors": {
     "unauthorized": "Không được phép",
@@ -581,7 +608,7 @@
   "invoices": {
     "title": "Chi phí",
     "newInvoice": "Chi phí mới",
-    "invoiceNumber": "Số hóa đơn",
+    "invoiceNumber": "Mã",
     "type": "Loại",
     "types": {
       "released_funds": "Vốn giải ngân",
@@ -593,7 +620,7 @@
     "issueDate": "Ngày phát hành",
     "serviceMonth": "Tháng thanh toán",
     "recipient": "Người nhận",
-    "workerPicker": "Công nhân",
+    "workerPicker": "Thợ",
     "workerNotLinked": "Chưa liên kết",
     "recipientAddress": "Địa chỉ",
     "totalAmount": "Tổng",
@@ -603,6 +630,8 @@
     "unitPrice": "Đơn giá",
     "vatRate": "VAT %",
     "total": "Thành tiền",
+    "unitPriceExclVat": "Đơn giá (chưa VAT)",
+    "totalInclVat": "Thành tiền (gồm VAT)",
     "notes": "Ghi chú",
     "colTva": "VAT",
     "totalHt": "Tổng chưa thuế",
@@ -710,7 +739,7 @@
       "errorRangeInvalid": "Tháng bắt đầu phải trước hoặc trùng tháng kết thúc",
       "errorRangeTooLarge": "Khoảng thời gian không vượt quá 24 tháng",
       "errorGeneric": "Không thể xuất chi phí",
-      "errorForbidden": "Bạn không có quyền xuất chi phí của dự án này.",
+      "errorForbidden": "Bạn không có quyền xuất chi phí của công trình này.",
       "dialogDescription": "Chọn khoảng thời gian, loại và định dạng tệp."
     },
     "paymentMethod": {
@@ -732,33 +761,33 @@
       "inactiveLabel": "{label} (không hoạt động)"
     },
     "refundHint": "Dùng đơn giá âm cho dòng trả hàng/giảm trừ và dương cho khoản tính phí; tổng là giá trị thực.",
-    "refundsInvoiceLabel": "Hóa đơn được trả hàng (Vật tư & dịch vụ)",
+    "refundsInvoiceLabel": "Khoản chi được trả hàng (Vật tư & dịch vụ)",
     "refundsInvoiceNone": "— không —",
     "refundOf": "Trả hàng cho {number}",
     "appliedTo": "Áp dụng cho {number}",
-    "errorRefundExceedsSource": "Khoản trả hàng vượt quá số tiền còn lại ({remaining}) của hóa đơn này.",
-    "errorAppliedExceedsTarget": "Số tiền avoir vượt quá tổng số tiền của hóa đơn được áp dụng.",
+    "errorRefundExceedsSource": "Khoản trả hàng vượt quá số tiền còn lại ({remaining}) của khoản chi này.",
+    "errorAppliedExceedsTarget": "Số tiền ghi có (avoir) vượt quá tổng số tiền của khoản chi được áp dụng.",
     "errorCompanyPaidRefundTracked": "Khoản chi này đang được theo dõi hoàn tiền nên không thể chuyển sang phương thức thanh toán của công ty. Hãy xóa trạng thái hoàn tiền trước.",
-    "errorUnlinkAvoirsFirst": "Hóa đơn này đang được áp dụng avoir. Hãy gỡ liên kết các avoir trước khi chuyển nó thành trả hàng hoặc vốn giải ngân.",
+    "errorUnlinkAvoirsFirst": "Khoản chi này đang được áp dụng ghi có (avoir). Hãy gỡ liên kết các khoản ghi có (avoir) trước khi chuyển nó thành trả hàng hoặc vốn giải ngân.",
     "errorRefundedLocked": "Chi phí này đã được hoàn tiền nên bị khóa. Hãy xóa trạng thái hoàn tiền trước khi sửa hoặc xóa chi phí.",
     "errorReturnTotalPositive": "Tổng của khoản trả hàng phải bằng 0 hoặc âm. Hãy nhập các dòng với số tiền âm.",
-    "errorUnlinkReturnsFirst": "Hóa đơn này có các khoản trả hàng liên kết. Hãy gỡ liên kết hoặc xóa chúng trước.",
+    "errorUnlinkReturnsFirst": "Khoản chi này có các khoản trả hàng liên kết. Hãy gỡ liên kết hoặc xóa chúng trước.",
     "settledVia": {
       "label": "Thanh toán qua",
       "cash": "Hoàn tiền mặt",
-      "avoir": "Avoir (tín dụng nhà cung cấp)",
-      "avoirBadge": "Avoir",
-      "outstanding": "Avoir chưa áp dụng"
+      "avoir": "Ghi có (avoir)",
+      "avoirBadge": "Ghi có (avoir)",
+      "outstanding": "Ghi có (avoir) chưa áp dụng"
     },
-    "appliedToInvoiceLabel": "Áp dụng cho hóa đơn",
+    "appliedToInvoiceLabel": "Áp dụng cho khoản chi",
     "appliedToInvoiceNone": "— không —",
-    "appliedToMethodHint": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của hóa đơn đã chọn.",
-    "appliedToMethodHintWithLabel": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của hóa đơn đã chọn ({label}).",
-    "paidWithAvoir": "Đã thanh toán bằng avoir {number} ({amount})",
+    "appliedToMethodHint": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của khoản chi đã chọn.",
+    "appliedToMethodHintWithLabel": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của khoản chi đã chọn ({label}).",
+    "paidWithAvoir": "Đã thanh toán bằng ghi có (avoir) {number} ({amount})",
     "errorServiceMonthNotAllowed": "Tháng thanh toán chỉ có thể được đặt cho chi phí nhân công.",
     "serviceMonthRequired": "Tháng thanh toán là bắt buộc đối với chi phí nhân công.",
-    "errorWorkerLinkNotAllowed": "Chỉ có thể liên kết công nhân với chi phí nhân công.",
-    "errorWorkerNotInProject": "Công nhân đã chọn không thuộc dự án này.",
+    "errorWorkerLinkNotAllowed": "Chỉ có thể liên kết thợ với chi phí nhân công.",
+    "errorWorkerNotInProject": "Thợ đã chọn không thuộc công trình này.",
     "refund": {
       "status": {
         "refundable": "Có thể hoàn tiền",
@@ -791,7 +820,7 @@
       "personalPurse": "Quỹ cá nhân",
       "released": "Đã giải ngân",
       "spent": "Đã chi",
-      "left": "còn lại",
+      "left": "số dư",
       "ofReleased": "trên {amount} đã giải ngân",
       "refundableCount": "{n, plural, other {# khoản chờ hoàn}}",
       "credit": "Ghi có",
@@ -801,12 +830,15 @@
       "upcoming": "sắp tới",
       "upcomingTip": "Ngày trong tương lai · chưa tính vào « tháng này »",
       "unfunded": "chưa được cấp vốn",
-      "outstandingAvoirs": "{n, plural, other {# avoir chưa áp dụng}}",
+      "outstandingAvoirs": "{n, plural, other {# khoản ghi có (avoir) chưa áp dụng}}",
       "pendingRefunds": "Hoàn tiền đang chờ",
-      "refundableByCompany": "Chờ hoàn · công ty",
-      "refundableByBank": "Chờ hoàn · ngân hàng",
+      "refundableByCompany": "Chờ công ty hoàn",
+      "refundableByBank": "Chờ ngân hàng hoàn",
       "vsMonth": "{delta} so với {month}",
       "vsMonthToDate": "{delta} so với 1–{day} {month}",
+      "noSpendMonth": "Chưa có khoản chi tháng {m}",
+      "noSpendMonthInline": "chưa có khoản chi tháng {m}",
+      "noComparison": "không có số để so sánh",
       "byType": "Chi phí theo loại",
       "netOfReturns": "đã trừ hoàn trả",
       "paidByCompany": "công ty",
@@ -817,8 +849,8 @@
       "cashAdvance": "trong đó {amount} tiền mặt ứng trước",
       "noPurse": "Không thuộc quỹ nào",
       "noPurseSpend": "{n} khoản chi không thuộc quỹ nào (không có phương thức thanh toán của công ty hoặc cá nhân) · {amount}",
-      "refundableCountCompany": "{n, plural, other {# khoản chờ hoàn · công ty}}",
-      "refundableCountBank": "{n, plural, other {# khoản chờ hoàn · ngân hàng}}"
+      "refundableCountCompany": "{n, plural, other {# khoản chờ công ty hoàn}}",
+      "refundableCountBank": "{n, plural, other {# khoản chờ ngân hàng hoàn}}"
     },
     "byWorker": {
       "totalPaid": "Tổng đã trả",
@@ -828,21 +860,21 @@
     },
     "cashAdvance": {
       "label": "Tạm ứng tiền mặt của công ty",
-      "hint": "Tiền công ty giao (vd. tiền mặt để trả nhân công). Không tính vào vốn giải ngân — hiển thị là đã chi trong quỹ công ty. Ghi các khoản trả bằng tiền này theo phương thức tiền mặt của bạn, không dùng phương thức công ty, để tránh tính hai lần.",
+      "hint": "Tiền công ty giao (vd. tiền mặt để trả thợ). Không tính vào vốn giải ngân — hiển thị là đã chi trong quỹ công ty. Ghi các khoản trả bằng tiền này theo phương thức tiền mặt của bạn, không dùng phương thức công ty, để tránh tính hai lần.",
       "badge": "Tạm ứng",
       "badgeOutsideTotal": "Tiền mặt ứng trước · ngoài tổng"
     },
     "print": {
-      "heading": "Hóa đơn",
+      "heading": "Khoản chi",
       "loading": "Đang tải…",
       "loadError": "Không tải được chi phí: có thể đã bị xóa hoặc bạn không có quyền xem.",
       "back": "Quay lại chi phí",
       "project": "Công trình",
       "refund": "Hoàn tiền"
     },
-    "loadFailed": "Không tải được hóa đơn.",
+    "loadFailed": "Không tải được các khoản chi.",
     "loadListFailed": "Không tải được danh sách chi phí.",
-    "loadForbidden": "Bạn không có quyền truy cập dự án này.",
+    "loadForbidden": "Bạn không có quyền truy cập công trình này.",
     "deleteInvoiceFailed": "Không xóa được chi phí.",
     "errorPaymentMethodInactive": "Phương thức thanh toán này đã bị vô hiệu hóa. Hãy chọn phương thức khác.",
     "workerInactive": "{name} (không hoạt động)",
@@ -858,12 +890,12 @@
     "errorLineTotalTooLarge": "Số tiền của dòng không được vượt quá {max}",
     "errorTotalTooLarge": "Tổng chi phí không được vượt quá {max}",
     "errorTextTooLong": "Văn bản quá dài: tối đa 255 ký tự cho người nhận, 500 cho mô tả, 2.000 cho địa chỉ và 20.000 cho ghi chú.",
-    "errorUnlinkAvoirsBeforeDelete": "Chi phí này đang được áp dụng avoir. Hãy gỡ liên kết các avoir trước khi xóa.",
-    "errorForbiddenSave": "Bạn không có quyền thêm hoặc sửa chi phí trong dự án này.",
+    "errorUnlinkAvoirsBeforeDelete": "Chi phí này đang được áp dụng ghi có (avoir). Hãy gỡ liên kết các khoản ghi có (avoir) trước khi xóa.",
+    "errorForbiddenSave": "Bạn không có quyền thêm hoặc sửa chi phí trong công trình này.",
     "errorSaveFailed": "Không lưu được chi phí. Vui lòng thử lại.",
     "errorFixFields": "Có {count} trường cần sửa bên dưới.",
-    "createForbidden": "Bạn không có quyền thêm chi phí vào dự án này.",
-    "invoiceNotFound": "Chi phí này không còn tồn tại hoặc không thuộc dự án này.",
+    "createForbidden": "Bạn không có quyền thêm chi phí vào công trình này.",
+    "invoiceNotFound": "Chi phí này không còn tồn tại hoặc không thuộc công trình này.",
     "restricted": {
       "banner": "Chi phí của công trình chỉ người quản lý xem được. Ở đây bạn thấy các khoản thanh toán của chính mình.",
       "empty": "Chưa có khoản thanh toán nào đứng tên bạn."
@@ -884,15 +916,51 @@
     "backToExpenses": "Quay lại danh sách chi phí",
     "memberView": {
       "title": "Tiền công của tôi",
-      "empty": "Chưa có khoản trả nào cho bạn trong dự án này. Các chi phí khác của dự án chỉ quản lý mới xem được."
+      "empty": "Chưa có khoản trả nào cho bạn trong công trình này. Các chi phí khác của công trình chỉ quản lý mới xem được."
     },
     "clientPaid": "Khách đã trả",
     "clientPaidAuto": "Khách đã trả (tự động)",
     "deleteConfirmTitle": "Xóa chi phí {number}?",
-    "deleteConfirmBody": "Chi phí {amount} ({recipient}) sẽ bị xóa khỏi dự án. Không thể hoàn tác.",
-    "deleteConfirmBodyNoRecipient": "Chi phí {amount} sẽ bị xóa khỏi dự án. Không thể hoàn tác.",
+    "deleteConfirmBody": "Chi phí {amount} ({recipient}) sẽ bị xóa khỏi công trình. Không thể hoàn tác.",
+    "deleteConfirmBodyNoRecipient": "Chi phí {amount} sẽ bị xóa khỏi công trình. Không thể hoàn tác.",
     "attachmentDeleteTitle": "Xóa tệp “{name}”?",
-    "attachmentDeleteBody": "Tệp sẽ bị xóa khỏi chi phí này. Không thể hoàn tác."
+    "attachmentDeleteBody": "Tệp sẽ bị xóa khỏi chi phí này. Không thể hoàn tác.",
+    "listFirst": {
+      "details": "Chi tiết quỹ & loại",
+      "searchLabel": "Tìm người nhận, mã, số tiền",
+      "searchResult": "{n, plural, other {# khoản chi}} · {sum}",
+      "searchEmpty": "Không có khoản chi nào khớp với “{q}”.",
+      "searchClear": "Xóa tìm kiếm",
+      "rowDetails": "Chi tiết {number}",
+      "purseBalance": "số dư",
+      "strip": {
+        "awaitingCompany": "Chờ công ty hoàn",
+        "awaitingBank": "Chờ ngân hàng hoàn",
+        "items": "{n, plural, other {# khoản}}"
+      }
+    },
+    "bankTick": {
+      "label": "Ngân hàng đã hoàn cho khách",
+      "help": "Khi đánh dấu, khoản này được trừ vào “Chưa giải ngân”.",
+      "caption": "Đã đánh dấu bởi {name} · {date}",
+      "captionNoName": "Đã đánh dấu · {date}",
+      "ticked": "Đã đánh dấu: ngân hàng đã hoàn cho khách.",
+      "unticked": "Đã bỏ đánh dấu.",
+      "saveFailed": "Chưa lưu được.",
+      "offline": "Chưa lưu được vì mất mạng",
+      "stamp": "NH đã hoàn cho khách"
+    },
+    "notBankMoney": {
+      "label": "Không phải tiền NH",
+      "help": "Khi đánh dấu, khoản này không trừ vào “Chưa giải ngân”. Quỹ không đổi.",
+      "caption": "Đã đánh dấu bởi {name} · {date}",
+      "captionNoName": "Đã đánh dấu · {date}",
+      "flagged": "Đã đánh dấu: không phải tiền NH.",
+      "unflagged": "Đã bỏ đánh dấu.",
+      "saveFailed": "Chưa lưu được.",
+      "offline": "Chưa lưu được vì mất mạng",
+      "stamp": "Không phải tiền NH"
+    }
   },
   "planning": {
     "assigneeOtherShort": "Ngoài nhóm",
@@ -918,7 +986,7 @@
     "delete": "Xóa",
     "deleteConfirm": "Xóa công việc này? Không thể hoàn tác.",
     "loadError": "Không thể tải công việc",
-    "loadForbidden": "Bạn không có quyền truy cập dự án này.",
+    "loadForbidden": "Bạn không có quyền truy cập công trình này.",
     "taskCount": "{n, plural, =0 {không có công việc} other {# công việc}}",
     "addTask": "Thêm công việc",
     "view": {
@@ -949,7 +1017,7 @@
     },
     "saved": "Đã lưu công việc",
     "errors": {
-      "forbidden": "Bạn không có quyền thực hiện thao tác này trong dự án.",
+      "forbidden": "Bạn không có quyền thực hiện thao tác này trong công trình.",
       "notFound": "Công việc này không còn tồn tại.",
       "invalid": "Một số thông tin không được chấp nhận. Kiểm tra tiêu đề (tối đa 255 ký tự), mô tả (tối đa 5.000 ký tự) và nhãn (tối đa 20 nhãn, mỗi nhãn 50 ký tự) rồi thử lại.",
       "create": "Không thể tạo công việc. Vui lòng thử lại.",
@@ -969,7 +1037,7 @@
     "taskUnavailable": "Công việc này không tồn tại hoặc bạn không có quyền truy cập.",
     "assigneeLabel": "Người phụ trách",
     "unassigned": "Chưa giao",
-    "assigneeOther": "Một người ngoài nhóm dự án",
+    "assigneeOther": "Một người ngoài nhóm công trình",
     "assignedTo": "Giao cho {name}",
     "discardChanges": "Bỏ các thay đổi chưa lưu của công việc này?",
     "overdue": "Quá hạn",
@@ -977,16 +1045,16 @@
   },
   "labor": {
     "title": "Nhân công",
-    "workers": "Công nhân",
+    "workers": "Thợ",
     "attendance": "Chấm công",
     "summary": "Tổng hợp",
-    "addWorker": "Thêm công nhân",
-    "editWorker": "Sửa công nhân",
+    "addWorker": "Thêm thợ",
+    "editWorker": "Sửa thợ",
     "deactivateWorker": "Vô hiệu hóa",
     "workerName": "Tên",
     "workerPhone": "Điện thoại",
     "dailyRate": "Lương ngày",
-    "noWorkers": "Chưa có công nhân nào",
+    "noWorkers": "Chưa có thợ nào",
     "logAttendance": "Chấm công",
     "logDay": "Chấm ngày",
     "date": "Ngày",
@@ -994,7 +1062,7 @@
     "note": "Ghi chú",
     "effectiveCost": "Chi phí",
     "noEntries": "Không có dữ liệu",
-    "duplicateEntry": "Công nhân đã có bản ghi cho ngày này (ngày do công nhân tự chấm cần được duyệt thay vì thêm lại)",
+    "duplicateEntry": "Thợ đã có bản ghi cho ngày này (ngày do thợ tự chấm cần được duyệt thay vì thêm lại)",
     "daysWorked": "Số ngày",
     "totalCost": "Tổng",
     "grandTotal": "Tổng cộng",
@@ -1002,9 +1070,9 @@
     "filterMonthOptional": "Tháng (tùy chọn)",
     "filterMonthAll": "Toàn bộ lịch sử",
     "filterMonthClear": "Xóa bộ lọc tháng",
-    "filterWorker": "Công nhân",
-    "filterWorkerAll": "Tất cả công nhân",
-    "confirmDeactivate": "Vô hiệu hóa công nhân này?",
+    "filterWorker": "Thợ",
+    "filterWorkerAll": "Tất cả thợ",
+    "confirmDeactivate": "Vô hiệu hóa thợ này?",
     "confirmDelete": "Xóa bản ghi này?",
     "deleteIrreversible": "Thao tác này không thể hoàn tác.",
     "cancel": "Hủy",
@@ -1013,15 +1081,15 @@
     "active": "Hoạt động",
     "inactive": "Không hoạt động",
     "shiftType": "Ca làm",
-    "shiftFull": "Ngày công",
+    "shiftFull": "Cả ngày",
     "shiftHalf": "Nửa ngày",
     "shiftOvertime": "Tăng ca",
     "totalLaborCost": "Tổng chi phí nhân công",
     "totalLaborCostBasis": "theo công đã chấm",
     "workerDays": "Ngày công",
     "onSiteToday": "Có mặt hôm nay",
-    "acrossWorkers": "trên {n} công nhân",
-    "workersLogged": "công nhân đã chấm",
+    "acrossWorkers": "trên {n} thợ",
+    "workersLogged": "thợ đã chấm",
     "monthlySummary": "Tổng kết tháng · {month}",
     "summaryAllHistoryTitle": "Tổng kết · Toàn bộ lịch sử",
     "summaryYearTitle": "Tổng kết · {year}",
@@ -1031,13 +1099,13 @@
     "summaryCostColumn": "Chi phí",
     "summaryPerDay": "{rate} / ngày",
     "daysShort": "{n} ngày",
-    "summaryToggleBreakdown": "Hiển thị chi tiết theo công nhân",
-    "summaryDrillDown": "Nhấn để xem chi tiết theo công nhân",
+    "summaryToggleBreakdown": "Hiển thị chi tiết theo thợ",
+    "summaryDrillDown": "Nhấn để xem chi tiết theo thợ",
     "summaryMonthPickerAll": "Tất cả tháng",
     "summaryUnassignedHint": "+ {n} chưa gán",
     "summaryUnassignedLabor": "Chi phí nhân công chưa gán thợ (vd. thầu phụ) · {n} khoản",
     "summaryUnassignedLaborAssign": "Gán →",
-    "workersBadge": "{n} công nhân",
+    "workersBadge": "{n} thợ",
     "role": {
       "label": "Vai trò",
       "selectRole": "Chọn vai trò",
@@ -1073,7 +1141,7 @@
       "loadFailed": "Không tải được danh sách vai trò nhân công.",
       "retry": "Thử lại",
       "manageTitle": "Vai trò nhân công",
-      "manageDescription": "Các vai trò gán cho công nhân trên các công trình của công ty này. Tên hoặc màu mới sẽ hiện ở mọi công nhân có vai trò đó; xóa một vai trò sẽ gỡ vai trò đó khỏi họ.",
+      "manageDescription": "Các vai trò gán cho thợ trên các công trình của công ty này. Tên hoặc màu mới sẽ hiện ở mọi thợ có vai trò đó; xóa một vai trò sẽ gỡ vai trò đó khỏi họ.",
       "errors": {
         "forbidden": "Chỉ quản trị viên hoặc quản lý của công ty mới đổi được vai trò nhân công.",
         "notFound": "Vai trò này không còn tồn tại nên đã được gỡ khỏi danh sách.",
@@ -1103,8 +1171,8 @@
       "loadEntriesFailed": "Không tải được chấm công.",
       "loadSummaryFailed": "Không tải được tổng hợp.",
       "createWorkerFailed": "Không tạo được thợ.",
-      "workerAlreadyOnProject": "Người này đã là công nhân của dự án này.",
-      "workerAlreadyOnProjectInactive": "Người này đã có trong dự án này nhưng đang bị vô hiệu hóa. Hãy kích hoạt lại từ danh sách công nhân.",
+      "workerAlreadyOnProject": "Người này đã là thợ của công trình này.",
+      "workerAlreadyOnProjectInactive": "Người này đã có trong công trình này nhưng đang bị vô hiệu hóa. Hãy kích hoạt lại từ danh sách thợ.",
       "updateWorkerFailed": "Không cập nhật được thợ.",
       "deactivateWorkerFailed": "Không vô hiệu hóa được thợ.",
       "deleteEntryFailed": "Không xóa được chấm công.",
@@ -1113,7 +1181,7 @@
       "invalidPhone": "Nhập số điện thoại hợp lệ, ví dụ 06 12 34 56 78 hoặc +84 912 345 678.",
       "workerNameRequired": "Bắt buộc nhập tên thợ.",
       "dailyRatePositive": "Đơn giá ngày phải lớn hơn 0.",
-      "reactivateWorkerFailed": "Không thể kích hoạt lại công nhân",
+      "reactivateWorkerFailed": "Không thể kích hoạt lại thợ",
       "amountTooLarge": "Số tiền không được vượt quá {max, number}.",
       "overrideNegative": "Số tiền không được âm.",
       "dateOutOfRange": "Không thể chấm công cho một ngày trong tương lai hoặc trước năm 2000.",
@@ -1127,10 +1195,10 @@
       "sameAsLastDay": "Như ngày trước",
       "sameAsLastDayHint": "Sao chép lựa chọn từ {date}",
       "noPreviousDay": "Chưa có ngày trước để sao chép",
-      "searchPlaceholder": "Tìm công nhân…",
+      "searchPlaceholder": "Tìm thợ…",
       "sectionRecent": "Gần đây (7 ngày qua)",
-      "sectionAll": "Tất cả công nhân",
-      "selectAtLeastOne": "Chọn ít nhất một công nhân.",
+      "sectionAll": "Tất cả thợ",
+      "selectAtLeastOne": "Chọn ít nhất một thợ.",
       "saveButton": "Lưu ({count})",
       "saveFailed": "Lưu thất bại",
       "toastLogged": "Đã chấm {n}",
@@ -1147,18 +1215,18 @@
         "noteLabel": "Ghi chú",
         "notePlaceholder": "Tùy chọn"
       },
-      "noWorkers": "Không có công nhân nào.",
-      "addWorkersFirst": "Hãy thêm công nhân trước: sau đó bạn có thể chấm công cho họ."
+      "noWorkers": "Không có thợ nào.",
+      "addWorkersFirst": "Hãy thêm thợ trước: sau đó bạn có thể chấm công cho họ."
     },
     "editEntry": {
       "title": "Sửa chấm công"
     },
     "conflict": {
-      "modalTitle": "Xung đột giữa các dự án",
-      "modalBody": "Các công nhân sau đã được chấm công ở dự án khác vào ngày {date}. Vẫn tiếp tục?",
+      "modalTitle": "Xung đột giữa các công trình",
+      "modalBody": "Các thợ sau đã được chấm công ở công trình khác vào ngày {date}. Vẫn tiếp tục?",
       "continueAnyway": "Vẫn tiếp tục",
       "cancel": "Hủy",
-      "sameAsLastDaySkipped": "Bỏ qua {n} công nhân — đã chấm công ở nơi khác"
+      "sameAsLastDaySkipped": "Bỏ qua {n} thợ — đã chấm công ở nơi khác"
     },
     "export": {
       "button": "Xuất file",
@@ -1184,10 +1252,10 @@
       "workerToastError": "Không thể xuất",
       "workerToastSuccess": "Đã tải xuống bản xuất",
       "attendanceButton": "Xuất PDF",
-      "requireSelection": "Chọn một nhân công và một tháng để xuất",
-      "workerField": "Nhân công",
-      "workerPlaceholder": "Chọn nhân công",
-      "noWorkers": "Hãy thêm nhân công trước"
+      "requireSelection": "Chọn một thợ và một tháng để xuất",
+      "workerField": "Thợ",
+      "workerPlaceholder": "Chọn thợ",
+      "noWorkers": "Hãy thêm thợ trước"
     },
     "activity": {
       "addTitle": "Thêm hoạt động",
@@ -1227,9 +1295,9 @@
     "entrySingular": "mục",
     "entryPlural": "mục",
     "total": "tổng",
-    "workerSingular": "công nhân",
-    "workerPlural": "công nhân",
-    "logMoreWorkers": "Thêm công nhân",
+    "workerSingular": "thợ",
+    "workerPlural": "thợ",
+    "logMoreWorkers": "Thêm thợ",
     "rateChange": {
       "adjust": "Điều chỉnh mức lương",
       "title": "Điều chỉnh mức lương",
@@ -1246,7 +1314,7 @@
       "errorRatePositive": "Mức lương phải lớn hơn 0",
       "errorDateRequired": "Hãy chọn ngày có hiệu lực",
       "errorGeneric": "Đã xảy ra lỗi",
-      "thisSiteOnly": "Áp dụng cho dự án này. Các dự án tạo sau sẽ dùng mức lương này.",
+      "thisSiteOnly": "Áp dụng cho công trình này. Các công trình tạo sau sẽ dùng mức lương này.",
       "confirmDeleteTitle": "Xóa thay đổi mức lương này?",
       "confirmDeleteBody": "Các ngày từ {date} sẽ trở về {rate} mỗi ngày. Số tiền phải trả của các tháng đó được tính lại, kể cả các tháng đã trả."
     },
@@ -1271,17 +1339,17 @@
       "recordedToast": "Đã ghi nhận thanh toán",
       "recordFailed": "Không thể ghi nhận thanh toán",
       "descriptionTooLong": "Mô tả không được dài quá {max, number} ký tự.",
-      "errorWorkerRequired": "Vui lòng chọn nhân công",
+      "errorWorkerRequired": "Vui lòng chọn thợ",
       "errorAmountPositive": "Số tiền phải lớn hơn 0",
-      "expandInvoices": "Hiện hóa đơn",
-      "collapseInvoices": "Ẩn hóa đơn",
+      "expandInvoices": "Hiện khoản chi",
+      "collapseInvoices": "Ẩn khoản chi",
       "viewInExpenses": "Xem trong Chi phí",
       "unassignedTitle": "Chưa gán",
       "unassignedHint": "{n} chưa gán",
-      "invoiceCount": "{n} hóa đơn",
-      "assignWorker": "Gán nhân công",
-      "assignedToast": "Đã gán hóa đơn",
-      "assignFailed": "Không thể gán hóa đơn",
+      "invoiceCount": "{n} khoản chi",
+      "assignWorker": "Gán thợ",
+      "assignedToast": "Đã gán khoản chi",
+      "assignFailed": "Không thể gán khoản chi",
       "noMonthTitle": "Chưa có tháng",
       "assignToMonth": "Gán vào {month}",
       "assignOtherMonth": "Tháng khác…",
@@ -1306,10 +1374,10 @@
     "reject": "Từ chối",
     "status": {
       "pending": "Chờ duyệt",
-      "unpricedPending": "Công nhân tự chấm — chưa tính tiền cho đến khi quản lý duyệt",
+      "unpricedPending": "Thợ tự chấm — chưa tính tiền cho đến khi quản lý duyệt",
       "validated": "Đã duyệt ngày công của {worker}",
-      "rejected": "Đã từ chối ngày công của {worker} — công nhân có thể chấm lại",
-      "confirmReject": "Từ chối ngày công của {worker}? Bản ghi sẽ bị xóa và công nhân có thể chấm lại.",
+      "rejected": "Đã từ chối ngày công của {worker} — thợ có thể chấm lại",
+      "confirmReject": "Từ chối ngày công của {worker}? Bản ghi sẽ bị xóa và thợ có thể chấm lại.",
       "validateFailed": "Không duyệt được. Thử lại.",
       "rejectFailed": "Không từ chối được. Thử lại."
     },
@@ -1331,12 +1399,12 @@
     "overridePlaceholder": "Để trống để dùng mức giá mặc định",
     "changeRequest": {
       "badge": "Chờ duyệt sửa",
-      "badgeTooltip": "Công nhân yêu cầu sửa ngày công đã duyệt này — giá trị hiện tại vẫn được tính cho đến khi quản lý áp dụng thay đổi",
+      "badgeTooltip": "Thợ yêu cầu sửa ngày công đã duyệt này — giá trị hiện tại vẫn được tính cho đến khi quản lý áp dụng thay đổi",
       "proposedLine": "Yêu cầu: {value}",
       "cellIndicator": "{count, plural, other {# yêu cầu sửa}}",
       "tabCount": "{count, plural, other {# yêu cầu sửa cần duyệt}}",
       "panelTitle": "Yêu cầu sửa ({count})",
-      "panelHint": "Công nhân yêu cầu sửa các ngày công đã duyệt này. Áp dụng sẽ thay thế giá trị của ngày; từ chối sẽ giữ nguyên ngày như đã duyệt.",
+      "panelHint": "Thợ yêu cầu sửa các ngày công đã duyệt này. Áp dụng sẽ thay thế giá trị của ngày; từ chối sẽ giữ nguyên ngày như đã duyệt.",
       "current": "Hiện tại",
       "proposed": "Yêu cầu",
       "noteCleared": "xóa ghi chú",
@@ -1370,23 +1438,82 @@
     "nextMonth": "Tháng sau",
     "close": "Đóng",
     "typeahead": {
-      "placeholder": "Tìm công nhân…",
+      "placeholder": "Tìm thợ…",
       "noMatches": "Không có kết quả",
       "typeToSearch": "Nhập ít nhất 2 ký tự để tìm",
       "existing": "Đã có",
       "create": "Tạo “{name}”",
-      "alreadyOnProject": "Đã có trong dự án này",
+      "alreadyOnProject": "Đã có trong công trình này",
       "createWithPhone": "Người mới với số {phone}",
       "searchFailed": "Không thể tìm kiếm — hãy thử lại.",
       "createFailed": "Không thể tạo người này. Hãy thử lại.",
       "retrySearch": "Thử lại"
     },
-    "newPersonHint": "Người mới: sẽ được tạo cùng công nhân khi bạn lưu.",
-    "confirmDeactivateBody": "{name} sẽ bị ngừng trên mọi dự án của công ty mà bạn quản lý và không thể chấm công ở đó nữa. Ngày công và số tiền còn nợ vẫn hiển thị và có thể trả; bạn có thể kích hoạt lại."
+    "newPersonHint": "Người mới: sẽ được tạo cùng thợ khi bạn lưu.",
+    "confirmDeactivateBody": "{name} sẽ bị ngừng trên mọi công trình của công ty mà bạn quản lý và không thể chấm công ở đó nữa. Ngày công và số tiền còn nợ vẫn hiển thị và có thể trả; bạn có thể kích hoạt lại.",
+    "monthClose": {
+      "closeButton": "Chốt tháng {month}",
+      "closeTitle": "Chốt tháng {month}?",
+      "closeIntro": "Kiểm tra trước khi chốt. Chốt không khóa dữ liệu: vẫn sửa được, nhưng mỗi lần sửa sẽ hiện cảnh báo và được ghi lại ai sửa, lúc nào.",
+      "checkPending": "Ngày công chờ duyệt",
+      "checkUnassigned": "Thanh toán lương chưa gán thợ hoặc tháng",
+      "checkOwed": "Còn nợ thợ",
+      "checkCounting": "Đang đếm…",
+      "checkOk": "Không có",
+      "checkWarning": "Vẫn chốt được, nhưng nên xử lý các mục trên trước.",
+      "closeConfirm": "Chốt tháng",
+      "closedToast": "Đã chốt tháng {month}",
+      "closeFailed": "Không chốt được tháng. Thử lại.",
+      "closedBadge": "Đã chốt tháng {month}",
+      "closedBy": "bởi {name}, ngày {date}",
+      "reopen": "Mở lại",
+      "reopenTitle": "Mở lại tháng {month}?",
+      "reopenDescription": "Tháng sẽ không còn được đánh dấu đã chốt, và danh sách sửa sau khi chốt sẽ bị xóa.",
+      "reopenedToast": "Đã mở lại tháng {month}",
+      "reopenFailed": "Không mở lại được tháng. Thử lại.",
+      "editedAfterClose": "Đã sửa sau khi chốt: {count} lần, gần nhất bởi {name} lúc {time}",
+      "showEdits": "Xem chi tiết",
+      "hideEdits": "Ẩn chi tiết",
+      "unknownUser": "không rõ",
+      "writeTitle": "Tháng {months} đã chốt. Vẫn lưu?",
+      "writeDescription": "Thay đổi vẫn được lưu, nhưng sẽ được ghi lại (ai sửa, lúc nào) và hiện trong tab Tổng hợp của tháng.",
+      "writeConfirm": "Vẫn lưu",
+      "inClosedMonth": "Tháng {month} đã chốt: lưu vào tháng này sẽ được ghi lại.",
+      "closedStamp": "Đã chốt",
+      "closedStampEdited": "Đã chốt · sửa {count} lần",
+      "kinds": {
+        "entry_created": "Thêm ngày công",
+        "entry_updated": "Sửa ngày công",
+        "entry_deleted": "Xóa ngày công",
+        "entry_self_logged": "Thợ tự chấm công",
+        "entry_self_edited": "Thợ sửa ngày công",
+        "entry_validated": "Duyệt ngày công",
+        "entry_rejected": "Từ chối ngày công",
+        "change_approved": "Duyệt yêu cầu sửa",
+        "payment_created": "Ghi thanh toán",
+        "payment_updated": "Sửa thanh toán",
+        "payment_deleted": "Xóa thanh toán",
+        "rate_changed": "Đổi lương ngày",
+        "rate_change_deleted": "Xóa mức lương",
+        "other": "Thay đổi"
+      }
+    },
+    "payMonth": {
+      "button": "Trả cả tháng {month}",
+      "nothingOwed": "Tháng {month} đã trả đủ.",
+      "title": "Trả cả tháng {month}/{year} · {site}",
+      "totalLine": "{count} thợ · {amount}",
+      "submit": "Trả {count} thợ · {amount}",
+      "doneToast": "Đã ghi {count} khoản trả lương tháng {month} · {amount}",
+      "failed": "Chưa trả được. Không khoản nào được ghi.",
+      "failedUnsure": "Chưa trả được.",
+      "stale": "Số liệu vừa thay đổi. Hãy xem lại.",
+      "offline": "Chưa lưu được vì mất mạng"
+    }
   },
   "acceptInvite": {
     "title": "Bạn được mời tham gia {projectName}",
-    "intro": "Xác nhận số điện thoại của bạn để tham gia dự án.",
+    "intro": "Xác nhận số điện thoại của bạn để tham gia công trình.",
     "subtitle": "{inviterName} đã mời bạn với vai trò {roleName}",
     "emailLabel": "Email",
     "nameLabel": "Họ và tên",
@@ -1438,9 +1565,9 @@
     "joinAsMe": {
       "title": "Tham gia {projectName}",
       "body": "Bạn đang đăng nhập bằng {currentUser}, đúng tài khoản được gửi lời mời này.",
-      "submit": "Tham gia dự án",
+      "submit": "Tham gia công trình",
       "submitting": "Đang tham gia…",
-      "bodyOther": "Bạn đang đăng nhập bằng {currentUser}. Tham gia dự án bằng tài khoản này, hoặc dùng tài khoản khác.",
+      "bodyOther": "Bạn đang đăng nhập bằng {currentUser}. Tham gia công trình bằng tài khoản này, hoặc dùng tài khoản khác.",
       "switchAccount": "Dùng tài khoản khác"
     },
     "codeRecentlySent": "Một mã đã được gửi tới số này chưa đầy một phút trước: hãy nhập mã bên dưới.",
@@ -1449,8 +1576,8 @@
   },
   "admin": {
     "bulkAdd": {
-      "title": "Thêm người dùng vào nhiều dự án",
-      "subtitle": "Tìm một người dùng hiện có và chọn các dự án để thêm họ vào — quyền hạn đến từ vai trò công ty của họ, không phải từ biểu mẫu này.",
+      "title": "Thêm người dùng vào nhiều công trình",
+      "subtitle": "Tìm một người dùng hiện có và chọn các công trình để thêm họ vào — quyền hạn đến từ vai trò công ty của họ, không phải từ biểu mẫu này.",
       "userSearch": {
         "label": "Tìm người dùng",
         "placeholder": "Nhập ít nhất 3 ký tự của email hoặc tên",
@@ -1459,28 +1586,28 @@
         "selected": "Đã chọn: {email}"
       },
       "projects": {
-        "label": "Dự án",
-        "placeholder": "Lọc dự án...",
-        "empty": "Không có dự án nào",
-        "maxReached": "Tối đa 50 dự án mỗi lần"
+        "label": "Công trình",
+        "placeholder": "Lọc công trình...",
+        "empty": "Không có công trình nào",
+        "maxReached": "Tối đa 50 công trình mỗi lần"
       },
-      "submit": "Thêm vào các dự án đã chọn",
+      "submit": "Thêm vào các công trình đã chọn",
       "submitting": "Đang thêm...",
       "errors": {
         "userRequired": "Hãy chọn một người dùng trước",
-        "projectsRequired": "Chọn ít nhất một dự án",
+        "projectsRequired": "Chọn ít nhất một công trình",
         "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
         "unauthorized": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
         "forbidden": "Bạn không có quyền thực hiện thao tác này",
         "userNotFound": "Không tìm thấy người dùng",
-        "tooMany": "Quá nhiều dự án (tối đa 50 mỗi lần)",
+        "tooMany": "Quá nhiều công trình (tối đa 50 mỗi lần)",
         "rateLimited": "Quá nhiều thao tác hàng loạt. Hãy thử lại sau một giờ."
       },
       "toast": {
-        "added": "Đã thêm người dùng vào {count} dự án",
-        "alreadyMember": "{count} dự án đã bỏ qua — người dùng đã là thành viên",
-        "notFound": "{count} dự án không tồn tại",
-        "notInCompany": "{count} dự án đã bỏ qua — người dùng không thuộc công ty của dự án. Hãy thêm họ vào công ty trước."
+        "added": "Đã thêm người dùng vào {count} công trình",
+        "alreadyMember": "{count} công trình đã bỏ qua — người dùng đã là thành viên",
+        "notFound": "{count} công trình không tồn tại",
+        "notInCompany": "{count} công trình đã bỏ qua — người dùng không thuộc công ty của công trình. Hãy thêm họ vào công ty trước."
       }
     }
   },
@@ -1543,7 +1670,7 @@
       "saveFailed": "Không thể lưu ghi chú. Vui lòng thử lại.",
       "deleteFailed": "Không thể xóa ghi chú. Vui lòng thử lại.",
       "validation": "Kiểm tra ghi chú: cần có tiêu đề (tối đa 200 ký tự), nội dung tối đa 2.000 ký tự.",
-      "forbidden": "Bạn không có quyền truy cập dự án này.",
+      "forbidden": "Bạn không có quyền truy cập công trình này.",
       "notFound": "Ghi chú này không còn tồn tại.",
       "rateLimited": "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
       "generic": "Đã có lỗi xảy ra. Vui lòng thử lại."
@@ -1603,7 +1730,7 @@
     "companyEvents": {
       "title": "Thành viên mới",
       "joined": "{name} đã tham gia công ty của bạn",
-      "aria": "Đi tới Cài đặt để thêm {name} vào một dự án"
+      "aria": "Đi tới Cài đặt để thêm {name} vào một công trình"
     }
   },
   "billing": {
@@ -1750,7 +1877,7 @@
       }
     },
     "list": {
-      "searchPlaceholder": "Số, khách hàng hoặc dự án…",
+      "searchPlaceholder": "Số, khách hàng hoặc công trình…",
       "allStatuses": "Tất cả trạng thái",
       "noResults": "Không có tài liệu nào phù hợp.",
       "loadMore": "Tải thêm",
@@ -1762,7 +1889,7 @@
         "totalTtc": "Tổng (gồm VAT)",
         "actions": "Thao tác",
         "issuer": "Bên phát hành",
-        "project": "Dự án"
+        "project": "Công trình"
       },
       "loadMoreFailed": "Không tải thêm được tài liệu. Vui lòng thử lại.",
       "loadFailed": "Không thể tải danh sách tài liệu.",
@@ -1920,13 +2047,17 @@
         "createAs": "Tạo dưới dạng:",
         "crossKindWarning": "Đổi loại sẽ đặt lại vòng đời tài liệu. {kind} được sao chép sẽ bắt đầu ở trạng thái <strong>{draft}</strong>.",
         "empty": "Không tìm thấy tài liệu nào.",
-        "search": "Tìm: số, khách hàng hoặc dự án…",
+        "search": "Tìm: số, khách hàng hoặc công trình…",
         "noResults": "Không có tài liệu nào khớp với tìm kiếm.",
         "loadMore": "Hiện thêm tài liệu"
       },
+      "confirmConvert": {
+        "title": "Chuyển báo giá thành hóa đơn?",
+        "description": "Sẽ tạo một hóa đơn mới từ báo giá {number}."
+      },
       "confirmStatus": {
         "title": "Chuyển sang trạng thái “{status}”?",
-        "paid": "Nếu hóa đơn gắn với một dự án, số tiền này sẽ được ghi vào dự án là tiền khách đã trả. Sau đó, hóa đơn chỉ có thể bị hủy.",
+        "paid": "Nếu hóa đơn gắn với một công trình, số tiền này sẽ được ghi vào công trình là tiền khách đã trả. Sau đó, hóa đơn chỉ có thể bị hủy.",
         "factureCancelled": "Đây là trạng thái cuối cùng: hóa đơn đã hủy sẽ không thể đổi trạng thái nữa.",
         "devisExpired": "Đây là trạng thái cuối cùng: báo giá hết hạn sẽ không thể đổi trạng thái nữa.",
         "devisRejected": "Báo giá sẽ được đánh dấu là bị từ chối. Bạn có thể mở lại dưới dạng bản nháp sau.",
@@ -1963,7 +2094,7 @@
       "drill": {
         "company": "Công ty còn nợ",
         "bank": "Ngân hàng còn nợ",
-        "project": "Một dự án",
+        "project": "Một công trình",
         "clear": "Hiện tất cả"
       },
       "addButton": "Thêm chi phí hoàn tiền",
@@ -1976,12 +2107,12 @@
       "fundsReleaseLabel": "Vốn giải ngân: {number}",
       "partialAddError": "Một số chi phí không thể được thêm vào. Vui lòng thử lại.",
       "columns": {
-        "project": "Dự án",
-        "invoiceNumber": "Số hóa đơn",
+        "project": "Công trình",
+        "invoiceNumber": "Mã",
         "recipient": "Người nhận",
         "issueDate": "Ngày phát hành",
         "total": "Tổng tiền",
-        "invoice": "Hóa đơn",
+        "invoice": "Hóa đơn nhà cung cấp",
         "refundedBy": "Được hoàn bởi",
         "status": "Trạng thái",
         "actions": "Thao tác",
@@ -1990,7 +2121,7 @@
       },
       "attachments": {
         "count": "{n} tệp",
-        "none": "Không có tệp hóa đơn"
+        "none": "Không có tệp hóa đơn nhà cung cấp"
       },
       "status": {
         "refundable": "Có thể hoàn tiền",
@@ -2006,7 +2137,7 @@
       },
       "dialog": {
         "title": "Thêm chi phí hoàn tiền",
-        "search": "Tìm theo dự án, số hóa đơn hoặc người nhận…",
+        "search": "Tìm theo công trình, mã hoặc người nhận…",
         "confirm": "Thêm đã chọn",
         "cancel": "Hủy",
         "empty": "Không tìm thấy chi phí phù hợp."
@@ -2015,10 +2146,10 @@
         "refundedTotal": "Tổng đã hoàn",
         "refundedByCompany": "Công ty đã hoàn",
         "refundedByBank": "Ngân hàng đã hoàn",
-        "refundable": "Chờ hoàn · công ty",
-        "bankOutstanding": "Chờ hoàn · ngân hàng",
+        "refundable": "Chờ công ty hoàn",
+        "bankOutstanding": "Chờ ngân hàng hoàn",
         "refundableHint": "Số công ty còn nợ, kể cả khoản chi chỉ mới được ngân hàng hoàn. Nhấn để lọc.",
-        "bankOutstandingHint": "Số ngân hàng chưa hoàn. Một khoản chi có thể được cả hai nợ: đừng cộng lại. Nhấn để lọc.",
+        "bankOutstandingHint": "Số ngân hàng chưa hoàn. Một khoản chi có thể được cả hai nợ. Nhấn để lọc.",
         "companyShare": "{percent}% công ty",
         "bothShare": "{percent}% cả hai",
         "bankShare": "{percent}% ngân hàng"
@@ -2028,12 +2159,12 @@
       "removeConfirm": {
         "title": "Gỡ khỏi chi phí được hoàn?",
         "body": "{number} sẽ không còn được theo dõi hoàn tiền và trạng thái hoàn tiền sẽ bị xóa.",
-        "fundsRelease": "Khoản giải ngân liên kết {number} cũng sẽ bị xóa, làm giảm tổng giải ngân của dự án.",
+        "fundsRelease": "Khoản giải ngân liên kết {number} cũng sẽ bị xóa, làm giảm tổng giải ngân của công trình.",
         "cancel": "Hủy"
       },
       "paidByLine": "Người trả: {payer}",
       "filters": {
-        "search": "Số hóa đơn, nhà cung cấp, công trình, người trả…",
+        "search": "Mã, nhà cung cấp, công trình, người trả…",
         "allStatuses": "Tất cả trạng thái",
         "allProjects": "Tất cả công trình",
         "noResults": "Không có khoản chi nào khớp với bộ lọc."
@@ -2045,7 +2176,7 @@
       "failedExpenses": "Chưa thêm được (vẫn đang chọn, hãy thử lại): {numbers}"
     },
     "import": {
-      "button": "Nhập",
+      "button": "Nhập từ tệp",
       "description": {
         "devis": "Đưa các báo giá đã lập trước khi dùng Folio vào, giữ nguyên số gốc. Các số đã có trong Folio sẽ được bỏ qua.",
         "facture": "Đưa các hóa đơn đã lập trước khi dùng Folio vào, giữ nguyên số gốc. Các số đã có trong Folio sẽ được bỏ qua."
@@ -2053,7 +2184,7 @@
       "dropzone": "Chọn tệp CSV hoặc JSON, hoặc thả tệp vào đây",
       "csvHint": "CSV: mỗi dòng là một hạng mục; các dòng có cùng document_number tạo thành một tài liệu. Cột bắt buộc: {columns}. Ngày theo dạng YYYY-MM-DD hoặc DD/MM/YYYY.",
       "jsonHint": "JSON: danh sách tài liệu dùng tên trường của API, giống một tệp xuất JSON của Folio.",
-      "projectHint": "Liên kết dự án không được nhập: hãy gắn tài liệu vào dự án từ trang của tài liệu sau khi nhập.",
+      "projectHint": "Liên kết công trình không được nhập: hãy gắn tài liệu vào công trình từ trang của tài liệu sau khi nhập.",
       "downloadTemplate": "Tải mẫu CSV",
       "defaultStatus": "Trạng thái cho các dòng không ghi trạng thái",
       "statusHint": "Cột status chấp nhận: {statuses}.",
@@ -2143,7 +2274,7 @@
   },
   "documents": {
     "title": "Tài liệu",
-    "subtitle": "Bản vẽ, hợp đồng, ảnh, hóa đơn — mọi thứ liên quan đến dự án.",
+    "subtitle": "Bản vẽ, hợp đồng, ảnh, hóa đơn — mọi thứ liên quan đến công trình.",
     "upload": {
       "ctaPick": "Chọn tệp",
       "dragHere": "Kéo tệp vào đây hoặc nhấn để chọn",
@@ -2241,12 +2372,12 @@
     },
     "delete": {
       "title": "Xóa tài liệu?",
-      "body": "Xóa \"{filename}\"? Tài liệu sẽ bị gỡ khỏi dự án, được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.",
+      "body": "Xóa \"{filename}\"? Tài liệu sẽ bị gỡ khỏi công trình, được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.",
       "cancel": "Hủy",
       "confirm": "Xóa",
       "confirming": "Đang xóa…",
       "success": "Đã xóa tài liệu",
-      "errorForbidden": "Bạn không có quyền xóa tài liệu trong dự án này",
+      "errorForbidden": "Bạn không có quyền xóa tài liệu trong công trình này",
       "errorServer": "Xóa thất bại",
       "errorNotFound": "Tài liệu này không còn tồn tại"
     },
@@ -2267,7 +2398,7 @@
       "save": "Lưu",
       "saving": "Đang lưu…",
       "success": "Đã đổi tên tài liệu",
-      "errorForbidden": "Bạn không có quyền đổi tên tài liệu trong dự án này",
+      "errorForbidden": "Bạn không có quyền đổi tên tài liệu trong công trình này",
       "errorServer": "Đổi tên thất bại",
       "errorExtension": "Phần mở rộng phải giữ nguyên là {extension}",
       "errorInvalid": "Không thể dùng tên này. Hãy kiểm tra và thử lại.",
@@ -2275,7 +2406,7 @@
     },
     "restricted": {
       "title": "Vai trò của bạn không truy cập được tài liệu",
-      "body": "Chỉ quản trị viên và quản lý dự án mới mở được thư viện tài liệu. Hãy hỏi quản trị viên nếu bạn cần một tệp."
+      "body": "Chỉ quản trị viên và quản lý công trình mới mở được thư viện tài liệu. Hãy hỏi quản trị viên nếu bạn cần một tệp."
     }
   },
   "analyses": {
@@ -2342,7 +2473,7 @@
     "delete": {
       "trigger": "Xóa",
       "confirmTitle": "Xóa phân tích?",
-      "confirmBody": "Xóa \"{title}\"? Phân tích sẽ bị gỡ khỏi dự án, được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.",
+      "confirmBody": "Xóa \"{title}\"? Phân tích sẽ bị gỡ khỏi công trình, được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.",
       "cancel": "Hủy",
       "confirm": "Xóa",
       "confirming": "Đang xóa…",
@@ -2352,7 +2483,7 @@
       "tooLarge": "Tệp quá lớn (tối đa 2 MB)",
       "invalidFile": "Tệp không được hỗ trợ — chọn một báo cáo .html",
       "validation": "Vui lòng kiểm tra biểu mẫu và thử lại",
-      "forbidden": "Chỉ người tải lên, chủ sở hữu dự án hoặc quản trị viên mới có thể thực hiện việc này",
+      "forbidden": "Chỉ người tải lên, chủ sở hữu công trình hoặc quản trị viên mới có thể thực hiện việc này",
       "notFound": "Không tìm thấy phân tích",
       "rateLimited": "Quá nhiều yêu cầu — vui lòng chậm lại",
       "generic": "Đã xảy ra lỗi — vui lòng thử lại",
@@ -2371,9 +2502,9 @@
     "loadErrorRetry": "Thử lại"
   },
   "members": {
-    "allProjectsAccess": "truy cập mọi dự án",
+    "allProjectsAccess": "truy cập mọi công trình",
     "title": "Thành viên",
-    "subtitle": "Quản lý quyền truy cập vào dự án này",
+    "subtitle": "Quản lý quyền truy cập vào công trình này",
     "tab": {
       "current": "Thành viên",
       "pending": "Lời mời đang chờ"
@@ -2392,12 +2523,12 @@
       "button": "Mời thành viên",
       "unavailable": "Tính năng mời tạm thời không khả dụng. Vui lòng thử lại sau.",
       "dialogTitle": "Mời thành viên mới",
-      "dialogDescription": "Thêm một người vào dự án này. Nếu email này thuộc một tài khoản Folio, họ sẽ được thêm trực tiếp. Nếu chưa, chúng tôi sẽ gửi qua email link mời có hiệu lực 7 ngày, họ có thể chấp nhận bằng số điện thoại, kể cả khi đã có tài khoản.",
+      "dialogDescription": "Thêm một người vào công trình này. Nếu email này thuộc một tài khoản Folio, họ sẽ được thêm trực tiếp. Nếu chưa, chúng tôi sẽ gửi qua email link mời có hiệu lực 7 ngày, họ có thể chấp nhận bằng số điện thoại, kể cả khi đã có tài khoản.",
       "emailLabel": "Địa chỉ email",
       "emailHint": "Chúng tôi sẽ gửi lời mời đến địa chỉ này",
       "roleLabel": "Vai trò",
       "rolePlaceholder": "Chọn vai trò",
-      "roleHint": "Member có thể xem dữ liệu dự án; Manager còn có thể chỉnh sửa",
+      "roleHint": "Member có thể xem dữ liệu công trình; Manager còn có thể chỉnh sửa",
       "submit": "Gửi lời mời",
       "submitting": "Đang gửi…",
       "cancel": "Hủy"
@@ -2410,7 +2541,7 @@
     "invitedByName": "Được mời bởi {name}",
     "toast": {
       "inviteSent": "Đã gửi lời mời đến {email}",
-      "directAdded": "{email} đã được thêm trực tiếp vào dự án",
+      "directAdded": "{email} đã được thêm trực tiếp vào công trình",
       "alreadyInvited": "Đã có lời mời đang chờ cho {email}",
       "revoked": "Đã thu hồi lời mời",
       "rateLimited": "Gửi quá nhiều lời mời. Thử lại sau.",
@@ -2418,27 +2549,27 @@
       "revokeFailed": "Không thể thu hồi lời mời. Vui lòng thử lại.",
       "invalidEmail": "Folio không chấp nhận địa chỉ email {email}. Vui lòng kiểm tra và thử lại.",
       "accountDeactivated": "{email} thuộc về một tài khoản đã bị vô hiệu hóa nên không thể thêm vào.",
-      "alreadyMember": "{email} đã có trong dự án này"
+      "alreadyMember": "{email} đã có trong công trình này"
     },
     "empty": {
       "members": "Chưa có thành viên nào",
       "pending": "Không có lời mời nào đang chờ"
     },
     "edit": {
-      "removeCompanyAdmin": "Quản trị viên công ty có quyền truy cập mọi dự án của công ty nên không thể bị xóa khỏi riêng một dự án.",
+      "removeCompanyAdmin": "Quản trị viên công ty có quyền truy cập mọi công trình của công ty nên không thể bị xóa khỏi riêng một công trình.",
       "button": "Sửa",
       "remove": "Xóa",
-      "removeConfirm": "Xóa {name} khỏi dự án này?",
-      "removeOnlyAdmin": "Chỉ quản trị viên công ty mới có thể xóa người này khỏi dự án.",
+      "removeConfirm": "Xóa {name} khỏi công trình này?",
+      "removeOnlyAdmin": "Chỉ quản trị viên công ty mới có thể xóa người này khỏi công trình.",
       "removeAria": "Xóa {name}",
-      "removeDescription": "Thành viên này sẽ bị xóa khỏi nhóm dự án.",
+      "removeDescription": "Thành viên này sẽ bị xóa khỏi nhóm công trình.",
       "dialogTitle": "Chỉnh sửa thành viên",
       "dialogDescription": "Cập nhật tên hiển thị và email của thành viên này.",
       "nameLabel": "Tên hiển thị",
       "emailLabel": "Email",
       "emailHint": "Dùng cho lời mời và thông báo. Đăng nhập bằng số điện thoại.",
-      "roleLabel": "Vai trò dự án",
-      "roleHint": "Kiểm soát những gì thành viên này có thể làm trên dự án này.",
+      "roleLabel": "Vai trò công trình",
+      "roleHint": "Kiểm soát những gì thành viên này có thể làm trên công trình này.",
       "submit": "Lưu thay đổi",
       "submitting": "Đang lưu…",
       "toast": {
@@ -2449,21 +2580,21 @@
         "removeFailed": "Không thể xóa thành viên này. Vui lòng thử lại.",
         "saveFailed": "Không thể lưu thay đổi. Vui lòng thử lại."
       },
-      "removeSelf": "Bạn không thể tự rời khỏi dự án: hãy nhờ quản trị viên thực hiện."
+      "removeSelf": "Bạn không thể tự rời khỏi công trình: hãy nhờ quản trị viên thực hiện."
     },
     "assign": {
-      "button": "Thêm thành viên vào dự án",
-      "dialogTitle": "Thêm thành viên vào dự án",
-      "dialogDescription": "Cho một thành viên hiện có của công ty quyền truy cập dự án này.",
+      "button": "Thêm thành viên vào công trình",
+      "dialogTitle": "Thêm thành viên vào công trình",
+      "dialogDescription": "Cho một thành viên hiện có của công ty quyền truy cập công trình này.",
       "personLabel": "Người",
       "personPlaceholder": "Tìm theo tên hoặc số điện thoại…",
       "personEmpty": "Không tìm thấy người phù hợp",
       "roleLabel": "Vai trò trong công ty",
       "roleMember": "Thành viên",
       "roleManager": "Quản lý",
-      "submit": "Thêm vào dự án",
-      "successToast": "Đã thêm thành viên vào dự án.",
-      "roleHint": "Đây là vai trò của người này trong toàn công ty, không chỉ trong dự án này. Quản lý áp dụng cho mọi dự án họ được giao; Thành viên không bao giờ hạ vai trò họ đang có. Thay đổi vai trò trong Cài đặt › Công ty."
+      "submit": "Thêm vào công trình",
+      "successToast": "Đã thêm thành viên vào công trình.",
+      "roleHint": "Đây là vai trò của người này trong toàn công ty, không chỉ trong công trình này. Quản lý áp dụng cho mọi công trình họ được giao; Thành viên không bao giờ hạ vai trò họ đang có. Thay đổi vai trò trong Cài đặt › Công ty."
     },
     "roles": {
       "admin": "Quản trị viên",
@@ -2999,7 +3130,7 @@
   },
   "photos": {
     "title": "Phương tiện",
-    "subtitle": "Ảnh và video tiến độ thi công của dự án.",
+    "subtitle": "Ảnh và video tiến độ thi công của công trình.",
     "addPhotos": "Thêm phương tiện",
     "uploading": "Đang tải lên",
     "uploadSuccess": "Đã tải lên {count} tệp",
@@ -3021,7 +3152,7 @@
     "delete": "Xóa",
     "deleteConfirm": {
       "title": "{kind, select, video {Xóa video?} other {Xóa ảnh?}}",
-      "description": "{kind, select, video {Video này sẽ bị gỡ khỏi dự án. Video được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.} other {Ảnh này sẽ bị gỡ khỏi dự án. Ảnh được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.}}"
+      "description": "{kind, select, video {Video này sẽ bị gỡ khỏi công trình. Video được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.} other {Ảnh này sẽ bị gỡ khỏi công trình. Ảnh được giữ 30 ngày rồi bị xóa vĩnh viễn; không thể khôi phục từ ứng dụng.}}"
     },
     "errors": {
       "oversize": "Tệp quá lớn (tối đa 25 MB)",
@@ -3039,7 +3170,7 @@
     },
     "loadError": {
       "title": "Không thể tải phương tiện",
-      "description": "Đã xảy ra lỗi khi tải ảnh và video của dự án này.",
+      "description": "Đã xảy ra lỗi khi tải ảnh và video của công trình này.",
       "retry": "Thử lại"
     },
     "loadMore": "Tải thêm",
@@ -3167,7 +3298,7 @@
     "moveDown": "Chuyển xuống",
     "dragToReorder": "Kéo để sắp xếp lại",
     "stores": "Các cửa hàng",
-    "storesDialogHint": "Các cửa hàng mà dự án này mua hàng, dùng chung cho mọi hạng mục. Giá ghi tại cùng một cửa hàng được so sánh như một giỏ hàng.",
+    "storesDialogHint": "Các cửa hàng mà công trình này mua hàng, dùng chung cho mọi hạng mục. Giá ghi tại cùng một cửa hàng được so sánh như một giỏ hàng.",
     "openInMaps": "Mở trong Maps",
     "openWebsite": "Mở trang web của cửa hàng",
     "save": "Lưu",
@@ -3178,7 +3309,7 @@
     "storeAddressHint": "Chạm vào cửa hàng trong danh sách để mở Maps.",
     "storeAddressOptional": "Địa chỉ (không bắt buộc)",
     "storeAddressPlaceholder": "45 av de Verdun, 94200 Ivry-sur-Seine",
-    "storeDialogHint": "Nơi đến mua hàng. Một cửa hàng được dùng chung cho mọi hạng mục của dự án này.",
+    "storeDialogHint": "Nơi đến mua hàng. Một cửa hàng được dùng chung cho mọi hạng mục của công trình này.",
     "storeName": "Cửa hàng",
     "storeNamePlaceholder": "ví dụ Leroy Merlin Ivry",
     "storeRequired": "Hãy chọn cửa hàng cung cấp mức giá này — đó là điều giúp việc so sánh trở nên khả thi.",
@@ -3231,7 +3362,7 @@
     "loadFailedTitle": "Không thể tải bảng dự toán",
     "loadFailedHint": "Không có dữ liệu nào bị mất. Hãy kiểm tra kết nối và thử lại.",
     "retry": "Thử lại",
-    "emptyHintReadOnly": "Dự án này chưa có hạng mục nào được lập.",
+    "emptyHintReadOnly": "Công trình này chưa có hạng mục nào được lập.",
     "quantityTooLarge": "Số lượng không được vượt quá {max, number}.",
     "quantityInvalid": "Nhập số lượng từ 0 trở lên, tối đa 3 chữ số thập phân (ví dụ 2,5).",
     "priceTooLarge": "Đơn giá (chưa thuế) không được vượt quá {max, number}.",
@@ -3245,6 +3376,22 @@
     "errorRateLimited": "Quá nhiều yêu cầu. Vui lòng đợi một lát rồi thử lại.",
     "errorGeneric": "Đã xảy ra lỗi. Vui lòng thử lại.",
     "dragOtherRoom": "Dùng Sửa để chuyển một mục sang phòng khác",
+    "phase": "Giai đoạn",
+    "phases": "Giai đoạn",
+    "managePhases": "Giai đoạn của hạng mục",
+    "phasesDialogHint": "Mỗi hạng mục có các giai đoạn riêng (ví dụ GĐ1 đi ống, GĐ2 lắp thiết bị). Dự toán và danh sách mua chia theo thứ tự này. Kéo hoặc dùng các mũi tên để di chuyển.",
+    "noPhasesYet": "Hạng mục này chưa có giai đoạn nào. Hãy thêm giai đoạn đầu tiên bên dưới.",
+    "phaseName": "Tên giai đoạn",
+    "renamePhase": "Đổi tên giai đoạn",
+    "deletePhase": "Xóa giai đoạn",
+    "confirmDeletePhase": "Xóa giai đoạn “{name}”? Các dòng của giai đoạn vẫn được giữ, chuyển sang “Chưa xếp giai đoạn”.",
+    "addPhase": "Thêm giai đoạn",
+    "addPhasePlaceholder": "ví dụ Đi ống, đặt hộp",
+    "noPhase": "Chưa xếp giai đoạn",
+    "stageAll": "Mọi giai đoạn",
+    "stageChip": "GĐ{n}",
+    "stageFilterLabel": "Lọc theo giai đoạn",
+    "dragOtherPhase": "Dùng Sửa để chuyển một mục sang giai đoạn khác",
     "unitSac": "bao",
     "unitBoite": "hộp",
     "unitRouleau": "cuộn",
@@ -3255,7 +3402,7 @@
     "errorUnitInUse": "Đơn vị này đang được các vật tư sử dụng: hãy đổi đơn vị của chúng trước khi xóa.",
     "deleteUnit": "Xóa đơn vị {unit}",
     "currentUnit": "Đơn vị hiện tại",
-    "readOnlyHint": "Chỉ xem: để sửa dự toán vật tư, hãy xin quản trị viên quyền “Quản lý hóa đơn và dự toán vật tư”.",
+    "readOnlyHint": "Chỉ xem: để sửa dự toán vật tư, hãy xin quản trị viên quyền “Quản lý chi phí & lương”.",
     "confirmDeleteTitle": "Xác nhận xóa",
     "confirmDeleteCancel": "Hủy",
     "confirmDeleteAction": "Xóa",
@@ -3293,6 +3440,21 @@
     "printList": "In",
     "listCopied": "Đã sao chép danh sách cần mua.",
     "markBought": "Đánh dấu đã mua: {name}",
+    "backToSections": "Tất cả hạng mục",
+    "noArticlesShort": "Chưa có vật tư",
+    "statusTodo": "Chưa làm",
+    "statusWait": "Đang chờ",
+    "statusDoing": "Đang làm",
+    "statusDone": "Xong",
+    "groupCount": "{count} hạng mục · {amount}",
+    "dropHere": "Chưa có, kéo một ô vào đây",
+    "dragSection": "Giữ và kéo {name} để đổi nhóm hoặc chỗ",
+    "progressTitle": "Tiến độ",
+    "progressPlaceholder": "Ghi chú: đã làm đến đâu, còn thiếu gì, đã hỏi ai…",
+    "progressSave": "Lưu tiến độ",
+    "progressNone": "Chưa có ghi chú",
+    "progressUpdated": "Cập nhật {when}",
+    "progressSaved": "Đã lưu tiến độ",
     "boughtOf": "{done}/{total} đã mua",
     "estimateShort": "Dự toán",
     "actualShort": "Thực chi",
@@ -3359,15 +3521,15 @@
     },
     "members": {
       "roleConfirmTitle": "Đổi vai trò của {member} thành {role}?",
-      "roleConfirmPromote": "{member} sẽ có toàn quyền với công ty: thành viên và vai trò, hóa đơn, phương thức thanh toán và mọi dự án.",
-      "roleConfirmDemote": "{member} sẽ không còn là quản trị viên: người này mất quyền truy cập mọi dự án của công ty và mọi phân công dự án tại đây sẽ bị gỡ. Hãy phân công lại các dự án cần giữ.",
-      "roleConfirmProjectsLost": "Các dự án sẽ bị gỡ:",
+      "roleConfirmPromote": "{member} sẽ có toàn quyền với công ty: thành viên và vai trò, hóa đơn, phương thức thanh toán và mọi công trình.",
+      "roleConfirmDemote": "{member} sẽ không còn là quản trị viên: người này mất quyền truy cập mọi công trình của công ty và mọi phân công công trình tại đây sẽ bị gỡ. Hãy phân công lại các công trình cần giữ.",
+      "roleConfirmProjectsLost": "Các công trình sẽ bị gỡ:",
       "roleConfirmAction": "Đổi thành {role}",
       "roleUpdatedNamedToast": "{member} giờ là {role}.",
       "removedFromCompanyToast": "Đã xóa {member} khỏi {company}.",
       "projectAssignedToast": "Đã phân công {member} vào {project}.",
       "projectUnassignedToast": "Đã gỡ {member} khỏi {project}.",
-      "allProjects": "Mọi dự án",
+      "allProjects": "Mọi công trình",
       "pendingExpires": "Lời mời có hiệu lực đến {date}",
       "availableAfterSignup": "Khả dụng khi người này đã đăng ký Folio bằng số điện thoại này.",
       "searchPlaceholder": "Tìm tên hoặc số điện thoại",
@@ -3382,7 +3544,7 @@
         "phone": "Số điện thoại",
         "role": "Vai trò",
         "company": "Công ty",
-        "projects": "Dự án"
+        "projects": "Công trình"
       },
       "roleAdmin": "Quản trị viên",
       "roleManager": "Quản lý",
@@ -3392,11 +3554,11 @@
       "pendingBadge": "Đang chờ",
       "companyPickerPlaceholder": "Thêm công ty",
       "companyPickerEmpty": "Không có công ty nào khác bạn quản trị",
-      "projectsPickerPlaceholder": "Gán dự án",
-      "projectsPickerEmpty": "Công ty này chưa có dự án nào",
+      "projectsPickerPlaceholder": "Gán công trình",
+      "projectsPickerEmpty": "Công ty này chưa có công trình nào",
       "cancel": "Hủy",
       "bootAction": "Xóa khỏi công ty",
-      "bootConfirmDescription": "Xóa {member} khỏi {company}? Thao tác này sẽ ngay lập tức hủy các dự án được giao và hồ sơ danh bạ của họ ở đó, đồng thời làm mới mã công ty.",
+      "bootConfirmDescription": "Xóa {member} khỏi {company}? Thao tác này sẽ ngay lập tức hủy các công trình được giao và hồ sơ danh bạ của họ ở đó, đồng thời làm mới mã công ty.",
       "cancelInvitation": "Hủy lời mời",
       "cancelInvitationConfirmDescription": "Hủy lời mời của {member}? Đăng ký bằng số điện thoại này sẽ không còn tự động thêm họ vào công ty.",
       "keepInvitation": "Giữ lời mời",
@@ -3429,7 +3591,7 @@
     },
     "grants": {
       "dialogTitle": "Quyền tùy chỉnh cho {name}",
-      "dialogDescription": "Cấp hoặc từ chối quyền cụ thể, áp dụng cho toàn công ty hoặc một dự án. Từ chối luôn được ưu tiên.",
+      "dialogDescription": "Cấp hoặc từ chối quyền cụ thể, áp dụng cho toàn công ty hoặc một công trình. Từ chối luôn được ưu tiên.",
       "empty": "Chưa có quyền tùy chỉnh nào.",
       "effectGrant": "Cấp quyền",
       "effectDeny": "Từ chối",
@@ -3439,11 +3601,11 @@
       "remove": "Xóa",
       "savedToast": "Đã lưu.",
       "permission": {
-        "project_update": "Chỉnh sửa dự án",
+        "project_update": "Chỉnh sửa công trình",
         "project_invite": "Mời thành viên",
         "project_manage_users": "Quản lý thành viên",
         "project_manage_labor": "Quản lý nhân công",
-        "project_manage_invoices": "Quản lý hóa đơn và dự toán vật tư",
+        "project_manage_invoices": "Quản lý chi phí & lương",
         "project_log_own_attendance": "Chấm công cho bản thân",
         "bibliotheque_manage": "Quản lý thư viện",
         "inventory_manage": "Quản lý kho thiết bị",
@@ -3565,7 +3727,7 @@
   },
   "personsMerge": {
     "title": "Gộp người",
-    "intro": "Gộp hai hồ sơ Người cùng chỉ một người. Mọi phân công công nhân của nguồn chuyển sang đích, rồi hồ sơ nguồn bị xóa.",
+    "intro": "Gộp hai hồ sơ Người cùng chỉ một người. Mọi phân công thợ của nguồn chuyển sang đích, rồi hồ sơ nguồn bị xóa.",
     "source": "Nguồn",
     "sourceHint": "(bị xóa)",
     "sourcePlaceholder": "Chọn bản trùng cần xóa…",
@@ -3577,9 +3739,9 @@
     "merge": "Gộp",
     "cancel": "Hủy",
     "confirmTitle": "Gộp những người này?",
-    "confirmBody": "Mọi công nhân gắn với {source} chuyển sang {target}, và {source} bị xóa vĩnh viễn. Không thể hoàn tác.",
+    "confirmBody": "Mọi thợ gắn với {source} chuyển sang {target}, và {source} bị xóa vĩnh viễn. Không thể hoàn tác.",
     "merged": "Đã gộp “{source}” vào “{target}”.",
-    "mergedDetail": "Đã chuyển {n} công nhân. Đã xóa nguồn.",
+    "mergedDetail": "Đã chuyển {n} thợ. Đã xóa nguồn.",
     "failed": "Gộp thất bại. Vui lòng thử lại.",
     "mergedProfiles": "Hồ sơ doanh nghiệp: chuyển {moved}, gộp {merged}.",
     "mergedAccount": "Tài khoản đăng nhập giờ đã liên kết với hồ sơ đích.",
@@ -3588,5 +3750,77 @@
   "legalLinks": {
     "support": "Trợ giúp và hỗ trợ",
     "privacy": "Quyền riêng tư"
+  },
+  "mobileNav": {
+    "menu": "Menu"
+  },
+  "projectSwitcher": {
+    "searchLabel": "Tìm công trình",
+    "searchPlaceholder": "Tìm tên hoặc địa chỉ",
+    "otherSites": "Công trình khác",
+    "noMatch": "Không có công trình nào khớp"
+  },
+  "mediaTabs": {
+    "title": "Ảnh & tài liệu"
+  },
+  "grantsRoleBase": {
+    "title": "Vai trò {role} đã có trên công trình được giao",
+    "has": "Có",
+    "hasNot": "Không"
+  },
+  "offlinePage": {
+    "title": "Mất mạng",
+    "body": "Chưa mở được trang này vì mất mạng. Khi có mạng lại, bấm Thử lại."
+  },
+  "companyLegalMentions": {
+    "title": "Dòng pháp lý trên báo giá và hóa đơn",
+    "intro": "Các dòng này in trên báo giá và hóa đơn đúng như bạn gõ: hãy gõ bằng tiếng Pháp. Ô nào để trống thì không in.",
+    "newOnlyHint": "Chỉ in trên giấy tờ tạo từ bây giờ. Giấy tờ cũ không đổi.",
+    "fields": {
+      "forme_juridique_capital": "Hình thức pháp lý và vốn điều lệ",
+      "immatriculation": "Đăng ký kinh doanh",
+      "decennale_assureur": "Bảo hiểm 10 năm: tên hãng bảo hiểm",
+      "decennale_coordonnees": "Bảo hiểm 10 năm: địa chỉ liên hệ của hãng bảo hiểm hoặc bên bảo lãnh",
+      "decennale_couverture": "Bảo hiểm 10 năm: phạm vi địa lý",
+      "decennale_contrat": "Bảo hiểm 10 năm: số hợp đồng",
+      "rc_pro": "Bảo hiểm trách nhiệm nghề nghiệp: hãng bảo hiểm, số hợp đồng",
+      "penalites_retard": "Lãi suất phạt trả chậm",
+      "indemnite_recouvrement": "Khoản bồi thường cố định cho phí thu nợ",
+      "escompte": "Chiết khấu khi trả sớm",
+      "mention_tva": "Ghi chú riêng về TVA",
+      "devis_gratuit_ou_payant": "Báo giá miễn phí hay có phí",
+      "mediateur": "Hòa giải viên tiêu dùng: tên, trang web",
+      "gestion_dechets": "Xử lý chất thải: câu mặc định",
+      "categorie_operation": "Loại giao dịch",
+      "option_tva_debits": "Lựa chọn nộp TVA theo hóa đơn"
+    },
+    "printsWithLabel": "In trên {where} dưới dạng: {label} : …",
+    "printsValueOnly": "In trên {where}, chỉ gồm chữ bạn gõ.",
+    "where": {
+      "both": "báo giá và hóa đơn",
+      "facture": "hóa đơn",
+      "devis": "báo giá"
+    },
+    "hints": {
+      "penalites_retard": "Chỉ ghi lãi suất phạt trả chậm.",
+      "indemnite_recouvrement": "Để trống thì hóa đơn mới vẫn in dòng có sẵn về khoản bồi thường cố định 40 €. Điền ô này thì dòng của bạn thay cho dòng có sẵn."
+    },
+    "extra": {
+      "title": "Các dòng khác",
+      "hint": "Tối đa {max} dòng. Mỗi dòng in đúng như bạn gõ.",
+      "lineLabel": "Dòng {n}",
+      "printsOn": "In trên",
+      "option": {
+        "devis": "Báo giá",
+        "facture": "Hóa đơn",
+        "both": "Cả hai"
+      },
+      "add": "Thêm dòng",
+      "remove": "Xóa dòng {n}",
+      "removeShort": "Xóa dòng"
+    },
+    "tooLong": "Tối đa {max} ký tự. Dòng này đang có {count}.",
+    "offline": "Chưa lưu được vì mất mạng",
+    "retry": "Thử lại"
   }
 }

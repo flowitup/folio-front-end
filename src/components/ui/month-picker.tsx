@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { formatMonthName } from "@/lib/utils/formatters";
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -37,9 +38,7 @@ function currentMonthValue(): string {
 export function formatMonthLabel(value: string, locale: string): string {
   const parsed = parseMonth(value);
   if (!parsed) return "";
-  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(parsed.year, parsed.month - 1, 1)),
-  );
+  return formatMonthName(value, locale, { year: true });
 }
 
 type MonthPickerPopoverProps = {
@@ -72,10 +71,7 @@ export function MonthPickerPopover({
     () => selected?.year ?? parseMonth(currentMonthValue())!.year,
   );
 
-  const monthName = (m: number) =>
-    new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
-      new Date(Date.UTC(2000, m - 1, 1)),
-    );
+  const monthName = (m: number) => formatMonthName(`2000-${String(m).padStart(2, "0")}`, locale, { style: "short" });
 
   const outOfRange = (v: string) => (!!min && v < min) || (!!max && v > max);
 

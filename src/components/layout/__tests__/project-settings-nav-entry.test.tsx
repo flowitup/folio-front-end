@@ -1,7 +1,8 @@
 /**
- * "Project settings" sits at the end of the project nav (desktop sidebar and
- * phone "More" sheet) for those who may edit the project — the credit and
- * invoice prefix are one click away from any page. Members never see it.
+ * "Project settings" is one click away from any page for those who may edit
+ * the project — the credit and invoice prefix. On the desktop sidebar it is a
+ * button beside the site's name (L19, S3-WEB-3), no longer a row of the menu;
+ * the phone "More" sheet keeps its row. Members never see it.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -66,20 +67,23 @@ beforeEach(() => {
 const settingsLink = () => screen.queryByText("topbar.projectSettingsTitle")?.closest("a") ?? null;
 
 describe("Project settings nav entry", () => {
-  it("links the editor to the project's settings, last of the project nav, on the sidebar", () => {
+  it("links the editor to the project's settings with a button beside the site's name, on the sidebar", () => {
     setup(MANAGER_PERMS);
     render(<Sidebar />);
-    const link = settingsLink();
-    expect(link).toHaveAttribute("href", "/projects/p-1/settings");
-    // After the last project section, before the global settings.
-    const photos = screen.getByText("navigation.photos").closest("a")!;
-    expect(photos.compareDocumentPosition(link!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const button = screen.getByTestId("sidebar-project-settings");
+    expect(button).toHaveAttribute("href", "/projects/p-1/settings");
+    expect(button).toHaveAccessibleName("topbar.projectSettingsTitle");
+    // Beside the switcher, before the menu: no longer a row of the list.
+    const switcher = screen.getByRole("button", { name: /projects\.selectProject/ });
+    expect(switcher.parentElement).toBe(button.parentElement);
+    expect(screen.getByTestId("sidebar-nav-list")).not.toContainElement(button);
     expect(screen.getByText("navigation.settings")).toBeInTheDocument();
   });
 
   it("hides it from a member on the sidebar", () => {
     setup(MEMBER_PERMS);
     render(<Sidebar />);
+    expect(screen.queryByTestId("sidebar-project-settings")).toBeNull();
     expect(settingsLink()).toBeNull();
   });
 

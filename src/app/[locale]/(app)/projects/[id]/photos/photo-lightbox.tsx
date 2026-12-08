@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { fetchProjectPhotoBlob } from "@/lib/api/project-photo-blob";
 import { updatePhotoAction, deletePhotoAction } from "./actions";
 import type { ProjectPhoto } from "@/lib/api/project-photos";
 import { isVideo } from "@/lib/media/is-video";
-import { dayKeyToUtcNoon, parisDayKey } from "@/lib/utils/paris-day";
+import { parisDayKey } from "@/lib/utils/paris-day";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatDate } from "@/lib/utils/formatters";
 
 function photoDayKey(photo: ProjectPhoto): string {
   return photo.capturedAt ? parisDayKey(photo.capturedAt) : "";
@@ -66,7 +67,6 @@ export function PhotoLightbox({
   onNext,
 }: Props) {
   const t = useTranslations("photos");
-  const format = useFormatter();
   // "video" or "photo": the copy names what is actually open.
   const kind = isVideo(photo?.contentType) ? "video" : "photo";
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
@@ -245,14 +245,7 @@ export function PhotoLightbox({
 
   // Format date for display
   // Format date for display: the app's language, the gallery's (Paris) day
-  const displayDate = photo?.capturedAt
-    ? format.dateTime(dayKeyToUtcNoon(photoDayKey(photo)), {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        timeZone: "UTC",
-      })
-    : null;
+  const displayDate = photo?.capturedAt ? formatDate(photoDayKey(photo)) : null;
 
   return (
     <>

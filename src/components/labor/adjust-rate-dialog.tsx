@@ -26,6 +26,8 @@ import {
 import { MAX_DAILY_AMOUNT } from "@/lib/numeric-bounds";
 import { parseMoneyInput } from "@/lib/utils/parse-money-input";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
+import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
+import { formatDate } from "@/lib/utils/formatters";
 
 interface AdjustRateDialogProps {
   projectId: string;
@@ -66,6 +68,7 @@ export function AdjustRateDialog({
 }: AdjustRateDialogProps) {
   const t = useTranslations("labor");
   const locale = useLocale();
+  const { confirmWrite } = useLaborMonthClosures();
 
   const [rateChanges, setRateChanges] = useState<WorkerRateChange[]>([]);
   // isRefreshing: true only during user-triggered re-fetches (add / delete),
@@ -134,6 +137,8 @@ export function AdjustRateDialog({
       return;
     }
     if (!worker) return;
+    // A rate dated back into a closed month reprices it: ask first.
+    if (!(await confirmWrite([], effectiveDate))) return;
 
     setIsSaving(true);
     setIsRefreshing(true);
@@ -189,10 +194,7 @@ export function AdjustRateDialog({
   // captured when the dialog opened. rateChanges is ordered effective_date DESC,
   // so the first row with effective_date <= today is the one in effect now.
   // Falls back to the BE-resolved current rate (then base) before history loads.
-  const formatShortDate = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(
-      new Date(iso + "T00:00:00"),
-    );
+  const formatShortDate = (iso: string) => formatDate(iso);
   // The rate days go back to once `rc` is deleted: the previous change, else the base rate.
   const rateBefore = (rc: WorkerRateChange) =>
     rateChanges.find((other) => other.effective_date < rc.effective_date)?.daily_rate ?? worker?.daily_rate ?? 0;
@@ -292,11 +294,7 @@ export function AdjustRateDialog({
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {t("rateChange.effectiveFrom", {
-                        date: new Intl.DateTimeFormat(locale, {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        }).format(new Date(rc.effective_date + "T00:00:00")),
+                        date: formatDate(rc.effective_date),
                       })}
                     </span>
                   </div>
@@ -336,7 +334,11 @@ export function AdjustRateDialog({
         onConfirm={() => {
           const target = confirmDelete;
           setConfirmDelete(null);
-          if (target) void handleDelete(target.id);
+          if (!target) return;
+          // Its days fall back to the previous rate, closed months included: ask first.
+          void (async () => {
+            if (await confirmWrite([], target.effective_date)) await handleDelete(target.id);
+          })();
         }}
       />
     </Dialog>

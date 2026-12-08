@@ -90,3 +90,45 @@ describe("Sidebar project switcher — full name visibility", () => {
     expect(screen.getByTitle(LONG_NAME).className).toContain("line-clamp-2");
   });
 });
+
+describe("Sidebar project switcher — name holds the visible text (L0-14 f)", () => {
+  function switcher() {
+    return screen.getByRole("button", { name: /projects\.selectProject$/ });
+  }
+
+  it("names the switcher with the project it shows, then the action", () => {
+    setupWithName("Villa Ngoc");
+    render(<Sidebar />);
+    expect(switcher().getAttribute("aria-label")).toBe("Villa Ngoc, projects.selectProject");
+  });
+
+  it("adds the phase line it shows, and keeps the name and the phase two words in its text", () => {
+    mockUseProject.mockReturnValue({
+      projects: [{ id: "p-1", name: "Villa Ngoc" }],
+      selectedProjectId: "p-1",
+      selectedProject: { id: "p-1", name: "Villa Ngoc", phase: "Gros œuvre", progress: 0.45 },
+      selectProject: vi.fn(),
+    });
+    render(<Sidebar />);
+    const button = switcher();
+    const label = button.getAttribute("aria-label") ?? "";
+    const phaseLine = screen.getByText(/^Gros œuvre · /).textContent ?? "";
+    expect(phaseLine).toMatch(/^Gros œuvre · 45/);
+    expect(label).toBe(`Villa Ngoc, ${phaseLine}, projects.selectProject`);
+    // Read without layout (as axe and some speech tools do), the text has a
+    // space between the name and the phase line, not "NgocGros".
+    expect(button.textContent).toContain(`Villa Ngoc ${phaseLine}`);
+  });
+
+  it("keeps the plain action name when no project is selected", () => {
+    mockUseProject.mockReturnValue({
+      projects: [{ id: "p-1", name: "Villa Ngoc" }],
+      selectedProjectId: null,
+      selectedProject: undefined,
+      selectProject: vi.fn(),
+    });
+    render(<Sidebar />);
+    expect(switcher().getAttribute("aria-label")).toBe("projects.selectProject");
+    expect(switcher().textContent).toContain("projects.selectProject");
+  });
+});

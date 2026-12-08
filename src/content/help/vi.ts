@@ -27,11 +27,11 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "navigation",
     title: "Đi lại trong ứng dụng",
     purpose:
-      "Mỗi lúc chỉ có một dự án được chọn, và gần như cả ứng dụng nói về dự án đó. Thanh bên chứa các mục của dự án; thanh trên cùng chứa các thao tác.",
+      "Mỗi lúc chỉ có một công trình được chọn, và gần như cả ứng dụng nói về công trình đó. Thanh bên chứa các mục của công trình; thanh trên cùng chứa các thao tác.",
     steps: [
-      "Chọn công trình đang làm ở bộ chọn dự án trên đầu thanh bên. Trên màn hình hẹp, bộ chọn nằm ở thanh trên cùng.",
-      "Nhóm đầu tiên của thanh bên dùng chung cho cả ứng dụng: “Tổng quan”, “Dự án” và “Thư viện”.",
-      "Khi đã chọn một dự án, thanh bên hiện thêm các mục: “Kế hoạch”, “Nhân công”, “Chi phí”, “Dự toán”, “Ghi chú”, “Tài liệu” và “Phân tích”.",
+      "Chọn công trình đang làm ở bộ chọn công trình trên đầu thanh bên. Trên màn hình hẹp, bộ chọn nằm ở thanh trên cùng.",
+      "Nhóm đầu tiên của thanh bên dùng chung cho cả ứng dụng: “Tổng quan”, “Công trình” và “Thư viện sản phẩm”.",
+      "Khi đã chọn một công trình, thanh bên hiện thêm các mục: “Kế hoạch”, “Nhân công”, “Chi phí”, “Dự toán”, “Ghi chú”, “Tài liệu” và “Phân tích”.",
       "Quản trị viên công ty còn thấy nhóm “Lập hóa đơn”: “Báo giá”, “Hóa đơn”, “Mẫu tài liệu” và “Hoàn tiền”.",
       "Thanh trên cùng chứa thao tác chính của trang, dấu trợ giúp, chuông thông báo, bộ chọn ngôn ngữ và menu tài khoản của bạn.",
     ],
@@ -43,13 +43,13 @@ export const helpCatalogueVi: HelpCatalogue = [
   },
   {
     id: "dashboard",
-    title: "Tổng quan dự án",
+    title: "Tổng quan công trình",
     purpose:
       "Bức tranh chỉ để xem của công trình đang chọn: tháng này đã chi bao nhiêu, tín dụng ngân hàng đã rút tới đâu, chi tiêu theo loại trong sáu tháng, và việc của tuần này.",
     steps: [
-      "Chọn một dự án trước — chưa chọn thì các ô đều trống.",
+      "Chọn một công trình trước — chưa chọn thì các ô đều trống.",
       "Đọc ô “Đã chi tháng này” và phần ngân sách mà con số đó chiếm.",
-      "Xem biểu đồ “Giải ngân tín dụng ngân hàng”. Nếu chưa ghi nhận khoản tín dụng nào, ô này hiện “Mở cài đặt dự án” thay thế.",
+      "Xem biểu đồ “Giải ngân tín dụng ngân hàng”. Nếu chưa ghi nhận khoản tín dụng nào, ô này hiện “Mở cài đặt công trình” thay thế.",
       "Dùng “Chi tiêu hàng tháng theo loại” để biết tiền đi đâu, và “Chi phí” để mở sổ chi phí.",
       "Đọc “Tuần này” để thấy việc đến hạn, việc quá hạn có dấu riêng, và “Lịch trình” để mở Kế hoạch.",
     ],
@@ -59,22 +59,22 @@ export const helpCatalogueVi: HelpCatalogue = [
   },
   {
     id: "projects",
-    title: "Dự án và cài đặt dự án",
+    title: "Công trình và cài đặt công trình",
     purpose:
-      "Mọi công trình bạn thấy được, kèm tín dụng và chi tiêu, đội ngũ của nó, và các biểu mẫu để tạo, sửa hoặc xóa một dự án.",
+      "Mọi công trình bạn thấy được, kèm ngân sách và chi tiêu, đội ngũ của nó, và các biểu mẫu để tạo, sửa hoặc xóa một công trình.",
     steps: [
-      "Tìm dự án theo tên hoặc địa chỉ.",
-      "Bấm “Tạo dự án”, đặt tên — bắt buộc — và nếu muốn thì thêm địa chỉ, tổng tín dụng và nguồn tài trợ. Nếu bạn quản trị nhiều công ty, chọn công ty mà dự án thuộc về.",
-      "Trên thẻ dự án, menu thao tác có “Sửa dự án” và “Xóa dự án”. Khi xóa, bạn phải gõ lại đúng chữ in đậm hiện trên màn hình.",
+      "Tìm công trình theo tên hoặc địa chỉ.",
+      "Bấm “Tạo công trình”, đặt tên — bắt buộc — và nếu muốn thì thêm địa chỉ, ngân sách và nguồn tài trợ. Nếu bạn quản trị nhiều công ty, chọn công ty mà công trình thuộc về.",
+      "Trên thẻ công trình, menu thao tác có “Sửa công trình” và “Xóa công trình”. Khi xóa, bạn phải gõ lại đúng chữ in đậm hiện trên màn hình.",
       "“Hiện đội ngũ” mở danh sách thành viên; “Mời” thêm người, và biểu tượng thùng rác ở mỗi dòng xóa họ đi.",
-      "“Mở tổng quan” chọn dự án đó rồi mở trang tổng quan của nó; “Phương tiện” mở ảnh và video.",
-      "Trong trang cài đặt dự án, đặt tín dụng ngân hàng và nguồn tài trợ, đặt tiền tố số hóa đơn, rồi lưu.",
+      "“Mở tổng quan” chọn công trình đó rồi mở trang tổng quan của nó; “Phương tiện” mở ảnh và video.",
+      "Trong trang cài đặt công trình, đặt tín dụng ngân hàng và nguồn tài trợ, đặt tiền tố mã khoản chi, rồi lưu.",
     ],
     whoCanDoIt:
-      "Tạo dự án cần quyền quản trị công ty. Sửa cần quyền chỉnh sửa dự án, còn xóa thì chỉ quản trị viên mới làm được. Mời và xóa thành viên cần quyền quản lý thành viên. Các cột tín dụng và còn lại cần quyền xem ngân sách.",
+      "Tạo công trình cần quyền quản trị công ty. Sửa cần quyền chỉnh sửa công trình, còn xóa thì chỉ quản trị viên mới làm được. Mời và xóa thành viên cần quyền quản lý thành viên. Các cột ngân sách và còn lại cần quyền xem ngân sách.",
     gotchas: [
-      "Trang cài đặt dự án rất khó tới: lối vào duy nhất là “Mở cài đặt dự án” trong biểu đồ tín dụng ngân hàng, mà liên kết đó biến mất ngay khi đã ghi nhận một khoản tín dụng.",
-      "Người không có quyền tạo dự án và chưa được giao dự án nào sẽ thấy thông báo “Chờ quản lý thêm bạn vào công trình” chứ không phải lời mời tạo dự án.",
+      "Trang cài đặt công trình rất khó tới: lối vào duy nhất là “Mở cài đặt công trình” trong biểu đồ tín dụng ngân hàng, mà liên kết đó biến mất ngay khi đã ghi nhận một khoản tín dụng.",
+      "Người không có quyền tạo công trình và chưa được giao công trình nào sẽ thấy thông báo “Chờ quản lý thêm bạn vào công trình” chứ không phải lời mời tạo công trình.",
     ],
   },
   {
@@ -91,47 +91,47 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Ở chế độ xem tuần, chuyển qua lại giữa các tuần và dùng nút “+” trên một ngày để tạo việc đến hạn ngày đó, hoặc nút “+” ở “Chưa lên lịch” cho việc chưa có hạn.",
     ],
     whoCanDoIt:
-      "Bất kỳ ai mở được dự án đều có thể tạo, kéo và sửa công việc. Xóa công việc cần quyền chỉnh sửa dự án (quản trị viên và quản lý của dự án).",
+      "Bất kỳ ai mở được công trình đều có thể tạo, kéo và sửa công việc. Xóa công việc cần quyền chỉnh sửa công trình (quản trị viên và quản lý của công trình).",
     gotchas: [
       "Xóa công việc có hiệu lực ngay và không hoàn tác được, chỉ có một hộp xác nhận của trình duyệt.",
     ],
   },
   {
     id: "labor",
-    title: "Chấm công, công nhân và tiền lương",
+    title: "Chấm công, thợ và tiền lương",
     purpose:
-      "Ai có mặt ở công trường, vào những ngày nào, với đơn giá ngày bao nhiêu, tốn bao nhiêu tiền, và thực tế đã trả cho từng công nhân bao nhiêu.",
+      "Ai có mặt ở công trường, vào những ngày nào, với đơn giá ngày bao nhiêu, tốn bao nhiêu tiền, và thực tế đã trả cho từng thợ bao nhiêu.",
     steps: [
-      "Chọn một thẻ: “Tổng hợp”, “Chấm công”, “Công nhân” hoặc “Thanh toán”.",
-      "Ở “Công nhân”, bấm “Thêm công nhân” rồi điền tên, số điện thoại, vai trò và lương ngày. Sau đó mỗi dòng có thể sửa, vô hiệu hóa, hoặc thêm một thay đổi mức lương.",
+      "Chọn một thẻ: “Tổng hợp”, “Chấm công”, “Thợ” hoặc “Thanh toán”.",
+      "Ở “Thợ”, bấm “Thêm thợ” rồi điền tên, số điện thoại, vai trò và lương ngày. Sau đó mỗi dòng có thể sửa, vô hiệu hóa, hoặc thêm một thay đổi mức lương.",
       "“Điều chỉnh mức lương” nhận mức lương ngày mới và ngày bắt đầu có hiệu lực; phần lịch sử bên dưới liệt kê và xóa các thay đổi đã lên lịch.",
       "Ở “Chấm công”, bấm “Chấm ngày”, chọn ngày, rồi tích những ai có mặt — có thể chép lại lựa chọn của ngày trước, và với từng người thì thêm giá ghi đè, ghi chú và giờ phụ.",
-      "Ngày do công nhân tự chấm sẽ vào mục “Chờ duyệt” và chưa được tính tiền cho tới khi bạn bấm “Duyệt” hoặc “Từ chối”.",
-      "Xuất dữ liệu chấm công của một công nhân hoặc của tất cả, theo khoảng tháng, ra file xlsx hoặc pdf.",
-      "Ở “Thanh toán”, đối chiếu số phải trả với số đã trả cho từng công nhân, ghi nhận một khoản thanh toán, hoặc gán một chi phí nhân công chưa có công nhân nào.",
+      "Ngày do thợ tự chấm sẽ vào mục “Chờ duyệt” và chưa được tính tiền cho tới khi bạn bấm “Duyệt” hoặc “Từ chối”.",
+      "Xuất dữ liệu chấm công của một thợ hoặc của tất cả, theo khoảng tháng, ra file xlsx hoặc pdf.",
+      "Ở “Thanh toán”, đối chiếu số phải trả với số đã trả cho từng thợ, ghi nhận một khoản thanh toán, hoặc gán một chi phí nhân công chưa có thợ nào.",
     ],
     whoCanDoIt:
-      "Chấm ngày, sửa bản ghi và duyệt cần quyền quản lý nhân công. Ghi nhận thanh toán cần quyền quản lý hóa đơn. Người không có quyền nào trong số đó chỉ thấy “Danh sách chấm công trong ngày” — tên, trạng thái, số giờ và loại ngày công, không có con số tiền nào.",
+      "Chấm ngày, sửa bản ghi và duyệt cần quyền quản lý nhân công. Ghi nhận thanh toán cần quyền quản lý chi phí & lương. Người không có quyền nào trong số đó chỉ thấy “Danh sách chấm công trong ngày” — tên, trạng thái, số giờ và loại ngày công, không có con số tiền nào.",
     gotchas: [
-      "Chấm lại một ngày mà công nhân đã tự chấm sẽ bị từ chối; hãy duyệt bản ghi đang chờ của họ thay vì thêm lại.",
+      "Chấm lại một ngày mà thợ đã tự chấm sẽ bị từ chối; hãy duyệt bản ghi đang chờ của họ thay vì thêm lại.",
     ],
   },
   {
     id: "invoices",
     title: "Sổ chi phí",
     purpose:
-      "Từng đồng ra vào một công trình — chi phí nhà cung cấp, tiền trả nhân công, vốn ngân hàng giải ngân và hàng trả lại — kèm tệp đính kèm, màu đánh dấu và xuất file.",
+      "Từng đồng ra vào một công trình — chi phí nhà cung cấp, tiền trả thợ, vốn ngân hàng giải ngân và hàng trả lại — kèm tệp đính kèm, màu đánh dấu và xuất file.",
     steps: [
       "Đọc phần tóm tắt hai túi tiền và biểu đồ tín dụng ngân hàng ở đầu trang.",
       "Lọc bằng các thẻ loại: tất cả, vốn giải ngân, nhân công, vật tư & dịch vụ, khác, hoặc trả hàng.",
-      "Bấm “Chi phí mới” rồi chọn loại, ngày phát hành, người nhận — với chi phí nhân công thì ô này thành bộ chọn công nhân — phương thức thanh toán và ghi chú nếu có.",
+      "Bấm “Chi phí mới” rồi chọn loại, ngày phát hành, người nhận — với chi phí nhân công thì ô này thành bộ chọn thợ — phương thức thanh toán và ghi chú nếu có.",
       "Thêm các dòng mục với mô tả, số lượng, đơn giá và thuế suất TVA, rồi lưu.",
-      "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng avoir, và nếu là avoir thì chọn hóa đơn mà nó được áp dụng vào.",
+      "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng ghi có (avoir), và nếu là ghi có (avoir) thì chọn khoản chi mà nó được áp dụng vào.",
       "Bấm một dòng để mở rộng: in hoặc lưu PDF, sửa, xóa, hoặc kéo tệp đính kèm thả vào.",
       "Xuất một khoảng tháng, lọc theo loại, ra xlsx hoặc pdf; và tô màu đánh dấu cho các dòng để gom nhóm bằng mắt.",
     ],
     whoCanDoIt:
-      "Có quyền quản lý hóa đơn thì bạn thấy mọi khoản chi, xuất được một khoảng thời gian, sửa, xóa, tô màu và dùng mọi thứ bên trong một dòng đã mở rộng; không có quyền đó thì bạn chỉ thấy các khoản trả cho chính mình và không có nút xuất. Không có quyền xem ngân sách thì hai túi tiền và biểu đồ ngân hàng bị ẩn, còn thẻ vốn giải ngân biến mất.",
+      "Có quyền quản lý chi phí & lương thì bạn thấy mọi khoản chi, xuất được một khoảng thời gian, sửa, xóa, tô màu và dùng mọi thứ bên trong một dòng đã mở rộng; không có quyền đó thì bạn chỉ thấy các khoản trả cho chính mình và không có nút xuất. Không có quyền xem ngân sách thì hai túi tiền và biểu đồ ngân hàng bị ẩn, còn thẻ vốn giải ngân biến mất.",
     gotchas: [
       "Một khoản vốn giải ngân được đánh dấu là tạm ứng tiền mặt của công ty thì cố ý không tính vào vốn đã giải ngân. Những gì bạn mua bằng số tiền mặt đó phải ghi theo phương thức tiền mặt của bạn, nếu không sẽ bị tính hai lần.",
       "Những dòng do Folio tự sinh ra thì không bao giờ sửa hay xóa được.",
@@ -151,7 +151,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Đọc ô tổng để biết “Số tiền cần dự trù”, chưa thuế và đã gồm thuế, kèm cảnh báo khi còn vật tư chưa có giá.",
     ],
     whoCanDoIt:
-      "Ai mở được dự án thì đọc được và dùng được phần so sánh. Tạo và sửa hạng mục, vật tư và báo giá cần quyền quản lý hóa đơn; không có quyền thì trang chỉ để xem.",
+      "Ai mở được công trình thì đọc được và dùng được phần so sánh. Tạo và sửa hạng mục, vật tư và báo giá cần quyền quản lý chi phí & lương; không có quyền thì trang chỉ để xem.",
     gotchas: [
       "Cửa hàng chỉ có mỗi cái tên: không có chỗ nào ghi hay sửa địa chỉ và trang web của cửa hàng, cũng không xóa được cửa hàng.",
       "Giá được so sánh theo cửa hàng, nên lần nào cũng phải chọn đúng cửa hàng, nếu không phần so sánh sẽ âm thầm sai lệch.",
@@ -170,14 +170,14 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Tìm trong nhật ký, hoặc thu hẹp bằng bộ lọc danh mục.",
     ],
     whoCanDoIt:
-      "Ai ở trong dự án cũng đọc được nhật ký. Viết, sửa, đánh dấu hoàn thành và xóa đều cần quyền chỉnh sửa dự án.",
+      "Ai ở trong công trình cũng đọc được nhật ký. Viết, sửa, đánh dấu hoàn thành và xóa đều cần quyền chỉnh sửa công trình.",
     gotchas: [
       "Xóa ghi chú không hỏi lại: nó biến mất ngay, chỉ còn một thông báo “Hoàn tác” hiện trong chốc lát. Thông báo đó tắt là ghi chú mất hẳn.",
     ],
   },
   {
     id: "documents",
-    title: "Tài liệu dự án",
+    title: "Tài liệu công trình",
     purpose:
       "Kho file của công trình — bản vẽ, hợp đồng, giấy phép — kèm gắn nhãn, xem trước, đổi tên và xóa.",
     steps: [
@@ -188,9 +188,9 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Thêm nhãn tự do ngay trong cột nhãn.",
     ],
     whoCanDoIt:
-      "Chỉ quản trị viên và quản lý dự án. Đây là mục duy nhất của dự án mà thành viên thường không đọc được, và thanh bên ẩn hẳn mục này với họ.",
+      "Chỉ quản trị viên và quản lý công trình. Đây là mục duy nhất của công trình mà thành viên thường không đọc được, và thanh bên ẩn hẳn mục này với họ.",
     gotchas: [
-      "Đổi tên hoặc xóa vẫn có thể bị từ chối ngay cả với quản lý: chỉ người đã tải file lên, hoặc quản trị viên dự án, mới thay đổi được file đó.",
+      "Đổi tên hoặc xóa vẫn có thể bị từ chối ngay cả với quản lý: chỉ người đã tải file lên, hoặc quản trị viên công trình, mới thay đổi được file đó.",
     ],
   },
   {
@@ -199,13 +199,13 @@ export const helpCatalogueVi: HelpCatalogue = [
     purpose:
       "Hồ sơ hình ảnh của công trình — ảnh và video tiến độ, mỗi mục có chú thích và ngày chụp.",
     steps: [
-      "Mở “Phương tiện” từ thẻ dự án.",
+      "Mở “Phương tiện” từ thẻ công trình.",
       "Bấm “Thêm phương tiện” để tải lên. Ảnh nhận JPEG, PNG hoặc WebP tối đa 25 MB; video nhận MP4, WebM hoặc MOV tối đa 50 MB.",
       "Mở một mục để viết chú thích mô tả nội dung, và đặt ngày chụp.",
       "Cũng ở đó thì xóa được một mục; hệ thống hỏi lại trước, và xóa là vĩnh viễn.",
     ],
     whoCanDoIt:
-      "Ai ở trong dự án cũng xem được. Tải lên, viết chú thích và xóa cần quyền chỉnh sửa dự án.",
+      "Ai ở trong công trình cũng xem được. Tải lên, viết chú thích và xóa cần quyền chỉnh sửa công trình.",
   },
   {
     id: "analyses",
@@ -220,7 +220,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Dùng “Chỉnh sửa” hoặc “Xóa” ngay trên trang của báo cáo đó.",
     ],
     whoCanDoIt:
-      "Ai ở trong dự án cũng đọc được. Tải lên, chỉnh sửa và xóa cần quyền chỉnh sửa dự án.",
+      "Ai ở trong công trình cũng đọc được. Tải lên, chỉnh sửa và xóa cần quyền chỉnh sửa công trình.",
     gotchas: [
       "Trên thẻ ngoài lưới không có nút chỉnh sửa hay xóa — phải mở báo cáo ra trước.",
     ],
@@ -315,14 +315,14 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "billing-refundable",
     title: "Chi phí chờ hoàn tiền",
     purpose:
-      "Cái nhìn toàn công ty về những chi phí vật tư & dịch vụ đã đánh dấu chờ hoàn tiền ở mọi dự án, và mỗi khoản đã được hoàn tới đâu.",
+      "Cái nhìn toàn công ty về những chi phí vật tư & dịch vụ đã đánh dấu chờ hoàn tiền ở mọi công trình, và mỗi khoản đã được hoàn tới đâu.",
     steps: [
       "Mở “Lập hóa đơn” → “Hoàn tiền”.",
-      "Bấm “Thêm chi phí hoàn tiền” rồi tìm trong những chi phí chưa được đánh dấu, theo dự án, số hóa đơn hoặc người nhận.",
+      "Bấm “Thêm chi phí hoàn tiền” rồi tìm trong những chi phí chưa được đánh dấu, theo công trình, mã hoặc người nhận.",
       "Tích những khoản cần theo dõi rồi thêm vào.",
       "Đặt trạng thái cho từng dòng: “Có thể hoàn tiền”, “Đang chờ hoàn tiền”, được công ty hoàn, được ngân hàng hoàn, hay được cả hai — hoặc gỡ đánh dấu hẳn.",
-      "Mở tệp đính kèm của một chi phí từ cột hóa đơn để kiểm tra giấy tờ.",
-      "Đọc các số tổng: tổng đã hoàn, công ty đã hoàn, ngân hàng đã hoàn, và số vẫn còn chờ hoàn.",
+      "Mở tệp đính kèm của một chi phí từ cột “Hóa đơn nhà cung cấp” để kiểm tra giấy tờ.",
+      "Đọc các số tổng: tổng đã hoàn, công ty đã hoàn, ngân hàng đã hoàn, chờ công ty hoàn và chờ ngân hàng hoàn.",
     ],
     whoCanDoIt: "Chỉ quản trị viên công ty.",
     gotchas: [
@@ -340,12 +340,12 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Nếu bạn thuộc nhiều công ty, chuyển qua lại bằng bộ chọn công ty; một nhãn nhỏ cho biết vai trò của bạn ở từng nơi.",
       "Dùng “Đặt làm chính” để chọn công ty mặc định, hoặc “Hủy liên kết” để rời khỏi một công ty.",
       "Là quản trị viên, hãy quản lý mã công ty: tạo mã, tạo mã mới, thu hồi, hoặc sao chép để chia sẻ. Mọi người nhập mã đó trong app Folio trên điện thoại để tham gia với vai trò thành viên.",
-      "Trong bảng thành viên, đổi vai trò của một người, hoặc mở “Quyền tùy chỉnh” để cấp hay từ chối một quyền cụ thể, cho toàn công ty hoặc chỉ trên một dự án.",
-      "Cột “Dự án” ngay trong bảng đó là chỗ đưa một người vào công trình: tích vào một dự án để giao, bỏ tích để rút họ ra.",
+      "Trong bảng thành viên, đổi vai trò của một người, hoặc mở “Quyền tùy chỉnh” để cấp hay từ chối một quyền cụ thể, cho toàn công ty hoặc chỉ trên một công trình.",
+      "Cột “Công trình” ngay trong bảng đó là chỗ đưa một người vào công trình: tích vào một công trình để giao, bỏ tích để rút họ ra.",
       "Dùng “Thêm bằng số điện thoại” để thêm người theo số, hoặc “Nhập từ công ty khác” để mang người từ một công ty khác bạn quản trị sang.",
-      "Danh bạ liệt kê mọi người liên kết với công ty, kèm số điện thoại, đã đăng nhập lần nào chưa, và những dự án họ được giao.",
-      "Ở “Phương thức thanh toán”, thêm, đổi tên hoặc xóa những cách hóa đơn của công ty đó được thanh toán. Phương thức có sẵn đổi tên được nhưng không xóa được.",
-      "Ở “Vai trò nhân công”, tạo, đổi tên, đổi màu hoặc xóa các vai trò gán cho công nhân trên công trình của công ty đó. Xóa một vai trò sẽ gỡ vai trò đó khỏi những công nhân đang có. Biểu tượng bút chì cạnh một vai trò, trong bộ chọn vai trò của hộp thoại công nhân, cũng làm được việc này ngay từ trang nhân công.",
+      "Danh bạ liệt kê mọi người liên kết với công ty, kèm số điện thoại, đã đăng nhập lần nào chưa, và những công trình họ được giao.",
+      "Ở “Phương thức thanh toán”, thêm, đổi tên hoặc xóa những cách các khoản chi của công ty đó được thanh toán. Phương thức có sẵn đổi tên được nhưng không xóa được.",
+      "Ở “Vai trò nhân công”, tạo, đổi tên, đổi màu hoặc xóa các vai trò gán cho thợ trên công trình của công ty đó. Xóa một vai trò sẽ gỡ vai trò đó khỏi những thợ đang có. Biểu tượng bút chì cạnh một vai trò, trong bộ chọn vai trò của hộp thoại thợ, cũng làm được việc này ngay từ trang nhân công.",
     ],
     whoCanDoIt:
       "Ai cũng xem được các công ty mình thuộc về và liên kết thêm công ty. Mã công ty, bảng thành viên, danh bạ và phương thức thanh toán chỉ dành cho quản trị viên của công ty đang chọn; vai trò nhân công dành cho quản trị viên và quản lý của công ty đó.",
@@ -357,15 +357,15 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "settings",
     title: "Hồ sơ và tùy chọn của bạn",
     purpose:
-      "Thông tin của chính bạn, cách đánh số hóa đơn của dự án đang chọn, và những thông báo nào được gửi tới điện thoại của bạn.",
+      "Thông tin của chính bạn, cách đánh mã khoản chi của công trình đang chọn, và những thông báo nào được gửi tới điện thoại của bạn.",
     steps: [
       "Mở “Cài đặt”; danh sách bên trái dùng để chọn mục.",
       "Ở “Hồ sơ”, sửa tên hiển thị rồi lưu. Để đăng nhập bằng số điện thoại khác, dùng “Đổi số điện thoại”: nhập số mới, rồi nhập mã SMS gửi tới số đó. Email chỉ để xem — chỉ quản trị viên mới đổi được.",
-      "Ở “Dự án”, đặt tiền tố số hóa đơn cho dự án đang chọn, tối đa tám chữ cái hoặc chữ số, và xem dòng ví dụ trước khi lưu.",
+      "Ở “Công trình”, đặt tiền tố mã khoản chi cho công trình đang chọn, tối đa tám chữ cái hoặc chữ số, và xem dòng ví dụ trước khi lưu.",
       "Ở “Công ty”, quản lý những công ty bạn thuộc về: thẻ thông tin của từng công ty, công ty nào là chính, hủy liên kết, và liên kết thêm một công ty bằng mã. Nếu bạn quản trị công ty đang chọn, chỗ này có thêm mã công ty, bảng thành viên và phương thức thanh toán của công ty đó.",
       "Ở “Thông báo”, dùng công tắc chính và các công tắc theo nhóm: “Trò chuyện nhóm”, “Chấm công”, “Công việc”, “Nhóm & quyền truy cập” và “Tiền”.",
       "Ở “Khóa API”, đặt tên rồi tạo một khóa để gọi API của Folio từ script của bạn: hãy sao chép ngay, vì khóa sẽ không bao giờ hiện lại. Thu hồi một khóa sẽ lập tức và vĩnh viễn dừng mọi tự động hóa đang dùng khóa đó.",
-      "Ở “Người dùng & vai trò”, mục chỉ bộ phận hỗ trợ Folio mới mở được, hãy gắn một tài khoản có sẵn vào các dự án: tìm người đó, tích chọn dự án, rồi gửi. Vai trò không đặt ở đây — chúng đến từ vai trò trong công ty và các quyền cấp riêng theo từng dự án, ở “Công ty”.",
+      "Ở “Người dùng & vai trò”, mục chỉ bộ phận hỗ trợ Folio mới mở được, hãy gắn một tài khoản có sẵn vào các công trình: tìm người đó, tích chọn công trình, rồi gửi. Vai trò không đặt ở đây — chúng đến từ vai trò trong công ty và các quyền cấp riêng theo từng công trình, ở “Công ty”.",
       "Phiên bản Folio bạn đang chạy được ghi ở cuối trang, bên dưới mục đang mở.",
     ],
     whoCanDoIt:
@@ -379,13 +379,13 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "notifications",
     title: "Chuông thông báo",
     purpose:
-      "Thông báo: những gì cần bạn để ý và những gì đã xảy ra khi bạn vắng mặt. Ngày công do công nhân tự chấm đang chờ bạn duyệt, nhắc nhở từ ghi chú đã tới hạn, hoạt động (tin nhắn trò chuyện, công việc được giao cho bạn hoặc được chuyển cột, chi phí, chấm công, báo giá và hóa đơn, thay đổi về đội ngũ và vai trò) và những người vừa tham gia công ty.",
+      "Thông báo: những gì cần bạn để ý và những gì đã xảy ra khi bạn vắng mặt. Ngày công do thợ tự chấm đang chờ bạn duyệt, nhắc nhở từ ghi chú đã tới hạn, hoạt động (tin nhắn trò chuyện, công việc được giao cho bạn hoặc được chuyển cột, chi phí, chấm công, báo giá và hóa đơn, thay đổi về đội ngũ và vai trò) và những người vừa tham gia công ty.",
     steps: [
       "Bấm chuông trên thanh trên cùng. Con số trên chuông đếm mọi thứ đang chờ: chấm công chờ duyệt, nhắc nhở, thành viên mới và hoạt động chưa đọc, quá chín thì hiện “9+”.",
-      "Trong “Chấm công chờ duyệt”, bấm “Duyệt” hoặc “Từ chối” cho từng ngày công nhân đã khai.",
+      "Trong “Chấm công chờ duyệt”, bấm “Duyệt” hoặc “Từ chối” cho từng ngày thợ đã khai.",
       "Bấm một nhắc nhở để mở đúng ghi chú đó trong nhật ký công trình, hoặc bỏ qua bằng dấu ✕.",
       "Trong “Hoạt động”, bấm một dòng để mở đúng nội dung: công việc, khoản chi, chấm công, báo giá hoặc hóa đơn, hay cuộc trò chuyện. Dòng đó được đánh dấu đã đọc. “Đánh dấu tất cả là đã đọc” xóa cả danh sách.",
-      "“Thành viên mới” liệt kê những người vừa tham gia công ty, kèm liên kết tới trang cài đặt để bạn xếp họ vào dự án.",
+      "“Thành viên mới” liệt kê những người vừa tham gia công ty, kèm liên kết tới trang cài đặt để bạn xếp họ vào công trình.",
     ],
     whoCanDoIt:
       "Ai cũng thấy chuông. Nội dung bên trong thì tùy từng người: các dòng chấm công chỉ đến với những ai có quyền duyệt, còn hoạt động của công ty đến với quản trị viên.",

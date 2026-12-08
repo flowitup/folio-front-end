@@ -23,6 +23,7 @@ import {
   parseMoneyInput,
   type ParseMoneyInputOptions,
 } from "@/lib/utils/parse-money-input";
+import { formatQuantity } from "@/lib/utils/formatters";
 
 /**
  * "2.5" → "2,5" in fr/vi, through the shared money-input formatter (no grouping,
@@ -104,9 +105,9 @@ export function DecimalInput({
   );
 }
 
-/** Read-only display of a stored decimal string with the locale's mark and grouping. */
-export function formatDecimalForDisplay(value: string, locale: string, maxDecimals = 4): string {
+/** Read-only display of a stored decimal string, C6 form in every language ("1 234,5"). */
+export function formatDecimalForDisplay(value: string, _locale: string, maxDecimals = 4): string {
   const n = Number(value);
   if (!Number.isFinite(n) || String(value ?? "").trim() === "") return value ?? "";
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: maxDecimals }).format(n);
+  return formatQuantity(n, maxDecimals);
 }

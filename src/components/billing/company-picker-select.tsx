@@ -155,7 +155,8 @@ export function CompanyPickerSelect({
         {t("label")}
       </span>
       <Select value={value ?? ""} onValueChange={handleChange} disabled={disabled}>
-        <SelectTrigger className="h-8 min-w-[200px] text-[13px]">
+        {/* Named after the label beside it: a combobox takes no name from its shown value. */}
+        <SelectTrigger className="h-8 min-w-[200px] text-[13px]" aria-label={t("label")}>
           <SelectValue placeholder={t("placeholder")} />
         </SelectTrigger>
         <SelectContent>

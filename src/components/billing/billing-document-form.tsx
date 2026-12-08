@@ -85,6 +85,7 @@ import { BillingPdfPreviewDialog } from "@/components/billing/billing-pdf-previe
 import { useBillingErrorMessage } from "@/components/billing/use-billing-error-message";
 import { BillingDeleteDialog } from "@/components/billing/billing-delete-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDirtySnapshot, useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { DevisTermsWarning } from "@/components/billing/devis-terms-warning";
 import { looksCopiedFromDevis } from "@/lib/billing/devis-terms";
 import { useOptionalProject } from "@/context/ProjectContext";
@@ -322,6 +323,16 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
   const [convertOpen, setConvertOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // B11: leaving with typed, unsaved input asks first (links, Back, back arrow, Cancel).
+  const unsaved = useDirtySnapshot(
+    JSON.stringify([
+      selectedCompanyId, selectedProjectId, recipientName, recipientAddress, recipientEmail,
+      recipientSiret, issueDate, validityUntil, paymentDueDate, paymentTerms, items, notes,
+      terms, signatureBlock,
+    ])
+  );
+  const guard = useUnsavedChangesGuard(unsaved.isDirty);
+
   // Double-submit guards (ref-based — synchronous check before first React commit)
   const submittingRef = useRef(false);
   const pdfLoadingRef = useRef(false);
@@ -469,6 +480,7 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
         if (!result.ok) { setFormError(saveErrorMessage(result.error)); return; }
         toast.success(tForm("toast.documentSaved"));
         setLiveDoc(result.data);
+        unsaved.markSaved();
       } else {
         // selectedCompanyId is guaranteed non-null here — validate() guards above.
         const result = await createBillingDocumentAction({
@@ -485,6 +497,7 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
           return;
         }
         toast.success(tForm("toast.documentCreated"));
+        unsaved.markSaved();
         router.push(`/${locale}/billing/${kindToSegment(kind)}/${result.data.id}`);
       }
     } catch {
@@ -610,14 +623,14 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
   // ---------------------------------------------------------------------------
 
   return (
-    <div className="fade-up space-y-6 px-4 pb-16 lg:px-8">
+    <div className="fade-up space-y-6 px-4 pb-16 lg:px-8" {...unsaved.trackProps}>
       {/* 1. Header bar */}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="ghost"
           size="sm"
           aria-label={tForm("actions.backToList")}
-          onClick={() => router.push(listPath)}
+          onClick={() => guard.leave(() => router.push(listPath))}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -1046,7 +1059,7 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
         <Button
           type="button"
           variant="outline"
-          onClick={() => router.push(listPath)}
+          onClick={() => guard.leave(() => router.push(listPath))}
           disabled={isSubmitting}
         >
           {tForm("actions.cancel")}
@@ -1112,6 +1125,7 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
         document={previewOpen ? liveDoc : null}
         onClose={() => setPreviewOpen(false)}
       />
+      {guard.dialog}
     </div>
   );
 }

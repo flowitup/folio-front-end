@@ -800,6 +800,27 @@ describe("BillingDocumentForm — back button", () => {
 
     expect(mockRouterPush).toHaveBeenCalledWith("/en/billing/devis");
   });
+
+  it("asks before leaving once a client name is typed, by the back arrow and by Cancel (B11, J1-018)", async () => {
+    render(<BillingDocumentForm mode="create" kind="devis" attachedCompanies={ATTACHED_COMPANIES} />);
+    const name = screen.getByLabelText(/name \*/i);
+    fireEvent.focus(name);
+    fireEvent.change(name, { target: { value: "Client X" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to list" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Leave this page?");
+    expect(dialog).toHaveTextContent("You have unsaved changes. If you leave, they will be lost.");
+    expect(mockRouterPush).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(name).toHaveValue("Client X");
+    expect(mockRouterPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Leave" }));
+    expect(mockRouterPush).toHaveBeenCalledWith("/en/billing/devis");
+  });
 });
 
 describe("BillingDocumentForm — devis locked by its facture", () => {

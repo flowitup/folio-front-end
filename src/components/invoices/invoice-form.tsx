@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useDirtySnapshot, useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { useTranslations } from "next-intl";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -315,6 +316,16 @@ export function InvoiceForm({
     initialValues?.applied_to_invoice_id ?? null
   );
 
+  // B11: leaving with typed, unsaved input asks first (links, Back, the page's
+  // back arrow and the site switcher through requestLeave).
+  const unsaved = useDirtySnapshot(
+    JSON.stringify([
+      type, issueDate, recipientName, recipientAddress, notes, paymentMethodId, serviceMonth,
+      workerId, isCashAdvance, items, refundsInvoiceId, settledVia, appliedToInvoiceId,
+    ])
+  );
+  const guard = useUnsavedChangesGuard(unsaved.isDirty);
+
   // List of invoices eligible as an avoir's "applied to" target — any type
   // except return/released_funds. Loaded when type === "return" && settledVia
   // === "avoir". Uses a single unfiltered fetch, client-filtered (mirrors the
@@ -563,6 +574,7 @@ export function InvoiceForm({
 
     try {
       await onSubmit(payload);
+      unsaved.markSaved();
     } catch (err) {
       setError(classifySubmitError(
         err,
@@ -579,7 +591,8 @@ export function InvoiceForm({
   };
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-3">
+    <>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-3" {...unsaved.trackProps}>
       {error && (
         <div role="alert" className="rounded-md bg-destructive/10 px-4 py-2 text-sm text-destructive">
           {error}
@@ -1180,6 +1193,8 @@ export function InvoiceForm({
         </Button>
       </div>
     </form>
+    {guard.dialog}
+    </>
   );
 }
 

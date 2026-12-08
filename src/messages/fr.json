@@ -295,10 +295,10 @@
       "resultOver": "Budget dépassé",
       "reading": "À lire : budget {budget} moins dépensé {spent}, égale {result}.",
       "madeOf": "Dépensé {spent}, dont",
-      "purseCompany": "{count, plural, one {Caisse société · # dépense} other {Caisse société · # dépenses}}",
+      "purseCompany": "{count, plural, one {Caisse entreprise · # dépense} other {Caisse entreprise · # dépenses}}",
       "pursePersonal": "{count, plural, one {Caisse personnelle · # dépense} other {Caisse personnelle · # dépenses}}",
       "purseNone": "{count, plural, one {Hors caisse · # dépense} other {Hors caisse · # dépenses}}",
-      "cashAdvance": "La case « Caisse société » indique Dépensé {tileSpent} car elle compte aussi {advance} d’avance en espèces. Une avance en espèces n’est pas encore une dépense : elle n’est pas dans {spent}.",
+      "cashAdvance": "La case « Caisse entreprise » indique Dépensé {tileSpent} car elle compte aussi {advance} d’avance en espèces. Une avance en espèces n’est pas encore une dépense : elle n’est pas dans {spent}.",
       "wages": "Les salaires ne comptent dans « Dépensé » qu’une fois payés. Salaires à payer {amount} : pas dans ce chiffre.",
       "seeExpenses": "Voir les dépenses"
     }

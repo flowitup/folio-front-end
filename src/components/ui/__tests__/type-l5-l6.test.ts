@@ -57,7 +57,12 @@ describe("L5 text sizes", () => {
   });
 
   it("labels, stamps and table headers are sentence case with no letter-spacing", () => {
-    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    // Only the first letter of a label is raised (sentence case), never the whole text.
+    const upper = [...css.matchAll(/([^{}]*)\{[^}]*text-transform:\s*uppercase/g)].map((m) =>
+      m[1].replace(/\/\*[\s\S]*?\*\//g, "").trim()
+    );
+    expect(upper).toHaveLength(1);
+    for (const selector of upper[0].split(",")) expect(selector.trim()).toMatch(/::first-letter$/);
     for (const selector of ["\n.label-cap", "  .stamp", "  table.ledger th", "\n.pop-label", "\n.nc-tag"]) {
       const rule = block(selector);
       expect(rule, selector).toMatch(/font-size:\s*calc\(12px \/ var\(--zoom-here\)\)/);

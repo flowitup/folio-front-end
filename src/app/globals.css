@@ -261,6 +261,14 @@ body {
   color: var(--muted);
   font-weight: 500;
 }
+/* Sentence case for labels whose text starts in lower case ("còn lại"):
+   the CSS capital used to hide it. ::first-letter only reaches block boxes
+   (a div, a table cell), not flex or inline ones. */
+.label-cap::first-letter,
+table.ledger th::first-letter,
+.pop-label::first-letter {
+  text-transform: uppercase;
+}
 
 .hairline {
   border-color: var(--line);

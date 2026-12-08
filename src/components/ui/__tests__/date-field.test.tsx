@@ -264,6 +264,14 @@ describe("DateField: disabled", () => {
 });
 
 describe("DateField: the grid", () => {
+  it("keeps the grid 7 × 40 px wide on desktop, full width under 640 px: a w-full grid in the w-auto popover measured 1 000 000 px in Chrome", () => {
+    render(<Harness initial="2026-12-07" />);
+    fireEvent.click(screen.getByRole("button", { name: "Mở lịch" }));
+    const root = screen.getByRole("grid").closest('[class*="w-[280px]"]');
+    expect(root).not.toBeNull();
+    expect(root?.className.split(" ")).toEqual(expect.arrayContaining(["w-[280px]", "max-sm:w-full"]));
+  });
+
   it("opens from \"Mở lịch\": caption, weekdays from Monday, today marked, picks a day", () => {
     render(<Harness initial="2026-12-07" />);
     const button = screen.getByRole("button", { name: "Mở lịch" });

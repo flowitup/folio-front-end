@@ -237,7 +237,7 @@
       "closedChip": "Đã chốt tháng"
     },
     "bankRelease": {
-      "headlineNoDraws": "còn lại trên <c>{credit}</c> tín dụng · chưa giải ngân",
+      "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",
       "customerPaidBankRefunded": "ngân hàng đã hoàn {amount}"
     }
@@ -319,10 +319,10 @@
       "title": "Giải ngân tín dụng ngân hàng",
       "overDrawn": "Vượt quá",
       "drawsMeta": "{count, plural, other {# lần giải ngân}} · {first} → {last}",
-      "headlineMeta": "còn lại trên <c>{credit}</c> tín dụng · đã giải ngân <p>{pct}</p>",
+      "headlineMeta": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · đã giải ngân <p>{pct}</p>",
       "segmentHint": "Mỗi đoạn một lần giải ngân · đã rút <a>{amount}</a>",
       "creditLabel": "Tín dụng ngân hàng <a>{amount}</a>",
-      "leftLabel": "còn {amount}",
+      "leftLabel": "chưa giải ngân {amount}",
       "largestDraw": "Giải ngân lớn nhất",
       "lastDraw": "Giải ngân gần nhất",
       "noCredit": "Chưa ghi nhận tín dụng ngân hàng",
@@ -331,7 +331,7 @@
       "noReleases": "Chưa có khoản giải ngân nào",
       "settingsCardTitle": "Ngân sách / tín dụng ngân hàng của công trình",
       "settingsCardHint": "Số tiền ban đầu ngân hàng cấp. Các khoản giải ngân sẽ được trừ vào số này.",
-      "headlineMetaOver": "vượt hạn mức <c>{credit}</c> tín dụng · đã giải ngân <p>{pct}</p>",
+      "headlineMetaOver": "vượt hạn mức <c>{credit}</c> tín dụng ngân hàng · đã giải ngân <p>{pct}</p>",
       "drawsMetaSingle": "{count, plural, other {# lần giải ngân}} · {month}",
       "drawKind": {
         "manual": "Giải ngân",

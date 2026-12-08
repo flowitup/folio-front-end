@@ -242,6 +242,19 @@
       "budgetShort": "ngân sách",
       "closedChip": "Đã chốt tháng"
     },
+    "companyFunds": {
+      "heading": "Số dư các quỹ",
+      "title": "Số dư các quỹ · {count} công trình",
+      "company": "Quỹ công ty",
+      "personal": "Quỹ cá nhân",
+      "above": "Dư ở {count} công trình",
+      "below": "Âm ở {count} công trình",
+      "note": "Đến {date} · âm = đã chi nhiều hơn số đã về quỹ",
+      "loading": "Đang tải số dư các quỹ",
+      "partial": "Chưa đủ số: thiếu {count} công trình",
+      "error": "Không tải được",
+      "retry": "Thử lại"
+    },
     "bankRelease": {
       "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",

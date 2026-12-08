@@ -242,6 +242,19 @@
       "budgetShort": "budget",
       "closedChip": "Month closed"
     },
+    "companyFunds": {
+      "heading": "Fund balances",
+      "title": "Fund balances · {count, plural, one {# site} other {# sites}}",
+      "company": "Company purse",
+      "personal": "Personal purse",
+      "above": "In credit on {count, plural, one {# site} other {# sites}}",
+      "below": "Overdrawn on {count, plural, one {# site} other {# sites}}",
+      "note": "As of {date} · overdrawn = more spent than paid into the purse",
+      "loading": "Loading fund balances",
+      "partial": "Incomplete: {count, plural, one {# site} other {# sites}} missing",
+      "error": "Could not load",
+      "retry": "Try again"
+    },
     "bankRelease": {
       "headlineNoDraws": "remaining of <c>{credit}</c> credit · nothing drawn yet",
       "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}",

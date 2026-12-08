@@ -242,6 +242,19 @@
       "budgetShort": "budget",
       "closedChip": "Mois clôturé"
     },
+    "companyFunds": {
+      "heading": "Soldes des caisses",
+      "title": "Soldes des caisses · {count, plural, one {# chantier} other {# chantiers}}",
+      "company": "Caisse entreprise",
+      "personal": "Caisse personnelle",
+      "above": "Positif sur {count, plural, one {# chantier} other {# chantiers}}",
+      "below": "Négatif sur {count, plural, one {# chantier} other {# chantiers}}",
+      "note": "Au {date} · négatif = plus dépensé que versé dans la caisse",
+      "loading": "Chargement des soldes des caisses",
+      "partial": "Incomplet : {count, plural, one {# chantier manque} other {# chantiers manquent}}",
+      "error": "Chargement impossible",
+      "retry": "Réessayer"
+    },
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
       "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",

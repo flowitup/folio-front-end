@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, Plus, X } from "lucide-react";
+import { Check, Loader2, Minus, Plus, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -68,8 +68,30 @@ const LABELED_PERMISSIONS = new Set([
   "project:view_budget",
 ]);
 
+// What the role itself allows on a site the person is assigned to, among the
+// permissions this dialog can change (J3-021: the dialog shows it, read only,
+// so a grant or a deny is not guesswork). Mirrors app/domain/authz/matrix.py:
+// MANAGER_PROJECT_PERMISSIONS and MEMBER_PROJECT_PERMISSIONS, each crossed with
+// CUSTOMISABLE_PERMISSIONS. Admins are never customised, so they have no row.
+export const ROLE_BASE_PERMISSIONS: Readonly<Record<"manager" | "member", ReadonlySet<string>>> = {
+  manager: new Set([
+    "project:update",
+    "project:invite",
+    "project:manage_users",
+    "project:manage_labor",
+    "project:manage_invoices",
+    "project:log_own_attendance",
+    "bibliotheque:manage",
+    "inventory:manage",
+    "project:view_pay",
+  ]),
+  member: new Set(["project:log_own_attendance"]),
+};
+
 export function MemberGrantsEditor({ open, onOpenChange, companyId, target }: Props) {
   const t = useTranslations("companySettings.grants");
+  const tBase = useTranslations("grantsRoleBase");
+  const tMembers = useTranslations("companySettings.members");
   const { projects: allProjects, refetch: refetchProjects } = useProject();
   // Project-scoped grants must only offer projects belonging to THIS
   // company — useProject() returns every project visible to the caller
@@ -140,6 +162,12 @@ export function MemberGrantsEditor({ open, onOpenChange, companyId, target }: Pr
     return `${effect}: ${permissionLabel(row.permission)} · ${projectName(row.project_id)}`;
   }
 
+  // The role's own rights, read only: only for a manager or a member, and only the
+  // permissions the dialog knows a label for (an unknown one would read as "no").
+  const roleBase = target.role === "manager" || target.role === "member" ? ROLE_BASE_PERMISSIONS[target.role] : null;
+  const roleName = target.role === "manager" ? tMembers("roleManager") : tMembers("roleMember");
+  const roleBaseRows = roleBase ? customisable.filter((p) => LABELED_PERMISSIONS.has(p)) : [];
+
   // A pay deny also takes labor management away (it shows every rate): say so.
   const showViewPayDenyHint =
     (newPermission === "project:view_pay" && newEffect === "deny") ||
@@ -192,6 +220,44 @@ export function MemberGrantsEditor({ open, onOpenChange, companyId, target }: Pr
           </div>
         ) : (
           <div className="min-w-0 space-y-4">
+            {/* J3-021: what the role already allows, read only; nothing here saves. */}
+            {roleBase && roleBaseRows.length > 0 && (
+              <section
+                aria-labelledby="grants-role-base-title"
+                data-testid="grants-role-base"
+                className="rounded-lg border p-3"
+                style={{ borderColor: "var(--line)", background: "var(--paper-2)" }}
+              >
+                <h3 id="grants-role-base-title" className="text-step-2 font-semibold" style={{ color: "var(--ink)" }}>
+                  {tBase("title", { role: roleName })}
+                </h3>
+                <ul className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
+                  {roleBaseRows.map((p) => {
+                    const has = roleBase.has(p);
+                    return (
+                      <li
+                        key={p}
+                        className="flex min-w-0 items-start gap-1.5 text-step-2"
+                        style={{ color: has ? "var(--ink)" : "var(--muted)" }}
+                        data-testid={`grants-role-base-${p}`}
+                        data-has={has ? "true" : "false"}
+                      >
+                        {has ? (
+                          <Check aria-hidden size={14} className="mt-[3px] shrink-0" style={{ color: "var(--positive-ink)" }} />
+                        ) : (
+                          <Minus aria-hidden size={14} className="mt-[3px] shrink-0" />
+                        )}
+                        <span className="min-w-0">
+                          {permissionLabel(p)}
+                          <span className="sr-only">: {has ? tBase("has") : tBase("hasNot")}</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
             {/* Existing rows as removable chips */}
             <div className="flex flex-wrap gap-2">
               {grants.length === 0 && (

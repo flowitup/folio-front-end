@@ -6,7 +6,7 @@
  * state, and no (i) without a budget.
  */
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import viMessages from "@/messages/vi.json";
@@ -41,7 +41,8 @@ describe("SiteRemainingExplainer (Còn lại để chi, Vitry)", () => {
   it("shows the equation, the purse lines, the cash advance, the wages and the link", async () => {
     renderIt(vitry);
     await userEvent.click(screen.getByRole("button", { name: "Số này tính thế nào: Còn lại để chi" }));
-    expect(screen.getByRole("dialog", { name: /Số này tính thế nào/ })).toBeTruthy();
+    const dialog = screen.getByRole("dialog", { name: "Số này tính thế nào: Còn lại để chi" });
+    expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe("Số này tính thế nào · Còn lại để chi");
     expect(screen.getByTestId("site-explainer-result-amount").textContent).toBe(formatEURExact(90275.7));
     expect(text("site-explainer-part-budget")).toContain(norm(formatEURExact(185000)));
     expect(text("site-explainer-part-spent")).toContain(norm(formatEURExact(94724.3)));

@@ -124,11 +124,18 @@ function renderCard(
 async function open() {
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: TRIGGER }));
-  const dialog = await screen.findByRole("dialog", { name: "Số này tính thế nào · Chưa giải ngân" });
+  const dialog = await screen.findByRole("dialog", { name: TRIGGER });
   return { user, dialog };
 }
 
 describe("(i) Chưa giải ngân — golden cases", () => {
+  it("W3-7: the dialog is named with the colon, its visible title keeps the middle dot", async () => {
+    renderCard(185_000, vitry());
+    const { dialog } = await open();
+    expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe("Số này tính thế nào · Chưa giải ngân");
+    expect(dialog.getAttribute("aria-label")).toBe(TRIGGER);
+  });
+
   it("G1: the result line is the card's figure string; parts, reading, not deducted, links", async () => {
     renderCard(185_000, vitry());
     const figure = screen.getByTestId("bank-release-remaining").textContent;

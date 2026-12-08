@@ -159,7 +159,9 @@ export function Explainer({
           align={beside || anchorRef ? "start" : "end"}
           sideOffset={beside && anchorRef ? EDGE : 8}
           collisionPadding={EDGE}
-          aria-labelledby={titleId}
+          // W3-7: the dialog is named like its (i), with the colon; the visible
+          // title below keeps the middle dot ("Số này tính thế nào · {name}").
+          aria-label={t("triggerName", { name: figure })}
           aria-describedby={current?.status === "ready" ? readingId : undefined}
           data-testid={testId}
           className={cn(

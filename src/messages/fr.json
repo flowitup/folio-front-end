@@ -1423,6 +1423,7 @@
       "statusPresent": "Présent",
       "statusPending": "En attente",
       "statusAbsent": "Absent",
+      "statusNotLogged": "Non pointé",
       "col": {
         "name": "Nom",
         "status": "Statut",

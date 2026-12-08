@@ -51,3 +51,22 @@ describe("S4-W-1 [D5] a built-in payment method is \"Có sẵn\"", () => {
     expect(paymentMethods).not.toMatch(/[Pp]hương thức mặc định/);
   });
 });
+
+describe("S4-W-1 [18A] not logged yet today reads \"Chưa chấm\"", () => {
+  it("adds \"Chưa chấm\" as a new key for today's roster and keeps \"Vắng mặt\" for a past day", () => {
+    // The server's roster status "absent" means "no labor entry on that date".
+    // day-roster.tsx shows statusNotLogged on today's roster, statusAbsent on a day before.
+    expect(at(vi, "labor.roster.statusNotLogged")).toBe("Chưa chấm");
+    expect(at(vi, "labor.roster.statusAbsent")).toBe("Vắng mặt");
+  });
+
+  it("keeps the two statuses of a logged day", () => {
+    expect(at(vi, "labor.roster.statusPresent")).toBe("Có mặt");
+    expect(at(vi, "labor.roster.statusPending")).toBe("Đang chờ");
+  });
+
+  it("gives the new key its working English text, existing English unchanged", () => {
+    expect(at(en, "labor.roster.statusNotLogged")).toBe("Not logged");
+    expect(at(en, "labor.roster.statusAbsent")).toBe("Absent");
+  });
+});

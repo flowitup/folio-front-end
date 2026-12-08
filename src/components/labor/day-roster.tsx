@@ -101,8 +101,12 @@ export function DayRoster({ projectId, initialDate }: Props) {
     void load(next);
   }
 
-  function statusLabel(status: RosterRow["status"]): string {
-    return status === "present" ? t("statusPresent") : status === "pending" ? t("statusPending") : t("statusAbsent");
+  // `absent` from the API means "no entry on that date". On today's roster
+  // that reads as not logged yet; a day before today keeps "absent".
+  function statusLabel(status: RosterRow["status"], today: boolean): string {
+    if (status === "present") return t("statusPresent");
+    if (status === "pending") return t("statusPending");
+    return today ? t("statusNotLogged") : t("statusAbsent");
   }
 
   const shiftLabels: Record<ShiftType, string> = {
@@ -198,7 +202,7 @@ export function DayRoster({ projectId, initialDate }: Props) {
                           : { background: "var(--negative-tint, #fee)", color: "var(--negative)" }
                     }
                   >
-                    {statusLabel(row.status)}
+                    {statusLabel(row.status, isToday)}
                   </span>
                 </TableCell>
                 <TableCell className="num text-[13px]">{row.hours}</TableCell>

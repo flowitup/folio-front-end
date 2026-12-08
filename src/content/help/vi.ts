@@ -68,7 +68,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Trên thẻ công trình, menu thao tác có “Sửa công trình” và “Xóa công trình”. Khi xóa, bạn phải gõ lại đúng chữ in đậm hiện trên màn hình.",
       "“Hiện đội ngũ” mở danh sách thành viên; “Mời” thêm người, và biểu tượng thùng rác ở mỗi dòng xóa họ đi.",
       "“Mở tổng quan” chọn công trình đó rồi mở trang tổng quan của nó; “Phương tiện” mở ảnh và video.",
-      "Trong trang cài đặt công trình, đặt tín dụng ngân hàng và nguồn tài trợ, đặt tiền tố số hóa đơn, rồi lưu.",
+      "Trong trang cài đặt công trình, đặt tín dụng ngân hàng và nguồn tài trợ, đặt tiền tố mã khoản chi, rồi lưu.",
     ],
     whoCanDoIt:
       "Tạo công trình cần quyền quản trị công ty. Sửa cần quyền chỉnh sửa công trình, còn xóa thì chỉ quản trị viên mới làm được. Mời và xóa thành viên cần quyền quản lý thành viên. Các cột ngân sách và còn lại cần quyền xem ngân sách.",
@@ -126,7 +126,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Lọc bằng các thẻ loại: tất cả, vốn giải ngân, nhân công, vật tư & dịch vụ, khác, hoặc trả hàng.",
       "Bấm “Chi phí mới” rồi chọn loại, ngày phát hành, người nhận — với chi phí nhân công thì ô này thành bộ chọn thợ — phương thức thanh toán và ghi chú nếu có.",
       "Thêm các dòng mục với mô tả, số lượng, đơn giá và thuế suất TVA, rồi lưu.",
-      "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng avoir, và nếu là avoir thì chọn hóa đơn mà nó được áp dụng vào.",
+      "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng avoir, và nếu là avoir thì chọn khoản chi mà nó được áp dụng vào.",
       "Bấm một dòng để mở rộng: in hoặc lưu PDF, sửa, xóa, hoặc kéo tệp đính kèm thả vào.",
       "Xuất một khoảng tháng, lọc theo loại, ra xlsx hoặc pdf; và tô màu đánh dấu cho các dòng để gom nhóm bằng mắt.",
     ],
@@ -318,10 +318,10 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Cái nhìn toàn công ty về những chi phí vật tư & dịch vụ đã đánh dấu chờ hoàn tiền ở mọi công trình, và mỗi khoản đã được hoàn tới đâu.",
     steps: [
       "Mở “Lập hóa đơn” → “Hoàn tiền”.",
-      "Bấm “Thêm chi phí hoàn tiền” rồi tìm trong những chi phí chưa được đánh dấu, theo công trình, số hóa đơn hoặc người nhận.",
+      "Bấm “Thêm chi phí hoàn tiền” rồi tìm trong những chi phí chưa được đánh dấu, theo công trình, mã hoặc người nhận.",
       "Tích những khoản cần theo dõi rồi thêm vào.",
       "Đặt trạng thái cho từng dòng: “Có thể hoàn tiền”, “Đang chờ hoàn tiền”, được công ty hoàn, được ngân hàng hoàn, hay được cả hai — hoặc gỡ đánh dấu hẳn.",
-      "Mở tệp đính kèm của một chi phí từ cột hóa đơn để kiểm tra giấy tờ.",
+      "Mở tệp đính kèm của một chi phí từ cột “Hóa đơn nhà cung cấp” để kiểm tra giấy tờ.",
       "Đọc các số tổng: tổng đã hoàn, công ty đã hoàn, ngân hàng đã hoàn, chờ công ty hoàn và chờ ngân hàng hoàn.",
     ],
     whoCanDoIt: "Chỉ quản trị viên công ty.",
@@ -344,7 +344,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Cột “Công trình” ngay trong bảng đó là chỗ đưa một người vào công trình: tích vào một công trình để giao, bỏ tích để rút họ ra.",
       "Dùng “Thêm bằng số điện thoại” để thêm người theo số, hoặc “Nhập từ công ty khác” để mang người từ một công ty khác bạn quản trị sang.",
       "Danh bạ liệt kê mọi người liên kết với công ty, kèm số điện thoại, đã đăng nhập lần nào chưa, và những công trình họ được giao.",
-      "Ở “Phương thức thanh toán”, thêm, đổi tên hoặc xóa những cách hóa đơn của công ty đó được thanh toán. Phương thức có sẵn đổi tên được nhưng không xóa được.",
+      "Ở “Phương thức thanh toán”, thêm, đổi tên hoặc xóa những cách các khoản chi của công ty đó được thanh toán. Phương thức có sẵn đổi tên được nhưng không xóa được.",
       "Ở “Vai trò nhân công”, tạo, đổi tên, đổi màu hoặc xóa các vai trò gán cho thợ trên công trình của công ty đó. Xóa một vai trò sẽ gỡ vai trò đó khỏi những thợ đang có. Biểu tượng bút chì cạnh một vai trò, trong bộ chọn vai trò của hộp thoại thợ, cũng làm được việc này ngay từ trang nhân công.",
     ],
     whoCanDoIt:
@@ -357,11 +357,11 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "settings",
     title: "Hồ sơ và tùy chọn của bạn",
     purpose:
-      "Thông tin của chính bạn, cách đánh số hóa đơn của công trình đang chọn, và những thông báo nào được gửi tới điện thoại của bạn.",
+      "Thông tin của chính bạn, cách đánh mã khoản chi của công trình đang chọn, và những thông báo nào được gửi tới điện thoại của bạn.",
     steps: [
       "Mở “Cài đặt”; danh sách bên trái dùng để chọn mục.",
       "Ở “Hồ sơ”, sửa tên hiển thị rồi lưu. Để đăng nhập bằng số điện thoại khác, dùng “Đổi số điện thoại”: nhập số mới, rồi nhập mã SMS gửi tới số đó. Email chỉ để xem — chỉ quản trị viên mới đổi được.",
-      "Ở “Công trình”, đặt tiền tố số hóa đơn cho công trình đang chọn, tối đa tám chữ cái hoặc chữ số, và xem dòng ví dụ trước khi lưu.",
+      "Ở “Công trình”, đặt tiền tố mã khoản chi cho công trình đang chọn, tối đa tám chữ cái hoặc chữ số, và xem dòng ví dụ trước khi lưu.",
       "Ở “Công ty”, quản lý những công ty bạn thuộc về: thẻ thông tin của từng công ty, công ty nào là chính, hủy liên kết, và liên kết thêm một công ty bằng mã. Nếu bạn quản trị công ty đang chọn, chỗ này có thêm mã công ty, bảng thành viên và phương thức thanh toán của công ty đó.",
       "Ở “Thông báo”, dùng công tắc chính và các công tắc theo nhóm: “Trò chuyện nhóm”, “Chấm công”, “Công việc”, “Nhóm & quyền truy cập” và “Tiền”.",
       "Ở “Khóa API”, đặt tên rồi tạo một khóa để gọi API của Folio từ script của bạn: hãy sao chép ngay, vì khóa sẽ không bao giờ hiện lại. Thu hồi một khóa sẽ lập tức và vĩnh viễn dừng mọi tự động hóa đang dùng khóa đó.",

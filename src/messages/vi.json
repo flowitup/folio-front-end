@@ -358,7 +358,7 @@
     "deleteProjectTypePlaceholder": "Nhập đúng chữ bên trên để xác nhận",
     "deleteProjectError": "Không thể xóa công trình. Vui lòng thử lại.",
     "settingsTitle": "Cài đặt công trình",
-    "invoicePrefix": "Tiền tố số hóa đơn",
+    "invoicePrefix": "Tiền tố mã khoản chi",
     "invoicePrefixPlaceholder": "VD: ARC",
     "invoicePrefixHint": "Chỉ chữ in hoa và số (A-Z, 0-9). Tối đa 8 ký tự. Để trống để dùng mặc định \"INV\".",
     "invoicePrefixExample": "Xem trước: {prefix}-{year}-0001",
@@ -587,7 +587,7 @@
   "invoices": {
     "title": "Chi phí",
     "newInvoice": "Chi phí mới",
-    "invoiceNumber": "Số hóa đơn",
+    "invoiceNumber": "Mã",
     "type": "Loại",
     "types": {
       "released_funds": "Vốn giải ngân",
@@ -740,17 +740,17 @@
       "inactiveLabel": "{label} (không hoạt động)"
     },
     "refundHint": "Dùng đơn giá âm cho dòng trả hàng/giảm trừ và dương cho khoản tính phí; tổng là giá trị thực.",
-    "refundsInvoiceLabel": "Hóa đơn được trả hàng (Vật tư & dịch vụ)",
+    "refundsInvoiceLabel": "Khoản chi được trả hàng (Vật tư & dịch vụ)",
     "refundsInvoiceNone": "— không —",
     "refundOf": "Trả hàng cho {number}",
     "appliedTo": "Áp dụng cho {number}",
-    "errorRefundExceedsSource": "Khoản trả hàng vượt quá số tiền còn lại ({remaining}) của hóa đơn này.",
-    "errorAppliedExceedsTarget": "Số tiền avoir vượt quá tổng số tiền của hóa đơn được áp dụng.",
+    "errorRefundExceedsSource": "Khoản trả hàng vượt quá số tiền còn lại ({remaining}) của khoản chi này.",
+    "errorAppliedExceedsTarget": "Số tiền avoir vượt quá tổng số tiền của khoản chi được áp dụng.",
     "errorCompanyPaidRefundTracked": "Khoản chi này đang được theo dõi hoàn tiền nên không thể chuyển sang phương thức thanh toán của công ty. Hãy xóa trạng thái hoàn tiền trước.",
-    "errorUnlinkAvoirsFirst": "Hóa đơn này đang được áp dụng avoir. Hãy gỡ liên kết các avoir trước khi chuyển nó thành trả hàng hoặc vốn giải ngân.",
+    "errorUnlinkAvoirsFirst": "Khoản chi này đang được áp dụng avoir. Hãy gỡ liên kết các avoir trước khi chuyển nó thành trả hàng hoặc vốn giải ngân.",
     "errorRefundedLocked": "Chi phí này đã được hoàn tiền nên bị khóa. Hãy xóa trạng thái hoàn tiền trước khi sửa hoặc xóa chi phí.",
     "errorReturnTotalPositive": "Tổng của khoản trả hàng phải bằng 0 hoặc âm. Hãy nhập các dòng với số tiền âm.",
-    "errorUnlinkReturnsFirst": "Hóa đơn này có các khoản trả hàng liên kết. Hãy gỡ liên kết hoặc xóa chúng trước.",
+    "errorUnlinkReturnsFirst": "Khoản chi này có các khoản trả hàng liên kết. Hãy gỡ liên kết hoặc xóa chúng trước.",
     "settledVia": {
       "label": "Thanh toán qua",
       "cash": "Hoàn tiền mặt",
@@ -758,10 +758,10 @@
       "avoirBadge": "Avoir",
       "outstanding": "Avoir chưa áp dụng"
     },
-    "appliedToInvoiceLabel": "Áp dụng cho hóa đơn",
+    "appliedToInvoiceLabel": "Áp dụng cho khoản chi",
     "appliedToInvoiceNone": "— không —",
-    "appliedToMethodHint": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của hóa đơn đã chọn.",
-    "appliedToMethodHintWithLabel": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của hóa đơn đã chọn ({label}).",
+    "appliedToMethodHint": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của khoản chi đã chọn.",
+    "appliedToMethodHintWithLabel": "Phương thức thanh toán của khoản trả hàng sẽ theo phương thức của khoản chi đã chọn ({label}).",
     "paidWithAvoir": "Đã thanh toán bằng avoir {number} ({amount})",
     "errorServiceMonthNotAllowed": "Tháng thanh toán chỉ có thể được đặt cho chi phí nhân công.",
     "serviceMonthRequired": "Tháng thanh toán là bắt buộc đối với chi phí nhân công.",
@@ -844,14 +844,14 @@
       "badgeOutsideTotal": "Tiền mặt ứng trước · ngoài tổng"
     },
     "print": {
-      "heading": "Hóa đơn",
+      "heading": "Khoản chi",
       "loading": "Đang tải…",
       "loadError": "Không tải được chi phí: có thể đã bị xóa hoặc bạn không có quyền xem.",
       "back": "Quay lại chi phí",
       "project": "Công trình",
       "refund": "Hoàn tiền"
     },
-    "loadFailed": "Không tải được hóa đơn.",
+    "loadFailed": "Không tải được các khoản chi.",
     "loadListFailed": "Không tải được danh sách chi phí.",
     "loadForbidden": "Bạn không có quyền truy cập công trình này.",
     "deleteInvoiceFailed": "Không xóa được chi phí.",
@@ -1298,15 +1298,15 @@
       "descriptionTooLong": "Mô tả không được dài quá {max, number} ký tự.",
       "errorWorkerRequired": "Vui lòng chọn thợ",
       "errorAmountPositive": "Số tiền phải lớn hơn 0",
-      "expandInvoices": "Hiện hóa đơn",
-      "collapseInvoices": "Ẩn hóa đơn",
+      "expandInvoices": "Hiện khoản chi",
+      "collapseInvoices": "Ẩn khoản chi",
       "viewInExpenses": "Xem trong Chi phí",
       "unassignedTitle": "Chưa gán",
       "unassignedHint": "{n} chưa gán",
-      "invoiceCount": "{n} hóa đơn",
+      "invoiceCount": "{n} khoản chi",
       "assignWorker": "Gán thợ",
-      "assignedToast": "Đã gán hóa đơn",
-      "assignFailed": "Không thể gán hóa đơn",
+      "assignedToast": "Đã gán khoản chi",
+      "assignFailed": "Không thể gán khoản chi",
       "noMonthTitle": "Chưa có tháng",
       "assignToMonth": "Gán vào {month}",
       "assignOtherMonth": "Tháng khác…",
@@ -2049,11 +2049,11 @@
       "partialAddError": "Một số chi phí không thể được thêm vào. Vui lòng thử lại.",
       "columns": {
         "project": "Công trình",
-        "invoiceNumber": "Số hóa đơn",
+        "invoiceNumber": "Mã",
         "recipient": "Người nhận",
         "issueDate": "Ngày phát hành",
         "total": "Tổng tiền",
-        "invoice": "Hóa đơn",
+        "invoice": "Hóa đơn nhà cung cấp",
         "refundedBy": "Được hoàn bởi",
         "status": "Trạng thái",
         "actions": "Thao tác",
@@ -2062,7 +2062,7 @@
       },
       "attachments": {
         "count": "{n} tệp",
-        "none": "Không có tệp hóa đơn"
+        "none": "Không có tệp hóa đơn nhà cung cấp"
       },
       "status": {
         "refundable": "Có thể hoàn tiền",
@@ -2078,7 +2078,7 @@
       },
       "dialog": {
         "title": "Thêm chi phí hoàn tiền",
-        "search": "Tìm theo công trình, số hóa đơn hoặc người nhận…",
+        "search": "Tìm theo công trình, mã hoặc người nhận…",
         "confirm": "Thêm đã chọn",
         "cancel": "Hủy",
         "empty": "Không tìm thấy chi phí phù hợp."
@@ -2105,7 +2105,7 @@
       },
       "paidByLine": "Người trả: {payer}",
       "filters": {
-        "search": "Số hóa đơn, nhà cung cấp, công trình, người trả…",
+        "search": "Mã, nhà cung cấp, công trình, người trả…",
         "allStatuses": "Tất cả trạng thái",
         "allProjects": "Tất cả công trình",
         "noResults": "Không có khoản chi nào khớp với bộ lọc."

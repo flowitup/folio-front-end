@@ -3757,5 +3757,14 @@
   },
   "mediaTabs": {
     "title": "Ảnh & tài liệu"
+  },
+  "grantsRoleBase": {
+    "title": "Vai trò {role} đã có trên công trình được giao",
+    "has": "Có",
+    "hasNot": "Không"
+  },
+  "offlinePage": {
+    "title": "Mất mạng",
+    "body": "Chưa mở được trang này vì mất mạng. Khi có mạng lại, bấm Thử lại."
   }
 }

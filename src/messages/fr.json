@@ -3757,5 +3757,14 @@
   },
   "mediaTabs": {
     "title": "Photos et documents"
+  },
+  "grantsRoleBase": {
+    "title": "Le rôle {role} a déjà, sur les chantiers attribués",
+    "has": "Oui",
+    "hasNot": "Non"
+  },
+  "offlinePage": {
+    "title": "Pas de connexion",
+    "body": "Cette page n'a pas pu s'ouvrir : la connexion est perdue. Une fois la connexion revenue, appuyez sur Réessayer."
   }
 }

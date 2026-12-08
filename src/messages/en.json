@@ -3757,5 +3757,14 @@
   },
   "mediaTabs": {
     "title": "Photos & documents"
+  },
+  "grantsRoleBase": {
+    "title": "The {role} role already has, on the sites they are assigned to",
+    "has": "Yes",
+    "hasNot": "No"
+  },
+  "offlinePage": {
+    "title": "No connection",
+    "body": "This page could not open because the connection is lost. When you are back online, press Try again."
   }
 }

@@ -167,7 +167,7 @@ function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
           {t("loadingLabor")}
         </p>
       ) : (
-        <svg viewBox={`0 0 ${L_W} ${L_H}`} className="block h-auto w-full" role="group" aria-label={t("laborChartTitle")}>
+        <svg viewBox={`0 0 ${L_W} ${L_H}`} className="mx-auto block h-auto w-full max-w-[480px]" role="group" aria-label={t("laborChartTitle")}>
           <line x1={0} x2={L_W} y1={L_BASE} y2={L_BASE} stroke="var(--line)" strokeWidth={1} />
           {points.map((p, i) => {
             const cx = step * i + step / 2;

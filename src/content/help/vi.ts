@@ -322,7 +322,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Tích những khoản cần theo dõi rồi thêm vào.",
       "Đặt trạng thái cho từng dòng: “Có thể hoàn tiền”, “Đang chờ hoàn tiền”, được công ty hoàn, được ngân hàng hoàn, hay được cả hai — hoặc gỡ đánh dấu hẳn.",
       "Mở tệp đính kèm của một chi phí từ cột hóa đơn để kiểm tra giấy tờ.",
-      "Đọc các số tổng: tổng đã hoàn, công ty đã hoàn, ngân hàng đã hoàn, và số vẫn còn chờ hoàn.",
+      "Đọc các số tổng: tổng đã hoàn, công ty đã hoàn, ngân hàng đã hoàn, chờ công ty hoàn và chờ ngân hàng hoàn.",
     ],
     whoCanDoIt: "Chỉ quản trị viên công ty.",
     gotchas: [

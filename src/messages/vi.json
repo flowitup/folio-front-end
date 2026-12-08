@@ -811,8 +811,8 @@
       "unfunded": "chưa được cấp vốn",
       "outstandingAvoirs": "{n, plural, other {# avoir chưa áp dụng}}",
       "pendingRefunds": "Hoàn tiền đang chờ",
-      "refundableByCompany": "Chờ hoàn · công ty",
-      "refundableByBank": "Chờ hoàn · ngân hàng",
+      "refundableByCompany": "Chờ công ty hoàn",
+      "refundableByBank": "Chờ ngân hàng hoàn",
       "vsMonth": "{delta} so với {month}",
       "vsMonthToDate": "{delta} so với 1–{day} {month}",
       "noSpendMonth": "Chưa có khoản chi tháng {m}",
@@ -828,8 +828,8 @@
       "cashAdvance": "trong đó {amount} tiền mặt ứng trước",
       "noPurse": "Không thuộc quỹ nào",
       "noPurseSpend": "{n} khoản chi không thuộc quỹ nào (không có phương thức thanh toán của công ty hoặc cá nhân) · {amount}",
-      "refundableCountCompany": "{n, plural, other {# khoản chờ hoàn · công ty}}",
-      "refundableCountBank": "{n, plural, other {# khoản chờ hoàn · ngân hàng}}"
+      "refundableCountCompany": "{n, plural, other {# khoản chờ công ty hoàn}}",
+      "refundableCountBank": "{n, plural, other {# khoản chờ ngân hàng hoàn}}"
     },
     "byWorker": {
       "totalPaid": "Tổng đã trả",
@@ -2087,10 +2087,10 @@
         "refundedTotal": "Tổng đã hoàn",
         "refundedByCompany": "Công ty đã hoàn",
         "refundedByBank": "Ngân hàng đã hoàn",
-        "refundable": "Chờ hoàn · công ty",
-        "bankOutstanding": "Chờ hoàn · ngân hàng",
+        "refundable": "Chờ công ty hoàn",
+        "bankOutstanding": "Chờ ngân hàng hoàn",
         "refundableHint": "Số công ty còn nợ, kể cả khoản chi chỉ mới được ngân hàng hoàn. Nhấn để lọc.",
-        "bankOutstandingHint": "Số ngân hàng chưa hoàn. Một khoản chi có thể được cả hai nợ: đừng cộng lại. Nhấn để lọc.",
+        "bankOutstandingHint": "Số ngân hàng chưa hoàn. Một khoản chi có thể được cả hai nợ. Nhấn để lọc.",
         "companyShare": "{percent}% công ty",
         "bothShare": "{percent}% cả hai",
         "bankShare": "{percent}% ngân hàng"

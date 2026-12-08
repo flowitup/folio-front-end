@@ -26,6 +26,9 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type Ask = (go: () => void) => boolean;
 
+/** After "Rời đi", how long the move has to take the form off screen before the guard is back. */
+export const LEAVE_RELEASE_MS = 1500;
+
 // The guarded form on screen, if any (one form page at a time).
 let activeGuard: Ask | null = null;
 
@@ -62,8 +65,17 @@ export function useUnsavedChangesGuard(isDirty: boolean): {
   const t = useTranslations("common.unsavedChanges");
   const [pending, setPending] = useState<(() => void) | null>(null);
   const dirty = useRef(isDirty);
-  // Set once the user chose "Rời đi": the navigation that follows is not asked again.
+  // Set once the user chose "Rời đi": the navigation that follows is not asked
+  // again. Released if the form is still on screen a moment later (the move
+  // failed, or stayed on this route), so later input is guarded again.
   const leaving = useRef(false);
+  const release = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (release.current) clearTimeout(release.current);
+    },
+    []
+  );
 
   useEffect(() => {
     dirty.current = isDirty;
@@ -140,6 +152,10 @@ export function useUnsavedChangesGuard(isDirty: boolean): {
         leaving.current = true;
         setPending(null);
         go?.();
+        if (release.current) clearTimeout(release.current);
+        release.current = setTimeout(() => {
+          leaving.current = false;
+        }, LEAVE_RELEASE_MS);
       }}
       data-testid="unsaved-changes-dialog"
     />

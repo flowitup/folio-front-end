@@ -8,6 +8,7 @@ import { render, screen, fireEvent, waitFor, within, act } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 import viMessages from "@/messages/vi.json";
 import {
+  LEAVE_RELEASE_MS,
   requestLeave,
   useDirtySnapshot,
   useUnsavedChangesGuard,
@@ -135,6 +136,32 @@ describe("useUnsavedChangesGuard: links", () => {
     expect(clickLink("Same page").defaultPrevented).toBe(false);
     expect(clickLink("New tab").defaultPrevented).toBe(false);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("useUnsavedChangesGuard: after “Rời đi”", () => {
+  it("asks again if the form is still on screen once the move had its time (a failed or same-route move)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderForm();
+      type("Nguyễn Văn A");
+      const go = vi.fn();
+      act(() => requestLeave(go));
+      fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Rời đi" }));
+      expect(go).toHaveBeenCalledTimes(1);
+      // Right after "Rời đi", the move itself is not asked again.
+      act(() => requestLeave(go));
+      expect(go).toHaveBeenCalledTimes(2);
+      // The form is still here later: unsaved input is guarded again.
+      act(() => {
+        vi.advanceTimersByTime(LEAVE_RELEASE_MS + 10);
+      });
+      act(() => requestLeave(go));
+      expect(go).toHaveBeenCalledTimes(2);
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

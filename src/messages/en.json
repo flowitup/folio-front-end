@@ -238,7 +238,8 @@
     },
     "bankRelease": {
       "headlineNoDraws": "remaining of <c>{credit}</c> credit · nothing drawn yet",
-      "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}"
+      "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}",
+      "customerPaidBankRefunded": "refunded by the bank {amount}"
     }
   },
   "projects": {
@@ -331,7 +332,12 @@
       "settingsCardTitle": "Project budget / credit",
       "settingsCardHint": "Initial amount granted by the bank. Funds releases are deducted from it.",
       "headlineMetaOver": "over the <c>{credit}</c> credit · <p>{pct}</p> released",
-      "drawsMetaSingle": "{count, plural, one {# draw} other {# draws}} · {month}"
+      "drawsMetaSingle": "{count, plural, one {# draw} other {# draws}} · {month}",
+      "drawKind": {
+        "manual": "Release",
+        "bank_refund": "Bank refund of an expense",
+        "client_payment": "Client payment · refunded to the client by the bank"
+      }
     },
     "team": "Team",
     "openDashboard": "Open dashboard",
@@ -917,6 +923,17 @@
         "awaitingBank": "Awaiting bank refund",
         "items": "{n, plural, one {# item} other {# items}}"
       }
+    },
+    "bankTick": {
+      "label": "Bank refunded the client",
+      "help": "When ticked, this payment is taken off the bank credit still to be released.",
+      "caption": "Ticked by {name} · {date}",
+      "captionNoName": "Ticked · {date}",
+      "ticked": "Ticked: the bank refunded the client.",
+      "unticked": "Tick removed.",
+      "saveFailed": "Not saved.",
+      "offline": "Not saved: no network",
+      "stamp": "Bank refunded client"
     }
   },
   "planning": {

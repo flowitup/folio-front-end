@@ -238,7 +238,8 @@
     },
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
-      "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}"
+      "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",
+      "customerPaidBankRefunded": "remboursé par la banque {amount}"
     }
   },
   "projects": {
@@ -331,7 +332,12 @@
       "settingsCardTitle": "Budget / crédit du chantier",
       "settingsCardHint": "Montant initial accordé par la banque. Les déblocages de fonds en sont déduits.",
       "headlineMetaOver": "au-delà des <c>{credit}</c> de crédit · <p>{pct}</p> débloqués",
-      "drawsMetaSingle": "{count, plural, one {# déblocage} other {# déblocages}} · {month}"
+      "drawsMetaSingle": "{count, plural, one {# déblocage} other {# déblocages}} · {month}",
+      "drawKind": {
+        "manual": "Déblocage",
+        "bank_refund": "Remboursement d'une dépense par la banque",
+        "client_payment": "Paiement client · remboursé au client par la banque"
+      }
     },
     "team": "Équipe",
     "openDashboard": "Ouvrir le tableau de bord",
@@ -917,6 +923,17 @@
         "awaitingBank": "À rembourser par la banque",
         "items": "{n, plural, one {# élément} other {# éléments}}"
       }
+    },
+    "bankTick": {
+      "label": "La banque a remboursé le client",
+      "help": "Une fois cochée, ce paiement est déduit du crédit bancaire restant à débloquer.",
+      "caption": "Cochée par {name} · {date}",
+      "captionNoName": "Cochée · {date}",
+      "ticked": "Cochée : la banque a remboursé le client.",
+      "unticked": "Coche retirée.",
+      "saveFailed": "Non enregistré.",
+      "offline": "Non enregistré : pas de réseau",
+      "stamp": "Remboursé par la banque"
     }
   },
   "planning": {

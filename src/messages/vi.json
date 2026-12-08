@@ -238,7 +238,8 @@
     },
     "bankRelease": {
       "headlineNoDraws": "còn lại trên <c>{credit}</c> tín dụng · chưa giải ngân",
-      "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn"
+      "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",
+      "customerPaidBankRefunded": "ngân hàng đã hoàn {amount}"
     }
   },
   "projects": {
@@ -331,7 +332,12 @@
       "settingsCardTitle": "Ngân sách / tín dụng ngân hàng của công trình",
       "settingsCardHint": "Số tiền ban đầu ngân hàng cấp. Các khoản giải ngân sẽ được trừ vào số này.",
       "headlineMetaOver": "vượt hạn mức <c>{credit}</c> tín dụng · đã giải ngân <p>{pct}</p>",
-      "drawsMetaSingle": "{count, plural, other {# lần giải ngân}} · {month}"
+      "drawsMetaSingle": "{count, plural, other {# lần giải ngân}} · {month}",
+      "drawKind": {
+        "manual": "Giải ngân",
+        "bank_refund": "Ngân hàng hoàn chi phí",
+        "client_payment": "Khách trả · ngân hàng đã hoàn cho khách"
+      }
     },
     "team": "Đội",
     "openDashboard": "Mở tổng quan",
@@ -917,6 +923,17 @@
         "awaitingBank": "Chờ ngân hàng hoàn",
         "items": "{n, plural, other {# khoản}}"
       }
+    },
+    "bankTick": {
+      "label": "Ngân hàng đã hoàn cho khách",
+      "help": "Khi đánh dấu, khoản này được trừ vào “Chưa giải ngân”.",
+      "caption": "Đã đánh dấu bởi {name} · {date}",
+      "captionNoName": "Đã đánh dấu · {date}",
+      "ticked": "Đã đánh dấu: ngân hàng đã hoàn cho khách.",
+      "unticked": "Đã bỏ đánh dấu.",
+      "saveFailed": "Chưa lưu được.",
+      "offline": "Chưa lưu được vì mất mạng",
+      "stamp": "NH đã hoàn cho khách"
     }
   },
   "planning": {

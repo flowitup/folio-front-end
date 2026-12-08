@@ -35,6 +35,7 @@ import {
   refundStatusI18nKey,
 } from "@/lib/invoices/refundable-status-display";
 import {
+  countsTowardSpend,
   groupInvoicesByMonth,
   ledgerTypeOf,
   monthKeyForInvoice,
@@ -49,6 +50,7 @@ import {
   readExpenseListFilters,
 } from "@/lib/invoices/expense-filters";
 import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
+import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 
 type TabType = "all" | InvoiceType;
 type SortKey = "date" | "payee" | "amount";
@@ -103,6 +105,10 @@ export default function InvoicesPage() {
   const tBuiltins = useTranslations("paymentMethods.builtins");
   const { ask, dialog: confirmDialog } = useConfirm();
   const locale = useLocale();
+  // A month stamp or a month header starts its own line, so it starts with a
+  // capital ("Tháng 11 năm 2026", "Novembre 2026"); the formatter keeps the
+  // lower case it needs inside a sentence.
+  const monthLabel = (month: string) => capitalizeFirst(formatMonthYear(month, locale), locale);
   const params = useParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -228,6 +234,10 @@ export default function InvoicesPage() {
     () => (activeTab === "all" ? matchingRows : matchingRows.filter((inv) => ledgerTypeOf(inv) === activeTab)),
     [matchingRows, activeTab]
   );
+  const searchSpend = useMemo(() => {
+    const spend = invoices.filter((inv) => countsTowardSpend(inv.type));
+    return { n: spend.length, sum: spend.reduce((total, inv) => total + inv.total_amount, 0) };
+  }, [invoices]);
   const tabCounts = useMemo(() => {
     const counts = new Map<TabType, number>([["all", matchingRows.length]]);
     for (const inv of matchingRows) {
@@ -424,9 +434,13 @@ export default function InvoicesPage() {
   // Month → category sections for the "all" tab, computed client-side over
   // whatever the fetch returned (tag filters compose for free). Labor buckets
   // by service_month (fallback issue_date), everything else by issue_date.
+  // "Ngày" ascending lists the months oldest first too, so the whole list is
+  // in date order, as its header says.
+  const monthGroups = activeTab === "all" ? groupInvoicesByMonth(invoices) : [];
+  if (sort.key === "date" && sort.dir === "asc") monthGroups.reverse();
   const sections: TableSection[] =
     activeTab === "all"
-      ? groupInvoicesByMonth(invoices).flatMap((mg) =>
+      ? monthGroups.flatMap((mg) =>
           mg.categories.map((c, idx) => ({
             key: `${mg.monthKey}-${c.type}`,
             monthKey: mg.monthKey,
@@ -573,7 +587,7 @@ export default function InvoicesPage() {
       {summary && hasRowFilter && (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="expense-filter-chips">
           <span style={{ color: "var(--muted)" }}>{t("filters.label")}</span>
-          {urlFilters.month && <span className="stamp">{formatMonthYear(urlFilters.month, locale)}</span>}
+          {urlFilters.month && <span className="stamp">{monthLabel(urlFilters.month)}</span>}
           {urlFilters.purse && <span className="stamp">{t(`filters.purse.${urlFilters.purse}`)}</span>}
           <button
             type="button"
@@ -585,13 +599,13 @@ export default function InvoicesPage() {
         </div>
       )}
 
-      {/* What the search found: count and sum of the rows shown. */}
-      {summary && searching && invoices.length > 0 && (
+      {/* What the search found: count and sum of the expenses among the rows
+          shown, by the month headers' rule (releases and cash advances are money
+          in, never added to spend; returns net it down). A search that found no
+          expense (only releases) shows no line rather than "0 khoản chi". */}
+      {summary && searching && searchSpend.n > 0 && (
         <p className="text-[13px]" style={{ color: "var(--muted)" }} role="status" data-testid="expense-search-result">
-          {t("listFirst.searchResult", {
-            n: invoices.length,
-            sum: formatEUR(invoices.reduce((total, inv) => total + inv.total_amount, 0)),
-          })}
+          {t("listFirst.searchResult", { n: searchSpend.n, sum: formatEUR(searchSpend.sum) })}
         </p>
       )}
 
@@ -709,7 +723,7 @@ export default function InvoicesPage() {
                             ) : (
                               <ChevronDown size={14} style={{ color: "var(--muted)" }} aria-hidden="true" />
                             )}
-                            {formatMonthYear(monthHeader.monthKey, locale)}
+                            {monthLabel(monthHeader.monthKey)}
                           </button>
                         </h3>
                         {/* Expenses-only figure: released-funds rows sit in the
@@ -857,7 +871,7 @@ export default function InvoicesPage() {
                                       ) : (
                                         <ChevronDown size={14} style={{ color: "var(--muted)" }} aria-hidden="true" />
                                       )}
-                                      {formatMonthYear(monthHeader.monthKey, locale)}
+                                      {monthLabel(monthHeader.monthKey)}
                                       <span style={{ fontWeight: 500, color: "var(--muted)" }}>
                                         · {t("monthEntries", { n: monthHeader.count })}
                                       </span>
@@ -974,7 +988,7 @@ export default function InvoicesPage() {
                                         style={{ fontSize: 10, verticalAlign: "middle" }}
                                         data-testid="labor-service-month-desktop"
                                       >
-                                        {formatMonthYear(invoice.service_month, locale)}
+                                        {monthLabel(invoice.service_month)}
                                       </span>
                                     )}
                                     {/* A return row always sits under its type's stamp (month

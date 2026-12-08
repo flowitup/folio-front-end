@@ -9,6 +9,7 @@ import {
   refundStatusI18nKey,
 } from "@/lib/invoices/refundable-status-display";
 import { formatDate, formatMonthYear } from "@/lib/utils/formatters";
+import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 import { RefundSourceIndicator } from "@/components/invoices/refund-source-indicator";
 import { TruncatedStamp } from "@/components/invoices/truncated-stamp";
 import { highlightRowTint } from "@/lib/invoices/highlight-colors";
@@ -114,7 +115,7 @@ export function InvoiceMobileCard({
               )}
             {invoice.type === "labor" && invoice.service_month && (
               <span className="stamp" data-testid="mobile-card-service-month">
-                {formatMonthYear(invoice.service_month, locale)}
+                {capitalizeFirst(formatMonthYear(invoice.service_month, locale), locale)}
               </span>
             )}
             {invoice.refundable_status != null && companyName ? (

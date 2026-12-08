@@ -15,14 +15,16 @@ import type { Invoice } from "@/types/invoice";
 // ── Module mocks ──────────────────────────────────────────────────────────────
 
 // Keys come back as "namespace.key", with their params as JSON so a test can
-// read the count and the sum it was given.
+// read the count and the sum it was given. The UI language is "en" unless a
+// test sets another (month names are lower case in vi and fr).
+const { uiLocale } = vi.hoisted(() => ({ uiLocale: { current: "en" } }));
 vi.mock("next-intl", () => ({
   useTranslations:
     (namespace?: string) => (key: string, params?: Record<string, unknown>) => {
       const full = namespace ? `${namespace}.${key}` : key;
       return params ? `${full} ${JSON.stringify(params)}` : full;
     },
-  useLocale: () => "en",
+  useLocale: () => uiLocale.current,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -130,6 +132,7 @@ const RELEASE = makeInvoice({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  uiLocale.current = "en";
   vi.mocked(useParams).mockReturnValue({ id: "proj-lf-1", locale: "en" });
   vi.mocked(useSearchParams).mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -237,6 +240,38 @@ describe("Chi phí list first — search (L46)", () => {
     await waitFor(() => expect(rowNumbers(table)).toEqual(["VIT-2026-0092"]));
     fireEvent.change(input, { target: { value: "2 755,2" } });
     await waitFor(() => expect(rowNumbers(table)).toEqual(["VIT-2026-0091"]));
+  });
+
+  it("sums the expenses only when the search also finds a release and a cash advance [TL wave 2, must-fix 1]", async () => {
+    const expense = makeInvoice({ id: "x-exp", invoice_number: "VIT-2026-0091", type: "materials_services", recipient_name: "Cedeo", issue_date: "2026-06-07", total_amount: 2755.2 });
+    const release = makeInvoice({ id: "x-rel", invoice_number: "VIT-2026-0090", type: "released_funds", recipient_name: "Banque", issue_date: "2026-06-05", total_amount: 10000 });
+    const advance = makeInvoice({ id: "x-adv", invoice_number: "VIT-2026-0089", type: "released_funds", is_cash_advance: true, recipient_name: "Công ty", issue_date: "2026-06-04", total_amount: 500 });
+    const refund = makeInvoice({ id: "x-ret", invoice_number: "VIT-2026-0088", type: "return", recipient_name: "Cedeo", issue_date: "2026-06-03", total_amount: -55.2 });
+    mockFetch.mockResolvedValue({
+      invoices: [expense, release, advance, refund],
+      total: 4,
+      funds_released_total: 10000,
+      funds_released_company_total: 10000,
+      funds_released_personal_total: 0,
+      company_spent_total: 2700,
+      personal_spent_total: 0,
+      company_name: "ACME SARL",
+    });
+    const table = await renderLoaded();
+    fireEvent.change(screen.getByTestId("expense-search-input"), { target: { value: "2026" } });
+    // "Tất cả" shows the four rows the search found…
+    await waitFor(() => expect(within(table).getAllByTestId(/^invoice-row-toggle-/)).toHaveLength(4));
+    // …and the line counts and adds the two expense rows (a return nets the spend
+    // down), never the release (10 000,00) nor the cash advance (500,00).
+    const result = screen.getByTestId("expense-search-result");
+    expect(result.textContent).toContain('"n":2');
+    expect(result.textContent).toMatch(/"sum":"2\u202f700,00\u00a0€"/);
+    expect(result.textContent).not.toMatch(/12\u202f700,00|13\u202f200,00|3\u202f200,00/);
+    // The release tab: the search finds the release only, so there is no
+    // "khoản chi" line at all.
+    fireEvent.click(screen.getByRole("button", { name: "invoices.types.released_funds 1" }));
+    await waitFor(() => expect(within(table).getAllByTestId(/^invoice-row-toggle-/)).toHaveLength(1));
+    expect(screen.queryByTestId("expense-search-result")).not.toBeInTheDocument();
   });
 
   it("says when nothing matches and clears the search", async () => {
@@ -365,6 +400,35 @@ describe("Chi phí list first — sort (L48)", () => {
     expect(screen.getByTestId("invoices-sort-amount").closest("th")).toHaveAttribute("aria-sort", "ascending");
   });
 
+  it("date ascending lists the months oldest first too [TL wave 2, must-fix 3]", async () => {
+    const may = makeInvoice({ id: "m-d", invoice_number: "VIT-2026-0090", type: "materials_services", recipient_name: "Leroy Merlin", issue_date: "2026-05-20", total_amount: 80 });
+    const mayLabor = makeInvoice({ id: "m-e", invoice_number: "VIT-2026-0089", type: "labor", recipient_name: "Khánh", issue_date: "2026-05-02", total_amount: 1110 });
+    mockFetch.mockResolvedValue({
+      invoices: [A, B, C, may, mayLabor],
+      total: 5,
+      funds_released_total: 0,
+      funds_released_company_total: 0,
+      funds_released_personal_total: 0,
+      company_spent_total: 4295.2,
+      personal_spent_total: 0,
+      company_name: "ACME SARL",
+    });
+    const table = await renderLoaded();
+    // Default: June (newest first), then May.
+    expect(order(table)).toEqual(["m-c", "m-b", "m-a", "m-e", "m-d"]);
+    fireEvent.click(screen.getByTestId("invoices-sort-date"));
+    expect(screen.getByTestId("invoices-sort-date").closest("th")).toHaveAttribute("aria-sort", "ascending");
+    // Ascending: May before June; inside a month the type bands keep their
+    // order (pay, then materials) and the rows run from the 1st.
+    expect(order(table)).toEqual(["m-e", "m-d", "m-a", "m-b", "m-c"]);
+    const headers = within(table).getAllByRole("heading", { level: 3 }).map((h) => h.textContent ?? "");
+    expect(headers[0]).toMatch(/^May 2026/);
+    expect(headers[1]).toMatch(/^June 2026/);
+    // A third click goes back to newest first, months included.
+    fireEvent.click(screen.getByTestId("invoices-sort-date"));
+    expect(order(table)).toEqual(["m-c", "m-b", "m-a", "m-e", "m-d"]);
+  });
+
   it("sorts by payee from A, and keeps the search", async () => {
     const table = await renderLoaded();
     fireEvent.click(screen.getByTestId("invoices-sort-payee"));
@@ -372,5 +436,40 @@ describe("Chi phí list first — sort (L48)", () => {
     fireEvent.change(screen.getByTestId("expense-search-input"), { target: { value: "p" } });
     // "p" matches Point P and Brico Dépôt (payee), not Cedeo.
     await waitFor(() => expect(order(table)).toEqual(["m-b", "m-a"]));
+  });
+});
+
+describe("Chi phí — month stamps and headers start with a capital [TL wave 2, must-fix 2]", () => {
+  const labor = makeInvoice({ id: "cap-lab", invoice_number: "VIT-2026-0040", type: "labor", recipient_name: "Vũ Đình Khánh", issue_date: "2026-07-02", service_month: "2026-06-01", total_amount: 1110 });
+  const cedeo = makeInvoice({ id: "cap-ced", invoice_number: "VIT-2026-0091", type: "materials_services", recipient_name: "Cedeo", issue_date: "2026-06-07", total_amount: 2755.2 });
+
+  beforeEach(() => {
+    mockFetch.mockResolvedValue({
+      invoices: [labor, cedeo],
+      total: 2,
+      funds_released_total: 0,
+      funds_released_company_total: 0,
+      funds_released_personal_total: 0,
+      company_spent_total: 3865.2,
+      personal_spent_total: 0,
+      company_name: "ACME SARL",
+    });
+  });
+
+  it.each([
+    ["vi", "Tháng 6 năm 2026"],
+    ["fr", "Juin 2026"],
+  ])("%s: the month header, the filter stamp and the pay row's stamp", async (locale, june) => {
+    uiLocale.current = locale;
+    vi.mocked(useSearchParams).mockReturnValue(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { get: (k: string) => (k === "month" ? "2026-06" : null), toString: () => "month=2026-06" } as any,
+    );
+    const table = await renderLoaded();
+    const header = within(table).getAllByRole("heading", { level: 3 })[0];
+    expect(header.textContent?.startsWith(june)).toBe(true);
+    const chips = screen.getByTestId("expense-filter-chips");
+    expect(within(chips).getByText(june)).toHaveClass("stamp");
+    expect(within(table).getByTestId("labor-service-month-desktop").textContent).toBe(june);
   });
 });

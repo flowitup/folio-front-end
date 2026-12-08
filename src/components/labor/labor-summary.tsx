@@ -23,6 +23,9 @@ import { resolveDefaultRoleI18nKey } from "@/lib/utils/default-role-names";
 import { findMonthBucket } from "@/components/labor/labor-payments-tab-state";
 import { PaidSplitCaption } from "@/components/labor/paid-split-caption";
 import { monthSettlement } from "@/lib/labor/month-settlement";
+import { formatClosureMonth, unsettledPaymentCount } from "@/lib/labor/month-closure";
+import { MonthClosurePanel } from "@/components/labor/month-closure-panel";
+import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
 
 interface LaborSummaryProps {
   projectId: string;
@@ -172,6 +175,7 @@ export function LaborSummary({
   const t = useTranslations("labor");
   const tRole = useTranslations("labor.role.defaults");
   const locale = useLocale();
+  const { closureFor } = useLaborMonthClosures();
   const [exportOpen, setExportOpen] = useState(false);
   // Payment notes written on the Payments tab (one per worker per month),
   // keyed "YYYY-MM|workerId" and shown read-only next to each worker row.
@@ -482,6 +486,17 @@ export function LaborSummary({
         </div>
       )}
 
+      {/* "Chốt tháng" for the viewed month: close button + checklist, or the
+          closed badge, reopen, and the changes made after closing. */}
+      {!isAllHistory && (
+        <MonthClosurePanel
+          projectId={projectId}
+          month={month}
+          owed={summary ? footerBalance : null}
+          unsettledPayments={unsettledPaymentCount(paymentsSummary, month)}
+        />
+      )}
+
       {/* Summary table */}
       <div className="folio-card overflow-hidden">
         <div
@@ -547,10 +562,11 @@ export function LaborSummary({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              {/* Phones drop the crew avatars (3rd column) and the cost bar
-                  (5th) so TOTAL and PAID fit without a sideways scroll. */}
+              {/* Phones drop the crew avatars (3rd column); below 1280px the cost
+                  bar (5th) goes too, so TOTAL and PAID fit without a sideways scroll
+                  on tablets and small laptops. */}
               <table
-                className="ledger [&_tr>*:nth-child(3)]:hidden [&_tr>*:nth-child(5)]:hidden sm:[&_tr>*:nth-child(3)]:table-cell sm:[&_tr>*:nth-child(5)]:table-cell"
+                className="ledger [&_tr>*:nth-child(3)]:hidden [&_tr>*:nth-child(5)]:hidden sm:[&_tr>*:nth-child(3)]:table-cell xl:[&_tr>*:nth-child(5)]:table-cell"
                 data-testid="labor-monthly-table"
               >
                 <thead>
@@ -587,6 +603,7 @@ export function LaborSummary({
                     // anomalous even mid-month, so the current month is not
                     // excluded. Same 1-cent epsilon as the shortfall check.
                     const showOverpaidWarning = monthOverpay > 0.01;
+                    const closure = closureFor(ym);
                     const rows: React.ReactNode[] = [
                       <tr
                         key={`row-${ym}`}
@@ -646,6 +663,17 @@ export function LaborSummary({
                           >
                             {formatYearMonthLabel(row, locale)}
                           </button>
+                          {closure && (
+                            <span
+                              className={`stamp num ml-2 whitespace-nowrap ${closure.edited_after_close > 0 ? "warning" : "positive"}`}
+                              title={t("monthClose.closedBadge", { month: formatClosureMonth(ym) })}
+                              data-testid={`month-closed-stamp-${ym}`}
+                            >
+                              {closure.edited_after_close > 0
+                                ? t("monthClose.closedStampEdited", { count: closure.edited_after_close })
+                                : t("monthClose.closedStamp")}
+                            </span>
+                          )}
                           {(showUnpaidWarning || showOverpaidWarning) && (
                             // Under the month on a phone, beside it from sm up; a stamp
                             // never wraps inside its pill.

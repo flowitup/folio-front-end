@@ -17,6 +17,8 @@ vi.mock("@/lib/api/task-api", () => ({ fetchTasks: vi.fn().mockResolvedValue([])
 vi.mock("@/lib/api/labor", () => ({
   fetchLaborMonthlySummary: vi.fn().mockResolvedValue({ rows: [] }),
   fetchLaborPaymentsSummary: vi.fn().mockResolvedValue({ months: [] }),
+  // The company view also reads each project's closed labor months (#353).
+  fetchLaborMonthClosures: vi.fn().mockResolvedValue([]),
 }));
 
 const project = (id: string, name: string): Project =>

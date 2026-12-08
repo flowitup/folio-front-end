@@ -214,6 +214,18 @@ describe("LaborPaymentsTab — default month + merged rows", () => {
   });
 });
 
+describe("LaborPaymentsTab — month picker name (J1-015)", () => {
+  it("is named by the month it shows, so the spoken name holds the visible text", async () => {
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
+    await screen.findByTestId("row-w1");
+    const trigger = document.querySelector<HTMLButtonElement>(".folio-month-picker");
+    expect(trigger).not.toBeNull();
+    expect(trigger!.hasAttribute("aria-label")).toBe(false);
+    expect(trigger!.textContent).toBe("July 2026");
+    expect(screen.getByRole("button", { name: "July 2026" })).toBe(trigger);
+  });
+});
+
 describe("LaborPaymentsTab — record payment dialog wiring", () => {
   it("header button opens the dialog with no worker preselected", async () => {
     render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);

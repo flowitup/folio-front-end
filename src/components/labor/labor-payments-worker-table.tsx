@@ -76,9 +76,11 @@ export function LaborPaymentsWorkerTable({
         <h3 className="font-display text-[18px] font-medium tracking-tight">{t("tab")}</h3>
         <div className="flex items-center gap-2">
           {/* The app's own month picker (the hidden <input type="month"> +
-              showPicker() did nothing in Firefox and Safari on macOS). */}
+              showPicker() did nothing in Firefox and Safari on macOS).
+              Named by the month it shows ("tháng 12 năm 2026"), so the
+              spoken name holds the visible text (J1-015, WCAG 2.5.3). */}
           <MonthPickerPopover value={month} onChange={(v) => v && onMonthChange(v)}>
-            <button type="button" className="folio-month-picker" aria-label={tLabor("filterMonth")}>
+            <button type="button" className="folio-month-picker">
               <Calendar size={14} aria-hidden="true" />
               <span className="num">{periodLabel}</span>
               <ChevronDown size={14} aria-hidden="true" style={{ color: "var(--muted)", marginLeft: 2 }} />

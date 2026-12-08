@@ -3990,7 +3990,14 @@
         "cash_advanced": "{amount} cash advanced",
         "company_left": "{amount} left in the company purse",
         "personal_left": "{amount} left in the personal purse"
-      }
+      },
+      "subtitle": "{site} · from the start of the site to {date} · unit: euro",
+      "table": {
+        "from": "From",
+        "to": "To",
+        "amount": "Amount"
+      },
+      "pendingTitle": "Refunds waiting"
     }
   },
   "dateField": {

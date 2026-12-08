@@ -3990,7 +3990,14 @@
         "cash_advanced": "{amount} d'avances en espèces",
         "company_left": "{amount} restant dans la caisse entreprise",
         "personal_left": "{amount} restant dans la caisse perso"
-      }
+      },
+      "subtitle": "{site} · depuis le début du chantier jusqu’au {date} · unité : euro",
+      "table": {
+        "from": "De",
+        "to": "Vers",
+        "amount": "Montant"
+      },
+      "pendingTitle": "Remboursements en attente"
     }
   },
   "dateField": {

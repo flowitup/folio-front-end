@@ -20,7 +20,18 @@ export function DiagramShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function DiagramHeading({ title, site, asOf }: { title: string; site: string; asOf: Date }) {
+export function DiagramHeading({
+  title,
+  site,
+  asOf,
+  subtitle,
+}: {
+  title: string;
+  site: string;
+  asOf: Date;
+  /** A diagram's own line under the title (the money flow says "từ đầu công trình đến"); default: the shell's. */
+  subtitle?: (site: string, date: string) => string;
+}) {
   const t = useTranslations("diagrams.shell");
   return (
     <header className="space-y-1">
@@ -28,7 +39,7 @@ export function DiagramHeading({ title, site, asOf }: { title: string; site: str
         {title}
       </h1>
       <p className="text-step-2" style={{ color: "var(--muted)" }} data-testid="diagram-subtitle">
-        {t("subtitle", { site, date: formatDate(asOf) })}
+        {subtitle ? subtitle(site, formatDate(asOf)) : t("subtitle", { site, date: formatDate(asOf) })}
       </p>
     </header>
   );

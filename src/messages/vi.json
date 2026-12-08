@@ -3990,7 +3990,14 @@
         "cash_advanced": "{amount} tiền mặt ứng trước",
         "company_left": "{amount} còn trong quỹ công ty",
         "personal_left": "{amount} còn trong quỹ cá nhân"
-      }
+      },
+      "subtitle": "{site} · từ đầu công trình đến {date} · đơn vị: euro",
+      "table": {
+        "from": "Từ",
+        "to": "Đến",
+        "amount": "Số tiền"
+      },
+      "pendingTitle": "Chờ hoàn tiền"
     }
   },
   "dateField": {

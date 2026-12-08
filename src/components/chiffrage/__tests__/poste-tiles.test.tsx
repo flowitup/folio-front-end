@@ -57,3 +57,15 @@ describe("PosteTiles", () => {
     expect(onOpen).toHaveBeenCalledWith("a");
   });
 });
+
+describe("posteColors", () => {
+  it("keeps a section's colour when the display order changes", async () => {
+    const { posteColors } = await import("@/components/chiffrage/poste-tiles");
+    const a = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    const b = [{ id: "c" }, { id: "a" }, { id: "b" }];
+    for (const id of ["a", "b", "c"]) {
+      expect(posteColors(a).get(id)).toBe(posteColors(b).get(id));
+    }
+    expect(new Set(posteColors(a).values()).size).toBe(3);
+  });
+});

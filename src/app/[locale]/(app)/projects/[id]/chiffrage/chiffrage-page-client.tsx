@@ -40,7 +40,7 @@ import { ArticleRow } from "@/components/chiffrage/article-row";
 import { ArticleFormDialog } from "@/components/chiffrage/article-form-dialog";
 import { ChiffrageTotals } from "@/components/chiffrage/chiffrage-totals";
 import { PosteCard } from "@/components/chiffrage/poste-card";
-import { PosteTiles, posteColor } from "@/components/chiffrage/poste-tiles";
+import { PosteTiles, posteColors } from "@/components/chiffrage/poste-tiles";
 import { PosteProgressPanel } from "@/components/chiffrage/poste-progress-panel";
 import { RoomHeading } from "@/components/chiffrage/room-heading";
 import { GroupHeading } from "@/components/chiffrage/group-heading";
@@ -246,6 +246,7 @@ export function ChiffragePageClient({
   };
 
   const openPoste = tree.postes.find((p) => p.id === openPosteId) ?? null;
+  const posteColorById = posteColors(tree.postes);
   const filtering = isFiltering(filter);
   const allArticles = tree.postes.flatMap((p) => p.articles);
   const shownCount = filtering ? allArticles.filter((a) => matchesFilter(a, filter)).length : allArticles.length;
@@ -722,7 +723,7 @@ export function ChiffragePageClient({
                     <PosteCard
                       poste={poste}
                       canManage={canManage}
-                      accent={posteColor(tree.postes.findIndex((p) => p.id === poste.id))}
+                      accent={posteColorById.get(poste.id)}
                       progress={
                         filtering ? undefined : (
                           <PosteProgressPanel

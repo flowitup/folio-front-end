@@ -54,8 +54,16 @@ export const POSTE_COLORS = [
   "#e5484d",
 ];
 
-export function posteColor(index: number): string {
-  return POSTE_COLORS[index % POSTE_COLORS.length];
+/**
+ * One colour per section, assigned by id order rather than display order so
+ * reordering or moving a tile between groups never recolours it.
+ */
+export function posteColors(postes: { id: string }[]): Map<string, string> {
+  return new Map(
+    [...postes]
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map((p, i) => [p.id, POSTE_COLORS[i % POSTE_COLORS.length]]),
+  );
 }
 
 /** Spend minus estimate over the bought items of a section. */
@@ -252,12 +260,12 @@ function Group({
 }
 
 export function PosteTiles({ postes, canManage, onOpen, onMove }: Props) {
+  const colors = posteColors(postes);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
   );
   const [activeId, setActiveId] = useState<string | null>(null);
-  const index = new Map(postes.map((p, i) => [p.id, i]));
   const active = postes.find((p) => p.id === activeId) ?? null;
 
   const onDragEnd = (e: DragEndEvent) => {
@@ -275,6 +283,7 @@ export function PosteTiles({ postes, canManage, onOpen, onMove }: Props) {
 
   return (
     <DndContext
+      id="poste-tiles"
       sensors={sensors}
       collisionDetection={closestCorners}
       onDragStart={(e) => setActiveId(String(e.active.id))}
@@ -297,7 +306,7 @@ export function PosteTiles({ postes, canManage, onOpen, onMove }: Props) {
                   <Tile
                     key={p.id}
                     poste={p}
-                    color={posteColor(index.get(p.id) ?? 0)}
+                    color={colors.get(p.id) ?? POSTE_COLORS[0]}
                     canManage={canManage}
                     onOpen={() => onOpen(p.id)}
                   />
@@ -311,11 +320,11 @@ export function PosteTiles({ postes, canManage, onOpen, onMove }: Props) {
         {active ? (
           <div
             className="rounded-2xl border shadow-xl"
-            style={tileStyle(posteColor(index.get(active.id) ?? 0))}
+            style={tileStyle(colors.get(active.id) ?? POSTE_COLORS[0])}
           >
             <TileFace
               poste={active}
-              color={posteColor(index.get(active.id) ?? 0)}
+              color={colors.get(active.id) ?? POSTE_COLORS[0]}
               onOpen={() => undefined}
             />
           </div>

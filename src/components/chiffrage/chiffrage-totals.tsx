@@ -98,7 +98,7 @@ export function ChiffrageTotals({ tree }: { tree: ChiffrageTree }) {
             <p className="text-xs text-muted-foreground">{t("includingTax")}</p>
           </div>
           <div
-            className="grid h-28 w-28 shrink-0 place-items-center rounded-full"
+            className="grid h-16 w-16 shrink-0 place-items-center rounded-full sm:h-28 sm:w-28"
             style={{
               background: `conic-gradient(${gap > 0 ? "#d92d3a" : "var(--primary)"} ${Math.min(100, percent)}%, var(--muted) 0)`,
             }}
@@ -106,10 +106,10 @@ export function ChiffrageTotals({ tree }: { tree: ChiffrageTree }) {
             aria-label={t("dashSpentOf", { percent })}
             data-testid="budget-ring"
           >
-            <div className="grid h-[5.5rem] w-[5.5rem] place-items-center rounded-full bg-card text-center leading-tight">
+            <div className="grid h-[3rem] w-[3rem] place-items-center rounded-full bg-card text-center leading-tight sm:h-[5.5rem] sm:w-[5.5rem]">
               <span>
-                <b className="block text-xl font-extrabold tabular-nums">{percent}%</b>
-                <span className="text-[11px] text-muted-foreground">{t("actualShort")}</span>
+                <b className="block text-sm font-extrabold tabular-nums sm:text-xl">{percent}%</b>
+                <span className="hidden text-[11px] text-muted-foreground sm:inline">{t("actualShort")}</span>
               </span>
             </div>
           </div>
@@ -160,15 +160,15 @@ export function ChiffrageTotals({ tree }: { tree: ChiffrageTree }) {
               {tree.postes.map((p) => {
                 const pg = p.articles.reduce((s, a) => s + gapOf(a), 0);
                 return (
-                  <li key={p.id} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
                     {/* Two lines before cutting: "Mái (charpente, couverture,
                         isolation)" read as "Mái (charpent…" in one. */}
                     <span className="line-clamp-2 font-medium leading-snug" title={p.name}>{p.name}</span>
-                    <span className="space-y-1">
+                    <span className="col-span-2 row-start-2 space-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-1">
                       <span className="block h-2 rounded-full bg-muted-foreground/25" style={{ width: `${(100 * p.subtotal_ttc) / scale}%` }} />
                       <span className="block h-2 rounded-full bg-primary" style={{ width: `${(100 * p.actual_ttc) / scale}%` }} />
                     </span>
-                    <span className={`tabular-nums ${p.purchased_count ? gapClass(pg) : "text-muted-foreground"}`}>
+                    <span className={`tabular-nums sm:col-start-3 sm:row-start-1 ${p.purchased_count ? gapClass(pg) : "text-muted-foreground"}`}>
                       {p.purchased_count ? signed(pg) : "—"}
                     </span>
                   </li>

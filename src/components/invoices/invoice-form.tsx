@@ -917,9 +917,9 @@ export function InvoiceForm({
               <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground px-1">
                 <div className="col-span-4">{t("description")}</div>
                 <div className="col-span-2">{t("quantity")}</div>
-                <div className="col-span-2">{t("unitPrice")}</div>
+                <div className="col-span-2">{t("unitPriceExclVat")}</div>
                 <div className="col-span-2">{t("vatRate")}</div>
-                <div className="col-span-2 text-right">{t("total")}</div>
+                <div className="col-span-2 text-right">{t("totalInclVat")}</div>
               </div>
 
               {/* Desktop items */}
@@ -961,7 +961,7 @@ export function InvoiceForm({
                         onChange={(e) => updateItem(index, "unit_price", e.target.value)}
                         className={`w-full rounded-md border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-ring${errorBorder(`items.${index}.unit_price`)}`}
                         disabled={isLoading}
-                        aria-label={t("unitPrice")}
+                        aria-label={t("unitPriceExclVat")}
                         {...(isDesktop ? fieldProps(`items.${index}.unit_price`, `${index}-unit_price`) : { "data-field": `items.${index}.unit_price` })}
                       />
                     </div>
@@ -1055,7 +1055,7 @@ export function InvoiceForm({
                           htmlFor={`invoice-line-${index}-unit-price`}
                           className="block text-xs text-muted-foreground mb-0.5"
                         >
-                          {t("unitPrice")}
+                          {t("unitPriceExclVat")}
                         </label>
                         <input
                           id={`invoice-line-${index}-unit-price`}
@@ -1092,7 +1092,7 @@ export function InvoiceForm({
                     </div>
                     {/* Total (right) + Delete (right) */}
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground">{t("total")}</span>
+                      <span className="text-xs text-muted-foreground">{t("totalInclVat")}</span>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium">{formatEUR(rowTotal)}</span>
                         <Button

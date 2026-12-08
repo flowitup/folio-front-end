@@ -217,9 +217,11 @@ export default function InvoicePrintPage() {
                   <tr>
                     <th>{t("description")}</th>
                     <th className="right" style={{ width: "80px" }}>{t("quantity")}</th>
-                    <th className="right" style={{ width: "110px" }}>{t("unitPrice")}</th>
+                    {/* "before / incl. VAT" only beside a VAT column; without VAT the
+                        columns keep their plain words. */}
+                    <th className="right" style={{ width: "110px" }}>{hasVat ? t("unitPriceExclVat") : t("unitPrice")}</th>
                     {hasVat && <th className="right" style={{ width: "70px" }}>{t("colTva")} %</th>}
-                    <th className="right" style={{ width: "110px" }}>{t("total")}</th>
+                    <th className="right" style={{ width: "110px" }}>{hasVat ? t("totalInclVat") : t("total")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -257,9 +259,7 @@ export default function InvoicePrintPage() {
                     </>
                   ) : (
                     <tr className="total-row">
-                      {/* The document total, as on the expense detail ("total" is the
-                          line column, labelled incl. VAT). */}
-                      <td colSpan={colCount - 1} className="right">{t("totalAmount")}</td>
+                      <td colSpan={colCount - 1} className="right">{t("total")}</td>
                       <td className="right">{formatEUR(invoice.total_amount)}</td>
                     </tr>
                   )}

@@ -548,7 +548,9 @@ export function InvoiceDetailContent({
                               {t("quantity")}
                             </th>
                             <th className="px-3 py-1.5 text-right text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                              {t("unitPrice")}
+                              {/* "before / incl. VAT" only beside a VAT column; a document
+                                  without VAT (a wage row, for one) keeps the plain words. */}
+                              {hasVat ? t("unitPriceExclVat") : t("unitPrice")}
                             </th>
                             {hasVat && (
                               <th className="px-3 py-1.5 text-right text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -556,7 +558,7 @@ export function InvoiceDetailContent({
                               </th>
                             )}
                             <th className="px-3 py-1.5 text-right text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                              {t("total")}
+                              {hasVat ? t("totalInclVat") : t("total")}
                             </th>
                           </tr>
                         </thead>

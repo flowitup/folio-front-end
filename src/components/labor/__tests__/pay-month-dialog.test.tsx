@@ -236,6 +236,7 @@ describe("PayMonth body", () => {
     renderPayMonth();
     const dialog = await openDialog();
     expect(within(dialog).getByTestId("pay-month-method")).toHaveValue("pm-transfer");
+    expect(within(dialog).getByTestId("pay-month-wage-default")).toHaveTextContent("paymentMethods.wageDefault.hint");
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
     const body = sent();
@@ -280,6 +281,7 @@ describe("PayMonth body", () => {
     renderPayMonth();
     const dialog = await openDialog();
     expect(within(dialog).getByTestId("pay-month-method")).toHaveValue("");
+    expect(within(dialog).queryByTestId("pay-month-wage-default")).toBeNull();
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
     expect(sent().payment_method_id).toBeNull();
@@ -290,6 +292,8 @@ describe("PayMonth body", () => {
     renderPayMonth();
     const dialog = await openDialog();
     fireEvent.change(within(dialog).getByTestId("pay-month-method"), { target: { value: "" } });
+    // The caption names the preselected default only; a user's choice drops it.
+    expect(within(dialog).queryByTestId("pay-month-wage-default")).toBeNull();
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
     expect(sent().payment_method_id).toBeNull();

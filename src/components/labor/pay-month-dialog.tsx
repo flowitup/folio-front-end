@@ -196,6 +196,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   const tLabor = useTranslations("labor");
   const tPayments = useTranslations("labor.payments");
   const tInvoices = useTranslations("invoices");
+  const tWageDefault = useTranslations("paymentMethods.wageDefault");
   const tErrors = useTranslations("errors.unavailable");
   const locale = useLocale();
   const words = payMonthWords(month, locale);
@@ -487,6 +488,12 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
                   }}
                   disabled={pending}
                 />
+                {/* Only the preselected default carries a label here; any pick clears it. */}
+                {methodId !== null && methodLabel !== null && (
+                  <p className="mt-1 text-xs text-muted-foreground" data-testid="pay-month-wage-default">
+                    {tWageDefault("hint")}
+                  </p>
+                )}
               </div>
             )}
             <div>

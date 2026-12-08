@@ -2,14 +2,15 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
-import { Plus, LogOut, ChevronDown, Check } from "lucide-react";
+import { Plus, LogOut, ChevronDown } from "lucide-react";
 import { HelpSheet } from "@/components/help/help-sheet";
 import { NotificationsBell } from "@/components/notifications/notifications-bell";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useAuth } from "@/context/AuthContext";
 import { projectIdFromPath, useProject } from "@/context/ProjectContext";
-import { projectDisplayName, projectSecondaryLabel } from "@/lib/projects/project-display-name";
+import { projectDisplayName } from "@/lib/projects/project-display-name";
 import { projectSwitchPath } from "@/lib/projects/project-switch-path";
+import { ProjectSwitcherList } from "@/components/layout/project-switcher-list";
 import { useOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
 import { can, canCreateProject } from "@/lib/auth/permissions";
 import { type Locale } from "@/i18n/config";
@@ -253,36 +254,28 @@ export function Topbar() {
                 <ChevronDown size={14} className="flex-shrink-0" style={{ color: "var(--muted)" }} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-[240px]">
-              {projects.map((p) => (
-                <DropdownMenuItem
-                  key={p.id}
-                  onSelect={() => handleSwitchProject(p.id)}
-                  className="flex items-center gap-2"
-                >
+            <DropdownMenuContent align="start" className="w-[min(320px,calc(100vw-2rem))]">
+              {/* Grouped by company with a search box when the sites span two
+                  companies or more (L25, J3-007); no autofocus on a phone, so
+                  the keyboard does not cover the list. */}
+              <ProjectSwitcherList
+                projects={projects}
+                companies={user?.companies}
+                selectedProjectId={selectedProjectId}
+                onSelect={handleSwitchProject}
+                renderLeading={(p, isActive) => (
                   <span
                     className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
                     style={
-                      p.id === selectedProjectId
+                      isActive
                         ? { background: "var(--accent)", color: "var(--ink)" }
                         : { background: "var(--muted)", color: "white" }
                     }
                   >
                     {projectDisplayName(p).charAt(0).toUpperCase()}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px]">{projectDisplayName(p)}</span>
-                    {projectSecondaryLabel(p) && (
-                      <span className="block truncate text-[11px]" style={{ color: "var(--muted)" }}>
-                        {projectSecondaryLabel(p)}
-                      </span>
-                    )}
-                  </span>
-                  {p.id === selectedProjectId && (
-                    <Check size={14} className="flex-shrink-0" style={{ color: "var(--accent)" }} />
-                  )}
-                </DropdownMenuItem>
-              ))}
+                )}
+              />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

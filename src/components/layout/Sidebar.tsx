@@ -13,7 +13,6 @@ import {
   Calculator,
   Settings,
   ChevronDown,
-  Check,
   Plus,
   StickyNote,
   Files,
@@ -30,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { projectSwitchPath } from "@/lib/projects/project-switch-path";
-import { projectDisplayName, projectSecondaryLabel } from "@/lib/projects/project-display-name";
+import { projectDisplayName } from "@/lib/projects/project-display-name";
 import { can, canCreateProject, isCompanyAdmin } from "@/lib/auth/permissions";
 import { isOnboardingPath, isWithoutWorkspace } from "@/lib/auth/onboarding-gate";
 import { FolioLogo } from "@/components/folio-logo";
@@ -42,6 +41,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarBillingGroup } from "@/components/layout/sidebar-billing-group";
+import { ProjectSwitcherList } from "@/components/layout/project-switcher-list";
 import { hiddenCompanyAreas, hiddenProjectSections } from "@/lib/companies/hidden-sections";
 
 const COVER_GRADIENTS = [
@@ -348,39 +348,23 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
                 <ChevronDown size={14} className="flex-shrink-0" style={{ color: "var(--muted)" }} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-[260px]">
+            <DropdownMenuContent align="start" className="w-[300px]">
               <div className="label-cap px-2 pb-1 pt-2">{tProjects("title")}</div>
-              {projects.map((p) => {
-                const isActive = p.id === selectedProjectId;
-                const cover = (p as { cover?: string }).cover ?? coverFor(p.id);
-                return (
-                  <DropdownMenuItem
-                    key={p.id}
-                    onSelect={() => handleSwitchProject(p.id)}
-                    className="flex items-center gap-3"
-                  >
-                    <div
-                      className="h-7 w-7 flex-shrink-0 rounded-md"
-                      style={{ background: cover }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-medium">{projectDisplayName(p)}</div>
-                      {projectSecondaryLabel(p) && (
-                        <div className="truncate text-[11px]" style={{ color: "var(--muted)" }}>
-                          {projectSecondaryLabel(p)}
-                        </div>
-                      )}
-                    </div>
-                    {isActive && (
-                      <Check
-                        size={14}
-                        className="flex-shrink-0"
-                        style={{ color: "var(--accent)" }}
-                      />
-                    )}
-                  </DropdownMenuItem>
-                );
-              })}
+              {/* Grouped by company with a search box when the sites span two
+                  companies or more (L25, J3-007); names wrap, never cut. */}
+              <ProjectSwitcherList
+                projects={projects}
+                companies={user?.companies}
+                selectedProjectId={selectedProjectId}
+                onSelect={handleSwitchProject}
+                autoFocusSearch
+                renderLeading={(p) => (
+                  <div
+                    className="h-7 w-7 flex-shrink-0 rounded-md"
+                    style={{ background: (p as { cover?: string }).cover ?? coverFor(p.id) }}
+                  />
+                )}
+              />
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => router.push("/projects")}>
                 <FolderOpen size={14} />

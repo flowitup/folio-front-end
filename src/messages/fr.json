@@ -4150,5 +4150,51 @@
       "idPersonalLeft": "{amount} restant dans la caisse personnelle",
       "open": "Voir le schéma complet"
     }
+  },
+  "companyTable": {
+    "hero": {
+      "title": "Reste à dépenser",
+      "remaining": "Reste à dépenser · {count, plural, one {# chantier} other {# chantiers}}",
+      "spentLine": "Dépensé <b>{spent}</b> sur <b>{budget}</b> de budget · {pct} · un trait = {tick}",
+      "tapeLabel": "{pct} du budget utilisé",
+      "personal": "Dépenses perso non remboursées",
+      "personalSites": "{count, plural, one {# chantier} other {# chantiers}}",
+      "loading": "Chargement des totaux de l’entreprise"
+    },
+    "clientOwed": {
+      "heading": "Reste dû par les clients",
+      "overdue": "En retard · {count, plural, one {# facture} other {# factures}}",
+      "notDue": "Pas encore échu · {count, plural, one {# facture} other {# factures}}",
+      "total": "Total",
+      "note": "Factures envoyées, non payées · au {date}",
+      "loading": "Chargement du reste dû par les clients"
+    },
+    "table": {
+      "title": "Les chantiers",
+      "sub": "À surveiller en premier · unité : euro · au {date} · cliquez sur le nom d’un chantier pour l’ouvrir",
+      "colSite": "Chantier",
+      "colLabor": "Salaires impayés",
+      "colClientOwed": "Reste dû clients",
+      "colCompanyRefund": "À rembourser par l’entreprise",
+      "colBankRefund": "À rembourser par la banque",
+      "colCompanyPurse": "Caisse entreprise",
+      "colAttention": "À surveiller",
+      "budgetLine": "{pct} du budget · reste {remaining}",
+      "overdueDays": "en retard de {days, plural, one {# jour} other {# jours}}",
+      "notDue": "pas encore échu",
+      "items": "{count, plural, one {# dépense} other {# dépenses}}",
+      "personalPurse": "perso {amount}",
+      "reasonOver": "Budget dépassé",
+      "reasonNear": "{pct} du budget utilisé",
+      "reasonOverdue": "{count, plural, one {# facture client en retard} other {# factures client en retard}} · {amount}",
+      "fine": "OK",
+      "totalSites": "{count, plural, one {# chantier} other {# chantiers}}",
+      "totalOverdue": "en retard {amount}",
+      "above": "positif {amount}",
+      "below": "négatif {amount}",
+      "personalHeading": "perso",
+      "failedRows": "Chiffres incomplets : {count, plural, one {# chantier manque} other {# chantiers manquent}}",
+      "empty": "Cette entreprise n’a pas encore de chantier"
+    }
   }
 }

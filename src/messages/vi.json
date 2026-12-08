@@ -4150,5 +4150,51 @@
       "idPersonalLeft": "{amount} còn trong quỹ cá nhân",
       "open": "Xem sơ đồ đầy đủ"
     }
+  },
+  "companyTable": {
+    "hero": {
+      "title": "Còn lại để chi",
+      "remaining": "Còn lại để chi · {count} công trình",
+      "spentLine": "Đã chi <b>{spent}</b> trên <b>{budget}</b> ngân sách · {pct} · mỗi vạch = {tick}",
+      "tapeLabel": "Đã dùng {pct} ngân sách",
+      "personal": "Chi bằng tiền cá nhân",
+      "personalSites": "{count} công trình",
+      "loading": "Đang tải số tổng của công ty"
+    },
+    "clientOwed": {
+      "heading": "Khách còn nợ",
+      "overdue": "Quá hạn · {count} hóa đơn",
+      "notDue": "Chưa đến hạn · {count} hóa đơn",
+      "total": "Cộng",
+      "note": "Hóa đơn đã gửi, chưa trả · đến {date}",
+      "loading": "Đang tải tiền khách còn nợ"
+    },
+    "table": {
+      "title": "Các công trình",
+      "sub": "Cần chú ý xếp trước · đơn vị: euro · đến {date} · bấm tên công trình để mở công trình đó",
+      "colSite": "Công trình",
+      "colLabor": "Lương chưa trả",
+      "colClientOwed": "Khách còn nợ",
+      "colCompanyRefund": "Chờ công ty hoàn",
+      "colBankRefund": "Chờ ngân hàng hoàn",
+      "colCompanyPurse": "Quỹ công ty",
+      "colAttention": "Cần chú ý",
+      "budgetLine": "{pct} ngân sách · còn {remaining}",
+      "overdueDays": "quá hạn {days} ngày",
+      "notDue": "chưa đến hạn",
+      "items": "{count} khoản",
+      "personalPurse": "cá nhân {amount}",
+      "reasonOver": "Vượt ngân sách",
+      "reasonNear": "Đã dùng {pct} ngân sách",
+      "reasonOverdue": "{count} hóa đơn khách quá hạn · {amount}",
+      "fine": "Ổn",
+      "totalSites": "{count} công trình",
+      "totalOverdue": "quá hạn {amount}",
+      "above": "dư {amount}",
+      "below": "âm {amount}",
+      "personalHeading": "cá nhân",
+      "failedRows": "Chưa đủ số: thiếu {count} công trình",
+      "empty": "Công ty này chưa có công trình"
+    }
   }
 }

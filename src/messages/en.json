@@ -4150,5 +4150,51 @@
       "idPersonalLeft": "{amount} left in the personal purse",
       "open": "See the full diagram"
     }
+  },
+  "companyTable": {
+    "hero": {
+      "title": "Left to spend",
+      "remaining": "Left to spend · {count, plural, one {# site} other {# sites}}",
+      "spentLine": "Spent <b>{spent}</b> of <b>{budget}</b> budget · {pct} · each mark = {tick}",
+      "tapeLabel": "{pct} of the budget used",
+      "personal": "Personal spend not reimbursed",
+      "personalSites": "{count, plural, one {# site} other {# sites}}",
+      "loading": "Loading the company totals"
+    },
+    "clientOwed": {
+      "heading": "Clients still owe",
+      "overdue": "Overdue · {count, plural, one {# invoice} other {# invoices}}",
+      "notDue": "Not yet due · {count, plural, one {# invoice} other {# invoices}}",
+      "total": "Total",
+      "note": "Invoices sent, not paid · as of {date}",
+      "loading": "Loading what clients still owe"
+    },
+    "table": {
+      "title": "Sites",
+      "sub": "Needs attention first · unit: euro · as of {date} · click a site name to open it",
+      "colSite": "Site",
+      "colLabor": "Unpaid wages",
+      "colClientOwed": "Clients owe",
+      "colCompanyRefund": "Company to refund",
+      "colBankRefund": "Bank to refund",
+      "colCompanyPurse": "Company purse",
+      "colAttention": "Needs attention",
+      "budgetLine": "{pct} of budget · {remaining} left",
+      "overdueDays": "{days, plural, one {# day overdue} other {# days overdue}}",
+      "notDue": "not yet due",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "personalPurse": "personal {amount}",
+      "reasonOver": "Over budget",
+      "reasonNear": "{pct} of budget used",
+      "reasonOverdue": "{count, plural, one {# client invoice overdue} other {# client invoices overdue}} · {amount}",
+      "fine": "OK",
+      "totalSites": "{count, plural, one {# site} other {# sites}}",
+      "totalOverdue": "overdue {amount}",
+      "above": "above {amount}",
+      "below": "below {amount}",
+      "personalHeading": "personal",
+      "failedRows": "Figures incomplete: {count, plural, one {# site missing} other {# sites missing}}",
+      "empty": "This company has no sites yet"
+    }
   }
 }

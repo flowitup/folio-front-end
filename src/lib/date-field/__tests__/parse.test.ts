@@ -88,10 +88,18 @@ describe("daysInMonth", () => {
 describe("checkRange: D3's two texts", () => {
   const today = "2026-12-08";
 
-  it("inside the bounds, or no bound: no problem", () => {
+  it("inside the bounds: no problem", () => {
     expect(checkRange("2026-12-08", { min: "2000-01-01", max: today, today })).toBeNull();
     expect(checkRange("2000-01-01", { min: "2000-01-01", max: today, today })).toBeNull();
-    expect(checkRange("1950-06-01", { today })).toBeNull();
+    expect(checkRange("2100-12-31", { today })).toBeNull();
+  });
+
+  it("no bound given: the API's years, so \"07/12/0026\" is refused here (TL should-fix 2)", () => {
+    const years = { code: "between", min: "2000-01-01", max: "2100-12-31" };
+    expect(checkRange("0026-12-07", { today })).toEqual(years);
+    expect(checkRange("1950-06-01", { today })).toEqual(years);
+    expect(checkRange("2101-01-01", { today })).toEqual(years);
+    expect(checkRange("1999-12-31", { max: today, today })).toEqual({ ...years, max: today });
   });
 
   it("after the last allowed day when that day is today: untilToday", () => {

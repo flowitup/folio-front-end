@@ -18,7 +18,8 @@
  * gets `aria-invalid`, one message under the box (it replaces the help line),
  * a custom validity (so a native form submit is blocked), and
  * `onInvalidChange(true)` for a form that saves from a button: such a form
- * must not save while it is true. Out-of-range dates speak here only when
+ * must not save while it is true. A year outside the API's (2000 to 2100) is
+ * always refused here. The caller's min/max speak here only when
  * `rangeMessage="field"` (the default); with "form" the value is passed up
  * and the form keeps its own message for that bound.
  */
@@ -28,6 +29,7 @@ import { useTranslations } from "next-intl";
 import { AlertCircle, Calendar } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { MAX_BUSINESS_DATE, MIN_BUSINESS_DATE } from "@/lib/date-bounds";
 import { formatDate } from "@/lib/utils/formatters";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import {
@@ -110,6 +112,10 @@ export function DateField({
   const [month, setMonth] = useState<Date>(() => dayKeyToLocalDate(value || parisDayKey()));
 
   const todayKey: DayKey = today ?? parisDayKey();
+  // The field always words the API's years (2000 to 2100); the caller's
+  // bounds only when `rangeMessage` is "field".
+  const ownBounds =
+    rangeMessage === "field" ? { min, max, today: todayKey } : { today: todayKey };
   const shown = editing ? draft : value ? formatDate(value) : "";
   const outcome = editing ? parseTypedDate(draft) : null;
 
@@ -122,8 +128,8 @@ export function DateField({
         : p.code === "badMonth"
           ? t("errors.badMonth")
           : t("errors.notADate");
-  } else if (outcome?.kind === "date" && rangeMessage === "field") {
-    const range = checkRange(outcome.value, { min, max, today: todayKey });
+  } else if (outcome?.kind === "date") {
+    const range = checkRange(outcome.value, ownBounds);
     if (range?.code === "untilToday") {
       message = t("errors.untilToday", { max: formatDate(range.max) });
     } else if (range?.code === "between") {
@@ -163,19 +169,18 @@ export function DateField({
       setShowError(false);
       return;
     }
-    if (outcome?.kind === "date" && rangeMessage === "form") pass(outcome.value);
     setShowError(true);
   }
 
-  function handleType(raw: string) {
-    const next = addSlashes(shown, raw);
+  function handleType(raw: string, caret: number | null) {
+    // Slashes only while typing at the end (gate C15): a digit put in the
+    // middle stays where it was typed, and so does the caret.
+    const next = caret === null || caret === raw.length ? addSlashes(shown, raw) : raw;
     setDraft(next);
     setEditing(true);
     const read = parseTypedDate(next);
     if (read.kind === "date" && COMPLETE.test(next.replace(/\s+/g, ""))) {
-      const range =
-        rangeMessage === "field" ? checkRange(read.value, { min, max, today: todayKey }) : null;
-      if (!range) pass(read.value);
+      if (!checkRange(read.value, ownBounds)) pass(read.value);
     }
   }
 
@@ -235,7 +240,7 @@ export function DateField({
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col">
       <div className="relative">
         <input
           ref={inputRef}
@@ -252,7 +257,7 @@ export function DateField({
           aria-invalid={callerInvalid === true || callerInvalid === "true" || errorShown || undefined}
           aria-describedby={describedBy}
           data-testid={testId}
-          onChange={(event) => handleType(event.target.value)}
+          onChange={(event) => handleType(event.target.value, event.target.selectionStart)}
           onBlur={commit}
           onKeyDown={handleKeyDown}
           className={inputClass}
@@ -296,24 +301,29 @@ export function DateField({
               month={month}
               onMonthChange={setMonth}
               onPick={pick}
-              min={min}
-              max={max}
+              min={min || MIN_BUSINESS_DATE}
+              max={max || MAX_BUSINESS_DATE}
               today={todayKey}
             />
           </PopoverContent>
         </Popover>
       </div>
-      {errorShown ? (
-        <p
-          id={errorId}
-          className="flex items-start gap-1 text-[12px] text-destructive"
-          data-slot="date-field-error"
-        >
-          <AlertCircle size={14} aria-hidden="true" className="mt-px shrink-0" />
-          <span>{message}</span>
-        </p>
-      ) : helpLine ? (
-        <p id={helpId} className="text-[12px] text-[var(--muted)]">
+      {/* Stays mounted so the message is read when it appears; the focus
+          does not move after Enter (WCAG 4.1.3). */}
+      <div aria-live="polite" data-slot="date-field-live">
+        {errorShown ? (
+          <p
+            id={errorId}
+            className="mt-1 flex items-start gap-1 text-[12px] text-destructive"
+            data-slot="date-field-error"
+          >
+            <AlertCircle size={14} aria-hidden="true" className="mt-px shrink-0" />
+            <span>{message}</span>
+          </p>
+        ) : null}
+      </div>
+      {!errorShown && helpLine ? (
+        <p id={helpId} className="mt-1 text-[12px] text-[var(--muted)]">
           {t("help")}
         </p>
       ) : null}

@@ -10,6 +10,8 @@
  */
 
 /** "YYYY-MM-DD". */
+import { MAX_BUSINESS_DATE, MIN_BUSINESS_DATE } from "@/lib/date-bounds";
+
 export type DayKey = string;
 
 export type TypedDateProblem =
@@ -90,28 +92,20 @@ export function parseTypedDate(text: string): TypedDate {
 
 /**
  * A day outside the field's bounds (both "YYYY-MM-DD", inclusive). A bound
- * that is not given does not limit. `today` decides between D3's two texts.
+ * that is not given is the API's own year limit (src/lib/date-bounds.ts,
+ * 2000 to 2100), so "07/12/0026" is refused here and never reaches the
+ * server. `today` decides between D3's two texts.
  */
 export function checkRange(
   value: DayKey,
   bounds: { min?: DayKey; max?: DayKey; today: DayKey }
 ): RangeProblem | null {
-  const { min, max, today } = bounds;
-  const tooEarly = min !== undefined && min !== "" && value < min;
-  const tooLate = max !== undefined && max !== "" && value > max;
-  if (!tooEarly && !tooLate) return null;
-  if (tooLate && max === today) return { code: "untilToday", max };
-  return {
-    code: "between",
-    min: min || BUSINESS_MIN,
-    max: max || BUSINESS_MAX,
-  };
+  const min = bounds.min || MIN_BUSINESS_DATE;
+  const max = bounds.max || MAX_BUSINESS_DATE;
+  if (value >= min && value <= max) return null;
+  if (value > max && max === bounds.today) return { code: "untilToday", max };
+  return { code: "between", min, max };
 }
-
-// The API's own years (src/lib/date-bounds.ts), named here only for the text
-// of a range with one open side; no call site has one today.
-const BUSINESS_MIN = "2000-01-01";
-const BUSINESS_MAX = "2100-12-31";
 
 /**
  * Slashes added while typing digits (D3: the iPhone number pad has no "/"):

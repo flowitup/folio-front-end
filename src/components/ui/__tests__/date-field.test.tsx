@@ -139,6 +139,8 @@ describe("DateField: what is refused, and the message under the box", () => {
     ["07/13/2026", "Tháng phải từ 1 đến 12. Gõ dạng 07/12/2026."],
     ["abc", "Gõ ngày dạng 07/12/2026 hoặc chọn trên lịch."],
     ["00/12/2026", "Gõ ngày dạng 07/12/2026 hoặc chọn trên lịch."],
+    // No bound from the caller: the API's years (TL should-fix 2).
+    ["07/12/0026", "Chọn ngày từ 01/01/2000 đến 31/12/2100."],
   ])("%s → %s; the text stays, nothing is passed up", (typed, message) => {
     const spy = vi.fn();
     const invalid = vi.fn();
@@ -341,5 +343,40 @@ describe("DateField: a calendar day under a fixed clock", () => {
       fireEvent.blur(box());
     });
     expect(screen.getByText("Chọn ngày đến 07/12/2026 (hôm nay).")).toBeInTheDocument();
+  });
+});
+
+describe("DateField: TL should-fixes on b02ff135", () => {
+  it("adds no slash when a digit goes in the middle, and keeps it there (gate C15)", () => {
+    render(<Harness />);
+    fireEvent.change(box(), { target: { value: "0712" } });
+    expect(box().value).toBe("07/12");
+    // The slash deleted, then "3" typed between "07" and "12".
+    fireEvent.change(box(), { target: { value: "0712" } });
+    fireEvent.change(box(), { target: { value: "07312", selectionStart: 3, selectionEnd: 3 } });
+    expect(box().value).toBe("07312");
+  });
+
+  it("refuses a year outside 2000 to 2100 even when the form words its own bounds", () => {
+    const spy = vi.fn();
+    render(<Harness initial="2026-12-01" spy={spy} rangeMessage="form" min="2026-01-01" />);
+    fireEvent.change(box(), { target: { value: "07/12/0026" } });
+    fireEvent.blur(box());
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByText("Chọn ngày từ 01/01/2000 đến 31/12/2100.")).toBeInTheDocument();
+    // The caller's own bound stays the form's to word.
+    fireEvent.change(box(), { target: { value: "07/12/2025" } });
+    fireEvent.blur(box());
+    expect(spy).toHaveBeenLastCalledWith("2025-12-07");
+  });
+
+  it("speaks the message from a polite live region that stays mounted", () => {
+    render(<Harness initial="2026-12-01" />);
+    const live = document.querySelector('[data-slot="date-field-live"]');
+    expect(live).toHaveAttribute("aria-live", "polite");
+    expect(live).toBeEmptyDOMElement();
+    fireEvent.change(box(), { target: { value: "31/11/2026" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    expect(live).toHaveTextContent("Ngày không có: tháng 11 chỉ có 30 ngày.");
   });
 });

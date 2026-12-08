@@ -10,8 +10,8 @@
  * Auth: inherited from billing/layout.tsx — no additional gate needed here.
  */
 
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { type ReactNode, useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { BadgeEuro, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,16 +53,53 @@ function projectLabel(expense: RefundableExpense): string {
   return projectDisplayName({ name: expense.project_name, address: expense.project_address });
 }
 
+/** A character after which a browser may break a line inside a word ("-", "/", "–"…). */
+const BREAKS_INSIDE_A_WORD = /[^\p{L}\p{M}\p{N},.;:'’()]/u;
+
+/**
+ * A name as stored, broken only at its spaces from 1280 px (po §8.1, S4-H-1):
+ * a word that holds a hyphen or a slash is kept whole, so "Fontenay-sous-Bois"
+ * never breaks at a hyphen. The text, its copy and what a screen reader reads
+ * are unchanged; words without such a character stay plain text. Below 1280
+ * the table already scrolls sideways and stays as it was (no wider).
+ */
+function Words({ text }: { text: string }) {
+  if (!BREAKS_INSIDE_A_WORD.test(text.replaceAll(" ", ""))) return <>{text}</>;
+  const parts: ReactNode[] = [];
+  let plain = "";
+  text.split(" ").forEach((word, i) => {
+    const space = i > 0 ? " " : "";
+    if (BREAKS_INSIDE_A_WORD.test(word)) {
+      parts.push(plain + space);
+      parts.push(
+        <span key={i} className="xl:whitespace-nowrap">
+          {word}
+        </span>
+      );
+      plain = "";
+    } else {
+      plain += space + word;
+    }
+  });
+  parts.push(plain);
+  return <>{parts}</>;
+}
+
 /** Who refunded the expense, plus the FR number of a bank refund's funds release. */
 function RefundSourceCell({
   expense,
   fundsReleaseLabel,
+  stacked = false,
 }: {
   expense: RefundableExpense;
   fundsReleaseLabel: (number: string) => string;
+  /** In the table from 1280 px: the FR number on its own line under the source. */
+  stacked?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span
+      className={`inline-flex items-center gap-1.5${stacked ? " xl:flex xl:flex-col xl:items-start xl:gap-1" : ""}`}
+    >
       <RefundSourceIndicator
         refundable_status={expense.refundable_status}
         has_bank_refund={expense.has_bank_refund}
@@ -72,7 +109,7 @@ function RefundSourceCell({
           Self-hides when no release is linked. */}
       {expense.funds_release_number && (
         <span
-          className="font-mono text-xs text-muted-foreground"
+          className={`font-mono text-xs text-muted-foreground${stacked ? " xl:whitespace-nowrap" : ""}`}
           title={fundsReleaseLabel(expense.funds_release_number)}
           aria-label={fundsReleaseLabel(expense.funds_release_number)}
           data-testid="funds-release-number"
@@ -87,6 +124,9 @@ function RefundSourceCell({
 export default function RefundableInvoicesPage() {
   const t = useTranslations("billing.refundable");
   const fundsReleaseLabel = (number: string) => t("fundsReleaseLabel", { number });
+  // The status pill stays on one line in Vietnamese; in French (and English)
+  // it may take two lines, broken at a space, never cut (po §11.3 ruling 25).
+  const pillOneLine = useLocale() === "vi";
 
   const [items, setItems] = useState<RefundableExpense[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -361,7 +401,16 @@ export default function RefundableInvoicesPage() {
               1439 px the eleven separate columns overflowed the box by up to
               41 px. Ranged rules (xl + max-[1440px]), because a separate
               min-[1440px] rule sorts before xl in Tailwind's output (px vs
-              rem) and loses. Below 1280 the table wraps as before. */}
+              rem) and loses. Below 1280 the table wraps as before.
+              Wave 3 (S4-H-1 in French, J1/J3): names break at their spaces
+              only (<Words>: "Fontenay-sous-Bois" never at a hyphen), the FR
+              number of a bank refund stays on one line under its source
+              (both from 1280 px: at 1024 the box is not made wider),
+              the status pill may take two lines in French and English (one
+              in Vietnamese), and from 1440 px the site name gets a 176 px
+              floor so the longest address takes two lines, not three; the
+              file chip gives back its 37 px at 1440 too (cap of 100 px from
+              1280, full name in its title). */}
           <div className="hidden overflow-x-auto lg:block" data-testid="refundable-table">
           <table className="w-full text-sm">
             <thead>
@@ -389,7 +438,7 @@ export default function RefundableInvoicesPage() {
                 <tr key={expense.id} className="border-b last:border-0">
                   {multiCompany && (
                     <td className="py-3 pr-3 xl:min-w-[76px]" data-testid="refundable-row-company">
-                      {companyName(expense)}
+                      <Words text={companyName(expense)} />
                     </td>
                   )}
                   <td
@@ -397,7 +446,9 @@ export default function RefundableInvoicesPage() {
                     title={expense.project_address ?? undefined}
                     data-testid="refundable-row-project"
                   >
-                    {projectLabel(expense)}
+                    <span className="block min-[1440px]:min-w-[176px]" data-testid="refundable-row-project-name">
+                      <Words text={projectLabel(expense)} />
+                    </span>
                   </td>
                   <td className="whitespace-nowrap py-3 pr-3 font-mono text-xs">
                     {expense.invoice_number}
@@ -405,31 +456,34 @@ export default function RefundableInvoicesPage() {
                   <td className="py-3 pr-3" data-testid="refundable-row-recipient">
                     {/* 1280-1439 px: a 100 px floor keeps the recipient on one
                         line and the payer under it on two. */}
-                    <span className="block xl:max-[1440px]:min-w-[100px]">{expense.recipient_name}</span>{" "}
+                    <span className="block xl:max-[1440px]:min-w-[100px]"><Words text={expense.recipient_name} /></span>{" "}
                     <span
                       className="hidden text-muted-foreground xl:max-[1440px]:block"
                       data-testid="refundable-row-paid-by-stacked"
                     >
-                      {expense.payment_method_label ?? "—"}
+                      <Words text={expense.payment_method_label ?? "—"} />
                     </span>
                   </td>
                   <td className="py-3 pr-3 xl:max-[1440px]:hidden" data-testid="refundable-row-paid-by">
                     {/* From 1440 px the payer ("Thẻ cá nhân anh Quân") gets two
                         lines, not four: a floor on an inner block, because a
                         min-width on a table cell does not size its column. */}
-                    <span className="block min-[1440px]:min-w-[84px]">{expense.payment_method_label ?? "—"}</span>
+                    <span className="block min-[1440px]:min-w-[84px]"><Words text={expense.payment_method_label ?? "—"} /></span>
                   </td>
                   <td className="py-3 pr-3 tabular-nums">{formatDate(expense.issue_date)}</td>
                   <td className="whitespace-nowrap py-3 pr-3 text-right tabular-nums" data-testid="refundable-row-amount">
                     {formatEUR(expense.total_amount)}
                   </td>
-                  <td className="py-3 pr-3 xl:max-[1440px]:[&_button]:max-w-[100px]" data-testid="refundable-row-invoice">
+                  <td className="py-3 pr-3 xl:[&_button]:max-w-[100px]" data-testid="refundable-row-invoice">
                     <RefundableExpenseAttachmentsCell attachments={expense.attachments} />
                   </td>
-                  <td className="py-3 pr-3">
-                    <RefundSourceCell expense={expense} fundsReleaseLabel={fundsReleaseLabel} />
+                  <td className="py-3 pr-3" data-testid="refundable-row-refunded-by">
+                    <RefundSourceCell expense={expense} fundsReleaseLabel={fundsReleaseLabel} stacked />
                   </td>
-                  <td className="py-3 pr-3 xl:whitespace-nowrap" data-testid="refundable-row-status">
+                  <td
+                    className={`py-3 pr-3 ${pillOneLine ? "xl:whitespace-nowrap" : "[&_.stamp]:whitespace-normal!"}`}
+                    data-testid="refundable-row-status"
+                  >
                     <RefundableExpenseRowActions expense={expense} onReload={load} part="status" />
                   </td>
                   <td className="py-3 text-right">

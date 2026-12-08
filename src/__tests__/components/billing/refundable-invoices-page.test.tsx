@@ -52,13 +52,15 @@ vi.mock("next-intl", () => {
     return str;
   };
   return {
-    useLocale: () => "en",
+    // Read at call time: the S4-H-1 French tests switch it (the texts stay en).
+    useLocale: () => mockLocale,
     useTranslations: (ns: string) => makeT(ns),
   };
 });
 
 // The drill-down filters live in the URL (?project=, ?channel=).
 let mockSearch = "";
+let mockLocale = "en";
 const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace, push: vi.fn() }),
@@ -570,7 +572,7 @@ describe("RefundableInvoicesPage — layouts", () => {
     expect(last.querySelector(".stamp")).toBeNull();
   });
 
-  it("fits at 1440 and 1280: headers wrap at every width, the status pill holds one line from 1280 px (S4-H-1)", async () => {
+  it("fits at 1440 and 1280: headers wrap at every width, the status pill wraps at a space outside Vietnamese (S4-H-1)", async () => {
     mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
     render(<RefundableInvoicesPage />);
 
@@ -585,9 +587,11 @@ describe("RefundableInvoicesPage — layouts", () => {
     }
     const status = table().getByTestId("refundable-row-status");
     expect(status.querySelector(".stamp")?.textContent).toBe("Refundable");
-    // From 1280 px the pill holds one line (L0-06 b); below, it wraps as before.
-    expect(status.className.split(/\s+/)).toContain("xl:whitespace-nowrap");
-    expect(status.className.split(/\s+/)).not.toContain("whitespace-nowrap");
+    // French and English (po §11.3 ruling 25): the pill may take two lines,
+    // broken at a space: the stamp's own nowrap (globals.css, from 1024 px)
+    // is lifted in this cell, and the cell sets no nowrap of its own.
+    expect(status.className.split(/\s+/)).toContain("[&_.stamp]:whitespace-normal!");
+    expect(status.className).not.toContain("whitespace-nowrap");
     // The free-text cells still wrap.
     const project = table().getByText("Tower Block").closest("td")!;
     expect(project.className).not.toContain("whitespace-nowrap");
@@ -607,13 +611,17 @@ describe("RefundableInvoicesPage — layouts", () => {
     const project = table().getByTestId("refundable-row-project");
     expect(project.textContent).toBe("Tower Block");
     expect(project.className.split(/\s+/)).toContain("xl:min-w-[160px]");
-    // The file chip gives back width between 1280 and 1439 px only, in one
-    // ranged rule; from 1440 px its own 140 px applies again. (A separate
-    // min-[1440px] rule is emitted before xl and never wins.)
+    // From 1440 px an inner floor of 176 px (a min-width on a td does not
+    // size its column): "4 allée des Tilleuls, 94120 Fontenay-sous-Bois"
+    // takes two lines there, not three (po §8.1, J1).
+    expect(table().getByTestId("refundable-row-project-name").className.split(/\s+/)).toContain(
+      "min-[1440px]:min-w-[176px]"
+    );
+    // The file chip gives back width from 1280 px, 1440 included (wave 3: the
+    // site floor above takes those 37 px at 1440); full name in its title.
     const invoice = table().getByTestId("refundable-row-invoice");
     const classes = invoice.className.split(/\s+/);
-    expect(classes).toContain("xl:max-[1440px]:[&_button]:max-w-[100px]");
-    expect(classes.filter((c) => c.includes("max-w-"))).toEqual(["xl:max-[1440px]:[&_button]:max-w-[100px]"]);
+    expect(classes.filter((c) => c.includes("max-w-"))).toEqual(["xl:[&_button]:max-w-[100px]"]);
   });
 
   it("from 1280 to 1439 px puts the payer under the recipient, both header words kept (S4-H-1, po §8.1 way a)", async () => {
@@ -653,6 +661,65 @@ describe("RefundableInvoicesPage — layouts", () => {
     expect(payerCell.closest("tr")!.querySelectorAll("td")).toHaveLength(
       screen.getByTestId("refundable-table").querySelectorAll("th").length
     );
+  });
+
+  it("keeps the status pill on one line in Vietnamese (po §8.1)", async () => {
+    mockLocale = "vi";
+    try {
+      mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
+      render(<RefundableInvoicesPage />);
+      await waitFor(() => table().getByText("Tower Block"));
+      const status = table().getByTestId("refundable-row-status");
+      expect(status.className.split(/\s+/)).toContain("xl:whitespace-nowrap");
+      expect(status.className).not.toContain("whitespace-normal");
+    } finally {
+      mockLocale = "en";
+    }
+  });
+
+  it("breaks names at spaces only and keeps an FR number whole, from 1280 px (S4-H-1, J1/J3)", async () => {
+    const site = "4 allée des Tilleuls, 94120 Fontenay-sous-Bois";
+    mockFetch.mockResolvedValue({
+      items: [
+        makeExpense({
+          project_name: site,
+          recipient_name: "Leroy-Merlin Ivry",
+          payment_method_label: "Thẻ cá nhân anh Quân",
+          refundable_status: "refunded",
+          refunded_by: "bank",
+          has_bank_refund: true,
+          funds_release_number: "FR-2026-0001",
+        }),
+      ],
+      total: 1,
+      summary: null,
+    });
+    render(<RefundableInvoicesPage />);
+    await waitFor(() => expect(table().getByTestId("refundable-row-project").textContent).toBe(site));
+    const kept = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll("span"))
+        .filter((s) => s.className.split(/\s+/).includes("xl:whitespace-nowrap"))
+        .map((s) => s.textContent);
+    // The stored name, unchanged; the hyphenated word is one unbreakable
+    // piece, the words around it stay plain text.
+    const name = table().getByTestId("refundable-row-project-name");
+    expect(name.textContent).toBe(site);
+    expect(kept(name)).toEqual(["Fontenay-sous-Bois"]);
+    const recipient = table().getByTestId("refundable-row-recipient");
+    expect(recipient.textContent).toBe("Leroy-Merlin Ivry Thẻ cá nhân anh Quân");
+    expect(kept(recipient)).toEqual(["Leroy-Merlin"]);
+    // A name without a hyphen is left as one text.
+    expect(kept(table().getByTestId("refundable-row-paid-by"))).toEqual([]);
+    expect(table().getByTestId("refundable-row-paid-by").textContent).toBe("Thẻ cá nhân anh Quân");
+    // "Được hoàn bởi": the source above, the FR number under it on one line.
+    const refundedBy = table().getByTestId("refundable-row-refunded-by");
+    // From 1280 px only: at 1024 the cell keeps its row (shorter rows there).
+    expect((refundedBy.firstElementChild as HTMLElement).className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["inline-flex", "xl:flex", "xl:flex-col"])
+    );
+    const fr = within(refundedBy).getByTestId("funds-release-number");
+    expect(fr.textContent).toBe("FR-2026-0001");
+    expect(fr.className.split(/\s+/)).toContain("xl:whitespace-nowrap");
   });
 
   it("shows a dash for a missing payer in the stacked line too", async () => {
@@ -803,7 +870,7 @@ describe("RefundableInvoicesPage — payer and filters (QA3 expenses-invoices-07
     expect(table().getByTestId("refundable-row-paid-by-stacked").textContent).toBe("Carte perso François");
     expect(table().getByTestId("refundable-head-paid-by").textContent).toBe("Paid by");
     // Name first, as everywhere (planning-shell); the address is the cell's tooltip.
-    expect(table().getByText("Tower Block").getAttribute("title")).toBe("12 rue des Lilas");
+    expect(table().getByText("Tower Block").closest("td")!.getAttribute("title")).toBe("12 rue des Lilas");
   });
 
   it("sends the search to the API", async () => {

@@ -59,8 +59,11 @@ describe("OverviewNeedsAction", () => {
   it("never shows the sum of the two figures, nor a line under them", () => {
     renderCard();
     const card = screen.getByTestId("overview-needs-action");
-    // 1 584,60 + 1 977,96 = 3 562,56
+    // 1 584,60 + 1 977,96 = 3 562,56, which is neither figure. Read the
+    // whole card's digits, so no number form (3 562,56 · 3.562,56 ·
+    // 3,562.56 · 3562.56) can hide it.
     expect(card.textContent).not.toContain(formatMoney(3562.56));
+    expect((card.textContent ?? "").replace(/\D/g, "")).not.toContain("356256");
     expect(card.textContent).not.toMatch(/không cộng/i);
     // Two rows, nothing else under them.
     expect(within(card).getAllByRole("listitem")).toHaveLength(2);

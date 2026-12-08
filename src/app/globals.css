@@ -300,6 +300,14 @@ body {
 }
 .app-zoom { zoom: var(--app-zoom); --zoom-here: var(--app-zoom); }
 
+/* J1-009 / J3-005 (design-spec §4, web): from 1360 px the content keeps a
+   96 px lane on the right, in px on screen, so the floating chat button
+   (52 px, 24 px from the corner) never covers the end of the last column.
+   Below 1360 there is no lane. The Dự toán page has none (ZoomContent). */
+@media (min-width: 1360px) {
+  .app-zoom[data-right-lane="on"] { padding-right: calc(96px / var(--app-zoom)); }
+}
+
 /* L5, no text under 12 px on screen. Sizes still written in code below that
    floor are drawn at 12 px on screen until each screen moves to the type
    steps: text-[9px] … text-[11.5px] everywhere, and inside the 0.9 content

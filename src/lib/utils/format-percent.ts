@@ -1,14 +1,13 @@
+import { formatPercent as formatPercentC6, formatShare as formatShareC6 } from "@/lib/utils/formatters";
+
 /**
- * Locale-aware whole percent from a 0–100 figure: "29%" in en and vi,
- * "29 %" in fr — the same spacing the Bank credit card's Intl output uses,
- * so one page never mixes both. `signed` adds "+" to a positive change.
+ * A whole percent from a 0–100 figure: "29 %" in every UI language (C6,
+ * src/lib/utils/formatters.ts). `signed` adds "+" to a positive change:
+ * "+752 %", "−56 %". `locale` is kept for the callers; the form no longer
+ * depends on it.
  */
-export function formatPercent(locale: string, value: number, signed = false): string {
-  return new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: 0,
-    signDisplay: signed ? "exceptZero" : "auto",
-  }).format(value / 100);
+export function formatPercent(_locale: string, value: number, signed = false): string {
+  return formatPercentC6(value, { signed });
 }
 
 /**
@@ -16,10 +15,6 @@ export function formatPercent(locale: string, value: number, signed = false): st
  * 1 %, so a real 0,37 % reads "0,4 %" rather than a "0 %" that says nothing
  * was spent.
  */
-export function formatShare(locale: string, value: number): string {
-  const small = value !== 0 && Math.abs(value) < 1;
-  return new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: small ? 1 : 0,
-  }).format(value / 100);
+export function formatShare(_locale: string, value: number): string {
+  return formatShareC6(value);
 }

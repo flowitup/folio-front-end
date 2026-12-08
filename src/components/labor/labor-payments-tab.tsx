@@ -24,6 +24,7 @@ import { UnassignedLaborInvoices } from "@/components/labor/unassigned-labor-inv
 import { RecordLaborPaymentDialog } from "@/components/labor/record-labor-payment-dialog";
 import { LaborPaymentNoteDialog } from "@/components/labor/labor-payment-note-dialog";
 import { useLaborPaymentNotes } from "@/components/labor/use-labor-payment-notes";
+import { formatMonthName } from "@/lib/utils/formatters";
 
 export interface LaborPaymentsTabProps {
   projectId: string;
@@ -59,9 +60,7 @@ function workerFromPaymentRow(
 }
 
 function formatMonthLabel(month: string, locale: string): string {
-  const [y, m] = month.split("-").map(Number);
-  if (!y || !m) return month;
-  return new Date(y, m - 1, 1).toLocaleDateString(locale, { month: "long", year: "numeric" });
+  return formatMonthName(month, locale, { year: true });
 }
 
 export function LaborPaymentsTab({

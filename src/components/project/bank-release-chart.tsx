@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate, formatEURExact } from "@/lib/utils/formatters";
+import { formatDate, formatEURExact, formatMonthName, formatPercent } from "@/lib/utils/formatters";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
@@ -87,8 +87,8 @@ export function BankReleaseChart({
   const metrics = computeBankReleaseMetrics(credit, bankReleased);
   const { monthYear, pctFmt } = useMemo(
     () => ({
-      monthYear: new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" }),
-      pctFmt: new Intl.NumberFormat(locale, { style: "percent" }),
+      monthYear: { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) },
+      pctFmt: { format: (ratio: number) => formatPercent(ratio * 100) },
     }),
     [locale]
   );

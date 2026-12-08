@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Landmark } from "lucide-react";
 import type { Invoice } from "@/types/invoice";
-import { formatEUR, formatEURWhole } from "@/lib/utils/formatters";
+import { formatEUR, formatEURWhole, formatMonthName, formatPercent } from "@/lib/utils/formatters";
 import { PurseDial } from "./purse-dial";
 import { useDataTip } from "./data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
@@ -311,9 +311,9 @@ export function ExpensePursesSummary({
   const comparison = lastMonth ? monthComparison(lastMonth, deltaPct) : null;
   const upcoming = monthSeries.filter((mo) => mo.key > currentKey && mo.count > 0);
 
-  const monthYear = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
-  const monthOnly = new Intl.DateTimeFormat(locale, { month: "short" });
-  const monthLong = new Intl.DateTimeFormat(locale, { month: "long" });
+  const monthYear = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
+  const monthOnly = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthLong = { format: (d: Date) => formatMonthName(d, locale) };
   const rangeText =
     minDate && maxDate
       ? ` · ${monthYear.format(new Date(minDate))} → ${monthYear.format(new Date(maxDate))}`
@@ -641,12 +641,8 @@ export function ExpensePursesSummary({
                       <span style={{ opacity: 0.62 }}>
                         {" · "}
                         {(() => {
-                          // Locale-aware: "+12 %" in French, "+12%" in English.
-                          const delta = new Intl.NumberFormat(locale, {
-                            style: "percent",
-                            maximumFractionDigits: 0,
-                            signDisplay: "exceptZero",
-                          }).format(deltaPct / 100);
+                          // C6 in every language: "+12 %", "−56 %".
+                          const delta = formatPercent(deltaPct, { signed: true });
                           const month = monthOnly.format(monthDate(prevMonth.key));
                           return mtd?.toDay
                             ? t("summary.vsMonthToDate", { delta, day: mtd.toDay, month })

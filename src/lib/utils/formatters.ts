@@ -185,8 +185,10 @@ export function splitMoney(amount: NumberInput): { main: string; rest: string } 
 /**
  * An amount inside a chart only (L1-3 "Compact"): "35,0 k€", "1 250,0 k€",
  * "850 €" below a thousand. Never outside a chart, never "M€" or "N €".
+ * `maxDecimals` (default 1) lets an axis tick keep the digits it needs
+ * ("2,25 k€", never a rounded "2,3 k€" under a 2 250 € gridline).
  */
-export function formatMoneyCompact(amount: NumberInput): string {
+export function formatMoneyCompact(amount: NumberInput, { maxDecimals = 1 }: { maxDecimals?: number } = {}): string {
   const d = decimalDigits(amount)
   if (!d) return NO_VALUE
   if (roundDigits(d, 0).int.length < 4) return `${writeDigits(d, 0, 0, false)}${UNIT_SEPARATOR}€`
@@ -195,7 +197,7 @@ export function formatMoneyCompact(amount: NumberInput): string {
     int: d.int.length > 3 ? d.int.slice(0, -3) : '0',
     frac: d.int.padStart(3, '0').slice(-3) + d.frac,
   }
-  return `${writeDigits(thousands, 1, 1, false)}${UNIT_SEPARATOR}k€`
+  return `${writeDigits(thousands, 1, Math.max(1, maxDecimals), false)}${UNIT_SEPARATOR}k€`
 }
 
 /**
@@ -279,6 +281,29 @@ export function formatDateInMonth(date: DateInput, month: string): string {
   return `${c.y}-${pad2(c.m)}` === month.slice(0, 7) ? formatDayMonth(date) : formatDate(date)
 }
 
+/**
+ * Two days as one range: "01/06 – 07/06/2026"; the full first date when the
+ * range crosses a year ("29/12/2025 – 04/01/2026").
+ */
+export function formatDayRange(start: DateInput, end: DateInput): string {
+  const a = calendarDay(start)
+  const b = calendarDay(end)
+  if (!a || !b) return NO_VALUE
+  return `${a.y === b.y ? formatDayMonth(start) : formatDate(start)} – ${formatDate(end)}`
+}
+
+/**
+ * A day in words, for screen readers only (aria-label, never drawn): "thứ Hai,
+ * 12 tháng 10", "lundi 12 octobre", "Monday 12 October", in the UI language.
+ */
+export function formatSpokenDay(date: DateInput, locale: string): string {
+  const c = calendarDay(date)
+  if (!c) return NO_VALUE
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+    utcNoon(c.y, c.m, c.d)
+  )
+}
+
 /** Today and near days (L1-3): the weekday in the UI language, then day/month without zeros: "Thứ Ba 8/12". */
 export function formatNearDay(date: DateInput, locale: string): string {
   const c = calendarDay(date)
@@ -343,86 +368,54 @@ export function formatWeekdayName(date: Date | string, locale: string, style: 'l
 }
 
 // ---------------------------------------------------------------------------
-// Before C6. Unchanged in wave 0 (same output as before); wave 1 moves their
-// callers onto the functions above (S3-WEB-1, call-site list in
-// sprint-3/dev/web-b.md).
+// Names from before C6, kept so their callers need no edit. Since wave 1
+// (S3-WEB-1) they write the C6 form above: cents everywhere, U+2212 for minus,
+// "—" when there is no value.
 // ---------------------------------------------------------------------------
 
-/**
- * Format a number as currency (USD)
- */
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount)
+/** An amount in euros, C6 form ("90 775,70 €"). Same as formatMoney. */
+export function formatCurrency(amount: NumberInput): string {
+  return formatMoney(amount)
+}
+
+/** An amount in euros, C6 form ("17 831,20 €", "−3 684,60 €"). Same as formatMoney. */
+export function formatEUR(amount: NumberInput): string {
+  return formatMoney(amount)
 }
 
 /**
- * Format a number as fr-FR EUR currency ("17 831,20 €").
- * Canonical money formatter for UI tables and totals — deterministic
- * across server and client (fixed locale, no browser dependence).
+ * A unit price ("15,015 €", "200,00 €"): a line's amount is quantity × unit
+ * price, so a price rounded to the cent would not multiply back to the amount
+ * shown. Up to 6 decimals (exempt precision). Same as formatUnitPrice.
  */
-export function formatEUR(amount: number): string {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(amount)
+export function formatUnitPriceEUR(amount: NumberInput): string {
+  return formatUnitPrice(amount)
 }
 
 /**
- * Format a unit price like formatEUR, but keep the decimals it carries
- * ("15,015 €", "200,00 €"): a line's amount is quantity × unit price, so a
- * price rounded to the cent would not multiply back to the amount shown.
- * Capped at 6 decimals, which also hides float noise (15.015 → 15.0149999…).
+ * A headline credit or remaining figure. C6: always to the cent
+ * ("150 000,00 €", "150 000,50 €"), never rounded to money that is not there.
+ * Same as formatMoney.
  */
-export function formatUnitPriceEUR(amount: number): string {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 6,
-  }).format(amount)
+export function formatEURExact(amount: NumberInput): string {
+  return formatMoney(amount)
 }
 
 /**
- * Whole euros when the amount is whole ("150 000 €"), to the cent otherwise
- * ("150 000,50 €"): a headline credit or remaining figure must never be
- * rounded up to money that is not there.
+ * A summary or KPI figure. C6 (J3-018): tiles that rounded to whole euros now
+ * show the cents ("93 061,68 €", not "93 062 €"). Same as formatMoney.
  */
-export function formatEURExact(amount: number): string {
-  const whole = Math.round(amount * 100) % 100 === 0
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  }).format(amount)
+export function formatEURWhole(amount: NumberInput): string {
+  return formatMoney(amount)
 }
 
 /**
- * Format a number as whole-euro fr-FR EUR currency ("17 831 €").
- * Used by summary/KPI figures where cents are visual noise.
+ * A short chart value label ("35,0 k€", "850 €"), inside a chart only. The
+ * form no longer depends on `locale` (J3-019: never "N €"). Same as
+ * formatMoneyCompact.
  */
-export function formatEURWhole(amount: number): string {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(amount)
-}
-
-/**
- * A short chart value label in the viewer's locale ("4,3 k €", "4.3K €",
- * "850 €"): small enough to sit above a bar.
- */
-export function formatEURCompact(locale: string, amount: number): string {
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'EUR',
-    notation: 'compact',
-    maximumFractionDigits: Math.abs(amount) < 1000 ? 0 : 1,
-  }).format(amount)
+export function formatEURCompact(_locale: string, amount: NumberInput): string {
+  return formatMoneyCompact(amount)
 }
 
 /**
@@ -467,12 +460,7 @@ export function formatDate(date: DateInput): string {
  * Returns the raw input unchanged if it doesn't match the expected shape.
  */
 export function formatMonthYear(dateStr: string, locale: string): string {
-  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(dateStr)
-  if (!match) return dateStr
-  const [, yyyy, mm] = match
-  // Construct as UTC noon to sidestep any residual timezone rollover.
-  const d = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, 1, 12))
-  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d)
+  return formatMonthName(dateStr, locale, { year: true })
 }
 
 /**

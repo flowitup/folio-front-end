@@ -62,12 +62,12 @@ describe("OverviewMoneyPanel percent formatting", () => {
     expect(text).toContain("+260 % vs");
   });
 
-  it("keeps en unchanged", () => {
+  it("writes the same C6 form in en", () => {
     const { container } = renderPanel([100, 200, 300, 400, 500, 1800], {
       budgetMetrics: computeBudgetMetrics(null, 290, 1000),
     });
-    expect(container.textContent).toContain("29% spent");
-    expect(container.textContent).toContain("+260% vs");
+    expect(container.textContent).toContain("29\u00a0% spent");
+    expect(container.textContent).toContain("+260\u00a0% vs");
     expect(screen.queryByText(/%%/)).toBeNull();
   });
 });
@@ -122,14 +122,14 @@ describe("OverviewMoneyPanel drill-down", () => {
     const { container } = renderPanel([100, 200, 300, 400, 500, 600], {
       monthDelta: { ...computeMonthDelta(monthlySeries), deltaPct: 12, toDay: 15 },
     });
-    expect(container.textContent).toContain("+12% vs May 1–15");
+    expect(container.textContent).toContain("+12\u00a0% vs May 1–15");
   });
 
   it("keeps a decimal for a share of the credit below 1 %", () => {
     const { container } = renderPanel([0, 0, 0, 0, 0, 555], {
       budgetMetrics: computeBudgetMetrics(150000.5, 555, 0),
     });
-    expect(container.textContent).toContain("0.4% of credit spent");
+    expect(container.textContent).toContain("0,4\u00a0% of credit spent");
     expect((container.textContent ?? "").replace(/[  ]/g, " ")).toContain("150 000,50 €");
   });
 });
@@ -175,7 +175,7 @@ describe("OverviewMoneyPanel empty month and empty base (L0-18)", () => {
       monthlySeries,
       monthDelta: { ...computeMonthDelta(monthlySeries), deltaPct: -100, toDay: 8 },
     });
-    expect(container.textContent).toContain("-100% vs May 1–8");
+    expect(container.textContent).toContain("\u2212100\u00a0% vs May 1–8");
     expect(screen.queryByTestId("overview-month-no-spend")).toBeNull();
   });
 

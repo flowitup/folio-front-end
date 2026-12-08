@@ -65,7 +65,7 @@ describe("BankReleaseChart", () => {
     );
     // 200 000 − 75 000, whole-euro fr-FR formatting (narrow no-break spaces).
     const remaining = screen.getByTestId("bank-release-remaining").textContent ?? "";
-    expect(remaining.replace(/\s/g, "")).toBe("125000€");
+    expect(remaining.replace(/\s/g, "")).toBe("125000,00€");
     expect(screen.getByText("projects.bankRelease.headlineMeta")).toBeInTheDocument();
     expect(screen.queryByTestId("bank-release-no-credit")).not.toBeInTheDocument();
   });
@@ -96,7 +96,7 @@ describe("BankReleaseChart", () => {
     // Each segment carries its draw's identity for the hover data-tip
     // (whitespace normalized — euro amounts use narrow no-break spaces).
     const tip = track.children[0].getAttribute("data-tip") ?? "";
-    expect(tip.replace(/\s/g, "")).toBe("FR-2026-0001\u00b710/01/2026|20000\u20ac");
+    expect(tip.replace(/\s/g, "")).toBe("FR-2026-0001\u00b710/01/2026|20000,00\u20ac");
     expect(screen.getByText("projects.bankRelease.segmentHint")).toBeInTheDocument();
   });
 
@@ -176,7 +176,7 @@ describe("BankReleaseChart", () => {
     // A single month of draws is not written as a range.
     expect(screen.getByText(/projects\.bankRelease\.drawsMetaSingle/)).toBeInTheDocument();
     const remaining = screen.getByTestId("bank-release-remaining").textContent ?? "";
-    expect(remaining.replace(/\s/g, "")).toBe("30000€");
+    expect(remaining.replace(/\s/g, "")).toBe("30000,00€");
     // Segment widths clamp to the pill; no hatched remaining tail.
     const track = screen.getByTestId("bank-release-track");
     expect(track.children).toHaveLength(1);
@@ -253,7 +253,7 @@ describe("BankReleaseChart", () => {
     const fac = makeRelease({ total_amount: 5000, source_billing_document_id: "fac-1" });
     render(<BankReleaseChart credit={100000} releasedTotal={5000} invoices={[fac]} />);
     expect(screen.getByText("projects.bankRelease.headlineMeta")).toBeInTheDocument();
-    expect(screen.getByTestId("bank-release-remaining").textContent!.replace(/\s/g, "")).toBe("95000€");
+    expect(screen.getByTestId("bank-release-remaining").textContent!.replace(/\s/g, "")).toBe("95000,00€");
     // No link without an href.
     expect(screen.getByTestId("bank-release-customer-paid").querySelector("a")).toBeNull();
   });

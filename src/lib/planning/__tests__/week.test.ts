@@ -44,20 +44,15 @@ describe("planning week math", () => {
     expect(toDateKey(days[6])).toBe("2026-06-07"); // Sun
   });
 
-  it("formatWeekRange renders a readable range (exact format)", () => {
-    // Same-month week: month shown once, no stray tokens.
-    expect(formatWeekRange(new Date(2026, 5, 1), "en-US")).toBe("Jun 1 – 7, 2026");
-    // Cross-month week (May 28 → Jun 3): both months shown, year once.
-    expect(formatWeekRange(new Date(2026, 4, 28), "en-US")).toBe("May 28 – Jun 3, 2026");
-    // Guard against the partial-Intl garbling ("2026 (day: 7)").
-    expect(formatWeekRange(new Date(2026, 5, 1), "en-US")).not.toMatch(/day:/);
+  it("formatWeekRange writes the C6 range in every language", () => {
+    expect(formatWeekRange(new Date(2026, 5, 1), "en-US")).toBe("01/06 – 07/06/2026");
+    // Cross-month week (May 28 → Jun 3): the year once.
+    expect(formatWeekRange(new Date(2026, 4, 28), "fr")).toBe("28/05 – 03/06/2026");
+    expect(formatWeekRange(new Date(2026, 8, 21), "vi")).toBe("21/09 – 27/09/2026");
   });
 
-  it("formatWeekRange puts the day before the month in French and Vietnamese", () => {
-    expect(formatWeekRange(new Date(2026, 8, 21), "fr")).toMatch(/^21\s?–\s?27 sept\. 2026$/);
-    expect(formatWeekRange(new Date(2026, 8, 28), "fr")).toMatch(/^28 sept\. – 4 oct\. 2026$/);
-    expect(formatWeekRange(new Date(2026, 8, 21), "vi")).toMatch(/^21\s?–\s?27 thg 9, 2026$/);
-    expect(formatWeekRange(new Date(2026, 8, 28), "vi")).not.toMatch(/^Tháng/);
+  it("formatWeekRange gives both years across a new year", () => {
+    expect(formatWeekRange(new Date(2025, 11, 29), "vi")).toBe("29/12/2025 – 04/01/2026");
   });
 
   it("weekOffsetFromParam parses safely", () => {

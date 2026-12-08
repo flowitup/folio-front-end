@@ -1,3 +1,4 @@
+import { formatDayRange } from "@/lib/utils/formatters";
 // Pure, locale-independent Monday→Sunday week math for the planning week view.
 // No framework imports. All operations are on LOCAL calendar dates so a
 // `due_date` string (YYYY-MM-DD) lands on its own calendar day with no UTC drift.
@@ -41,16 +42,12 @@ export function weekDays(weekStart: Date): Date[] {
 }
 
 /**
- * Human week-range label in the locale's own order: `Jun 1 – 7, 2026` (en),
- * `1–7 juin 2026` (fr), `1 – 7 thg 6, 2026` (vi). The shared month and year
- * are collapsed by `Intl.DateTimeFormat#formatRange`; giving it day, month and
- * year avoids the partial-option garbling (`2026 (day: 7)`) some engines
- * produce. Thin/narrow spaces are normalised to plain ones.
+ * Week-range label, C6 form in every language: `01/06 – 07/06/2026`, and
+ * `29/12/2025 – 04/01/2026` across a new year.
  */
-export function formatWeekRange(weekStart: Date, locale: string): string {
+export function formatWeekRange(weekStart: Date, _locale: string): string {
   const end = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
-  const fmt = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
-  return fmt.formatRange(weekStart, end).replace(/[\u2009\u202f]/g, " ");
+  return formatDayRange(weekStart, end);
 }
 
 /** Safe parse of a `?week=` query param into an integer offset (default 0). */

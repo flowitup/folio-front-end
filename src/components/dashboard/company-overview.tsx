@@ -28,6 +28,7 @@ import {
 } from "@/lib/dashboard/company-overview";
 import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/overview-scope-toggle";
 import { CompanyCharts } from "@/components/dashboard/company-charts";
+import { formatMonthName } from "@/lib/utils/formatters";
 
 /** Projects loaded at a time: two requests each, well under the API's per-minute limit. */
 const BATCH = 4;
@@ -149,10 +150,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
   const hasBudget = totals.budget > 0;
   const companyName = companies.find((c) => c.id === companyId)?.name ?? "";
 
-  const monthLabel = (ym: string) => {
-    const [y, m] = ym.split("-").map(Number);
-    return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(y, m - 1, 1));
-  };
+  const monthLabel = (ym: string) => formatMonthName(ym, locale, { year: true });
   const laborValue = (fn: () => string) => (laborResult ? fn() : "…");
 
   // The big figure is the amount spent when no project has a budget: the

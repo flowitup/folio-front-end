@@ -3,7 +3,7 @@
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { formatEURWhole, formatEURCompact } from "@/lib/utils/formatters";
+import { formatEURWhole, formatEURCompact, formatMonthName } from "@/lib/utils/formatters";
 import { formatPercent } from "@/lib/utils/format-percent";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
@@ -11,7 +11,7 @@ import { expenseListHref } from "@/lib/invoices/expense-filters";
 import {
   monthComparison,
   monthKeyToDate,
-  roundPartsToTotal,
+  roundCents,
   sharedMonthlyMax,
   type ExpenseType,
   type TypeMonthlyBucket,
@@ -55,10 +55,10 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
   const t = useTranslations("dashboard");
   const tInvoices = useTranslations("invoices");
   const locale = useLocale();
-  const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
-  const monthLongFmt = new Intl.DateTimeFormat(locale, { month: "long" });
+  const monthFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthLongFmt = { format: (d: Date) => formatMonthName(d, locale) };
   // Same delegated hover tooltip the Expense summary uses on its month bars.
-  const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
+  const monthYearFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
   const { tipHandlers, overlay } = useDataTip();
   const chartLink = useChartLink();
   // Axis ticks sit 34 units apart: vi's short month ("Tháng 4") is too wide,
@@ -69,9 +69,9 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
   };
 
   const sharedMax = sharedMonthlyMax(buckets);
-  // Whole-euro type totals that add up to the whole-euro 6-month total.
-  const shownTotals = roundPartsToTotal(buckets.map((b) => b.total));
-  const sixMonthTotal = shownTotals.reduce((s, v) => s + v, 0);
+  // C6: type totals to the cent; to the cent they add up to the 6-month total.
+  const shownTotals = buckets.map((b) => roundCents(b.total));
+  const sixMonthTotal = roundCents(shownTotals.reduce((s, v) => s + v, 0));
   const first = buckets[0]?.monthly[0];
   const last = buckets[0]?.monthly[buckets[0].monthly.length - 1];
   // Credits behind the ▼ markers drawn on the charts (none drawn: no legend entry).

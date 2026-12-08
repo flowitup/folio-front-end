@@ -44,7 +44,7 @@ import type { MyCompany } from "@/types/companies";
 import { kindToSegment } from "@/lib/billing/url-helpers";
 import Link from "next/link";
 import { billingStatusLabel } from "@/lib/billing/status-label";
-import { formatDate } from "@/lib/utils/formatters";
+import { formatDate, formatMoney } from "@/lib/utils/formatters";
 import { toIsoDate } from "@/lib/billing/document-payload";
 import { overdueDays } from "@/lib/billing/overdue";
 import { useOptionalProject } from "@/context/ProjectContext";
@@ -71,10 +71,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 function formatTTC(value: string): string {
   const n = Number(value);
   if (Number.isNaN(n)) return value;
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-  }).format(n);
+  return formatMoney(n);
 }
 
 // ---------------------------------------------------------------------------

@@ -170,7 +170,7 @@ describe("BillingTotalsCard", () => {
 
     expect(screen.getByText("Subtotal (excl. VAT)")).toBeDefined();
     expect(screen.getByText("Total (incl. VAT)")).toBeDefined();
-    expect(screen.getByText("VAT 20%")).toBeDefined();
+    expect(screen.getByText("VAT 20 %")).toBeDefined();
   });
 
   it("renders multiple TVA lines for mixed VAT rates", () => {
@@ -181,8 +181,8 @@ describe("BillingTotalsCard", () => {
     const totals = computeTotals(items);
     render(<BillingTotalsCard totals={totals} />);
 
-    expect(screen.getByText("VAT 20%")).toBeDefined();
-    expect(screen.getByText("VAT 10%")).toBeDefined();
+    expect(screen.getByText("VAT 20 %")).toBeDefined();
+    expect(screen.getByText("VAT 10 %")).toBeDefined();
   });
 
   it("renders zero totals for empty items", () => {

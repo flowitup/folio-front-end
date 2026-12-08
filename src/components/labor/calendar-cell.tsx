@@ -23,6 +23,7 @@ import { getFrenchHolidayKey } from "@/lib/utils/french-holidays";
 import { personColor, personInitials, workerColor } from "@/lib/utils/person-color";
 import { formatEUR } from "@/lib/api/labor";
 import { hasChangeRequest, type LaborEntry, type LaborActivity, type Worker, type ShiftType } from "@/types/labor";
+import { formatMoneyCompact, formatSpokenDay } from "@/lib/utils/formatters";
 
 interface CalendarCellProps {
   /** The Date this cell represents, or null for grid padding cells. */
@@ -121,12 +122,8 @@ export function CalendarCell({
     );
   }
 
-  const compactEUR = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "EUR",
-    notation: "compact",
-    maximumSignificantDigits: 3,
-  });
+  // A day total in a ~45 px cell: the chart form ("1,3 k€", "850 €").
+  const compactEUR = { format: (amount: number) => formatMoneyCompact(amount) };
   const today = isToday(date);
   const sunday = date.getDay() === 0;
   const empty = entries.length === 0 && activities.length === 0;
@@ -152,11 +149,7 @@ export function CalendarCell({
       )}
       title={holidayName ?? undefined}
       aria-label={
-        date.toLocaleDateString(locale, {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        }) +
+        formatSpokenDay(date, locale) +
         (holidayName ? ` — ${holidayName} (${t("holidays.publicHoliday")})` : "") +
         (changeLabel ? ` — ${changeLabel}` : "")
       }

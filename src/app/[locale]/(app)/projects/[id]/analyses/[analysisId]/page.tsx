@@ -13,6 +13,7 @@ import { listMembers } from "@/lib/api/members";
 import { getProjectById } from "@/lib/api/projects-server";
 import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { AnalysisDetailPanel } from "./analysis-detail-panel";
+import { formatDate } from "@/lib/utils/formatters";
 
 interface PageProps {
   params: Promise<{ id: string; analysisId: string }>;
@@ -71,9 +72,7 @@ export default async function AnalysisDetailPage({ params }: PageProps) {
 
   // Format server-side so client hydration renders the identical string
   // (server and browser timezones can disagree across midnight).
-  const addedOn = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
-    new Date(analysis.created_at)
-  );
+  const addedOn = formatDate(analysis.created_at);
 
   return (
     // h-full fills the app shell's visible scroll area (the zoomed layout div

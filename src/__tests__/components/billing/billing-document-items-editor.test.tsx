@@ -209,7 +209,7 @@ describe("BillingDocumentItemsEditor — live totals", () => {
     // BillingTotalsCard formats with fr-FR currency notation.
     expect(screen.getByText("Subtotal (excl. VAT)")).toBeDefined();
     expect(screen.getByText("Total (incl. VAT)")).toBeDefined();
-    expect(screen.getByText("VAT 20%")).toBeDefined();
+    expect(screen.getByText("VAT 20 %")).toBeDefined();
   });
 
   it("displays correct TVA lines for mixed VAT rates (200@20% + 100@10%)", () => {
@@ -218,8 +218,8 @@ describe("BillingDocumentItemsEditor — live totals", () => {
       { description: "B", quantity: "1", unit_price: "100", vat_rate: "10" },
     ];
     renderEditor(items, vi.fn(), { showTotals: true });
-    expect(screen.getByText("VAT 20%")).toBeDefined();
-    expect(screen.getByText("VAT 10%")).toBeDefined();
+    expect(screen.getByText("VAT 20 %")).toBeDefined();
+    expect(screen.getByText("VAT 10 %")).toBeDefined();
   });
 });
 

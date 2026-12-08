@@ -11,21 +11,22 @@ import {
   formatUnitPriceEUR,
 } from '@/lib/utils/formatters'
 
+// C6: formatCurrency is the C6 euro amount now (it was USD and unused).
 describe('formatCurrency', () => {
   it('should format positive numbers', () => {
-    expect(formatCurrency(1234.56)).toBe('$1,234.56')
+    expect(formatCurrency(1234.56)).toBe('1\u202f234,56\u00a0€')
   })
 
   it('should format zero', () => {
-    expect(formatCurrency(0)).toBe('$0.00')
+    expect(formatCurrency(0)).toBe('0,00\u00a0€')
   })
 
   it('should format negative numbers', () => {
-    expect(formatCurrency(-500)).toBe('-$500.00')
+    expect(formatCurrency(-500)).toBe('\u2212500,00\u00a0€')
   })
 
   it('should handle large numbers', () => {
-    expect(formatCurrency(1000000)).toBe('$1,000,000.00')
+    expect(formatCurrency(1000000)).toBe('1\u202f000\u202f000,00\u00a0€')
   })
 })
 

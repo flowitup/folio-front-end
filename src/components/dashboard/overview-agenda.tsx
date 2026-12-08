@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Task } from "@/types/task";
 import { AGENDA_GROUP_ORDER, type AgendaGroup, type AgendaGroupKey } from "@/lib/dashboard/overview-agenda";
+import { formatDate, formatNearDay } from "@/lib/utils/formatters";
 
 const GROUP_LABEL_KEY: Record<AgendaGroupKey, string> = {
   overdue: "agenda.overdue",
@@ -33,14 +34,9 @@ interface OverviewAgendaProps {
 export function OverviewAgenda({ groups, planningHref, loading = false }: OverviewAgendaProps) {
   const t = useTranslations("dashboard");
   const locale = useLocale();
-  const dueFmt = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" });
-  // An overdue date from another year needs its year to be unambiguous.
-  const dueFmtYear = new Intl.DateTimeFormat(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  // Near days (C6): "Thứ Ba 8/12"; an overdue date from another year needs its year: "28/11/2025".
+  const dueFmt = { format: (d: Date) => formatNearDay(d, locale) };
+  const dueFmtYear = { format: (d: Date) => formatDate(d) };
   const thisYear = new Date().getFullYear();
 
   const row = (task: Task, isOverdue: boolean) => {

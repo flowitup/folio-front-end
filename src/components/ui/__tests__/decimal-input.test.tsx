@@ -82,6 +82,7 @@ describe("DecimalInput", () => {
     expect(formatDecimalForInput("2.375", "fr")).toBe("2,375");
     expect(formatDecimalForInput("18.1234", "fr")).toBe("18,1234");
     expect(formatDecimalForInput("12500", "fr")).toBe("12500");
-    expect(formatDecimalForDisplay("1234.5", "en", 3)).toBe("1,234.5");
+    // Display (not typing) is C6 in every language.
+    expect(formatDecimalForDisplay("1234.5", "en", 3)).toBe("1\u202f234,5");
   });
 });

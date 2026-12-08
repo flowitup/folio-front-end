@@ -326,7 +326,7 @@ describe("NoteCard — added date", () => {
         canEdit
       />
     );
-    expect(screen.getByText(/notes\.addedOn/).textContent).toContain("21 janv.");
+    expect(screen.getByText(/notes\.addedOn/).textContent).toContain('"date":"21/01"');
   });
 });
 
@@ -374,7 +374,7 @@ describe("NoteCard — today / yesterday in the viewer's time zone", () => {
   it("dates an older note on its local day", () => {
     vi.setSystemTime(new Date("2026-10-10T03:00:00Z"));
     renderAddedAt("2026-10-07T18:30:00+00:00"); // 8 Oct 01:30 Hanoi, 7 Oct in UTC
-    expect(screen.getByText(/notes\.addedOn/).textContent).toContain("8 oct.");
+    expect(screen.getByText(/notes\.addedOn/).textContent).toContain('"date":"08/10"');
   });
 });
 
@@ -406,7 +406,7 @@ describe("NoteCard — year of an older note", () => {
   it("shows the year of a note from another year", () => {
     // Local noons, so the days hold in any time zone the suite runs in.
     vi.setSystemTime(new Date(2027, 9, 12, 12));
-    expect(addedText(new Date(2026, 9, 9, 12).toISOString())).toContain("9 oct. 2026");
+    expect(addedText(new Date(2026, 9, 9, 12).toISOString())).toContain("09/10/2026");
   });
 
   it("leaves the year out for a note from this year", () => {

@@ -38,21 +38,16 @@ import type { Worker } from "@/types/labor";
 import type { CreateInvoicePayload } from "@/types/invoice";
 import { MAX_LINE_UNIT_PRICE } from "@/lib/numeric-bounds";
 import { ApiError } from "@/lib/api/http";
-import { parseMoneyInput } from "@/lib/utils/parse-money-input";
+import { formatGroupedMoneyInput, parseMoneyInput } from "@/lib/utils/parse-money-input";
 import { formatEUR } from "@/lib/api/labor";
 import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
 
 /** The API's limit on an invoice line description. */
 const DESCRIPTION_MAX_LENGTH = 500;
 
-const INPUT_LOCALE_TAG: Record<string, string> = { en: "en-GB", fr: "fr-FR", vi: "vi-VN" };
-
 /** An amount as the amount field shows it: "1 425,00" (fr), "1.425,00" (vi), "1,425.00" (en). */
 function amountText(value: number, locale: string): string {
-  return new Intl.NumberFormat(INPUT_LOCALE_TAG[locale] ?? "fr-FR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
+  return formatGroupedMoneyInput(value, locale);
 }
 
 /** What is still owed from a month balance (owed − paid): never below 0, in cents. */

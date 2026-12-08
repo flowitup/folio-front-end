@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
-import { formatEURExact, formatEURWhole } from "@/lib/utils/formatters";
+import { formatEURExact, formatEURWhole, formatMonthName } from "@/lib/utils/formatters";
 import { formatPercent, formatShare } from "@/lib/utils/format-percent";
 import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
@@ -135,8 +135,8 @@ export function OverviewMoneyPanel({
   // project with no credit and no released funds shows what was spent.
   const showRemaining = canViewBudget && budgetMetrics.hasBaseline;
   const locale = useLocale();
-  const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
-  const monthLongFmt = new Intl.DateTimeFormat(locale, { month: "long" });
+  const monthFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short" }) };
+  const monthLongFmt = { format: (d: Date) => formatMonthName(d, locale) };
   // No key before the reference date is set: nothing to say about the month yet.
   const comparison = monthDelta.current.key ? monthComparison(monthDelta.current, monthDelta.deltaPct) : null;
   const fig = (value: string) => (loading ? PLACEHOLDER : value);
@@ -150,7 +150,7 @@ export function OverviewMoneyPanel({
     expensesHref ? expenseListHref(expensesHref, filters) : null;
   const refundHref = (channel: "company" | "bank") =>
     refundableHref ? `${refundableHref}${refundableHref.includes("?") ? "&" : "?"}channel=${channel}` : null;
-  const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
+  const monthYearFmt = { format: (d: Date) => formatMonthName(d, locale, { style: "short", year: true }) };
   /** A figure that opens its expenses when there is a list to open. */
   const linked = (href: string | null, node: React.ReactNode, label?: string) =>
     href && !loading ? (

@@ -75,7 +75,7 @@ function template(overrides: Partial<BillingDocumentTemplate> = {}): BillingDocu
 beforeEach(() => vi.clearAllMocks());
 
 describe("VAT rates in the user's language", () => {
-  it("totals card: 'TVA 5,5 %' in French, 'VAT 5,5%' in Vietnamese, 'VAT 5.5%' in English", () => {
+  it("totals card: 'TVA 5,5 %' in French, 'VAT 5,5 %' in Vietnamese and English (C6)", () => {
     const totals = computeTotals(ITEMS);
     const { unmount } = renderIn("fr", <BillingTotalsCard totals={totals} />);
     expect(screen.getByText(/^TVA 5,5\s%$/)).toBeInTheDocument();
@@ -83,11 +83,11 @@ describe("VAT rates in the user's language", () => {
     unmount();
 
     const inVi = renderIn("vi", <BillingTotalsCard totals={totals} />);
-    expect(screen.getByText("VAT 5,5%")).toBeInTheDocument();
+    expect(screen.getByText("VAT 5,5 %")).toBeInTheDocument();
     inVi.unmount();
 
     renderIn("en", <BillingTotalsCard totals={totals} />);
-    expect(screen.getByText("VAT 5.5%")).toBeInTheDocument();
+    expect(screen.getByText("VAT 5,5 %")).toBeInTheDocument();
     expect(screen.getByText("Subtotal (excl. VAT)")).toBeInTheDocument();
     expect(screen.getByText("Total (incl. VAT)")).toBeInTheDocument();
   });

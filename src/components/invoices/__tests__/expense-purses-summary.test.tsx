@@ -13,6 +13,10 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { Invoice } from "@/types/invoice";
 import { ExpensePursesSummary } from "../expense-purses-summary";
 
+/** A C6 amount as a number: "−1 234,50 €" → -1234.5. */
+const euros = (text: string) =>
+  Number(text.replace(/[^\d,\u2212-]/g, "").replace("\u2212", "-").replace(",", "."));
+
 let mockLocale = "en";
 
 vi.mock("next-intl", () => ({
@@ -240,7 +244,7 @@ describe("ExpensePursesSummary — overspent purse", () => {
       .closest(".folio-card") as HTMLElement;
     const dialValue = Array.from(
       personalCard.querySelectorAll<HTMLElement>(".num")
-    ).find((el) => /-4[^\d]*391/.test(el.textContent ?? ""));
+    ).find((el) => /\u22124[^\d]*391/.test(el.textContent ?? ""));
     expect(dialValue).toBeDefined();
     expect(dialValue?.style.color).toBe("var(--negative)");
   });
@@ -374,9 +378,9 @@ describe("ExpensePursesSummary — dark-card KPIs", () => {
         meta={ZERO_META}
       />
     );
-    // 1 000 vs 2 000 → −50%; mocked t() interpolates the raw params.
+    // 1 000 vs 2 000 → −50 % (C6 in every language); mocked t() interpolates the raw params.
     expect(
-      screen.getByText(/vsMonth\(\{"delta":"-50%","month":"Jun"\}\)/)
+      screen.getByText(/vsMonth\(\{"delta":"\u221250\s%","month":"Jun"\}\)/)
     ).toBeDefined();
   });
 
@@ -392,7 +396,7 @@ describe("ExpensePursesSummary — dark-card KPIs", () => {
           meta={ZERO_META}
         />
       );
-      expect(screen.getByText(/vsMonth\(\{"delta":"-50\s%"/)).toBeDefined();
+      expect(screen.getByText(/vsMonth\(\{"delta":"\u221250\s%"/)).toBeDefined();
     } finally {
       mockLocale = "en";
     }
@@ -622,7 +626,7 @@ describe("ExpensePursesSummary — type-first breakdown wiring", () => {
     expect(tipFor("personal")).toMatch(/6[^\d]*000/);
     expect(
       within(block).getByTestId("type-total-materials_services").textContent!.replace(/[^0-9]/g, "")
-    ).toBe("14500");
+    ).toBe("1450000"); // 14 500,00 €
   });
 
   it("reconciles its footer total with the dark card's total expenses", () => {
@@ -633,7 +637,7 @@ describe("ExpensePursesSummary — type-first breakdown wiring", () => {
     // The dark card renders the same client-summed figure at 34px.
     const darkTotal = container.querySelector(".text-\\[34px\\]") as HTMLElement;
     expect(footer).toContain(digits(darkTotal));
-    expect(digits(darkTotal)).toBe("14500");
+    expect(digits(darkTotal)).toBe("1450000"); // 14 500,00 €
   });
 });
 
@@ -726,7 +730,7 @@ describe("ExpensePursesSummary — purse rows follow the backend's purse rule", 
       .closest(".folio-card") as HTMLElement;
     // Company rows now add up to its Spent (600): no 80/30/-10 in them.
     const amounts = Array.from(companyCard.querySelectorAll<HTMLElement>(".num.w-\\[72px\\]")).map(
-      (el) => Number(el.textContent!.replace(/[^\d-]/g, ""))
+      (el) => euros(el.textContent!)
     );
     expect(amounts.reduce((a, b) => a + b, 0)).toBe(600);
     expect(screen.getByTestId("purse-unassigned-spend").textContent).toContain('"n":2');
@@ -735,7 +739,7 @@ describe("ExpensePursesSummary — purse rows follow the backend's purse rule", 
   it("still counts them in Total expenses", () => {
     render(<ExpensePursesSummary invoices={invoices} meta={META} />);
     const headline = screen.getByText("invoices.summary.totalExpenses").nextElementSibling as HTMLElement;
-    expect(headline.textContent!.replace(/[^\d]/g, "")).toBe("700"); // 600 + 80 + 30 − 10
+    expect(euros(headline.textContent!)).toBe(700); // 600 + 80 + 30 − 10
   });
 
   it("nets returns out of the month figures", () => {
@@ -772,14 +776,14 @@ describe("ExpensePursesSummary — refunded expenses stay with their refund", ()
         (screen.getByText(title).closest(".folio-card") as HTMLElement).querySelectorAll<HTMLElement>(
           ".num.w-\\[72px\\]"
         )
-      ).reduce((sum, el) => sum + Number(el.textContent!.replace(/[^\d-]/g, "")), 0);
+      ).reduce((sum, el) => sum + euros(el.textContent!), 0);
     expect(rowSum("invoices.summary.personalPurse")).toBe(700);
     expect(rowSum("invoices.summary.companyPurse")).toBe(800);
   });
 });
 
-describe("ExpensePursesSummary — whole-euro totals match the Overview", () => {
-  it("rounds 100,10 + 100,10 + 33,30 = 233,50 € up to 234 €, not 233 €", () => {
+describe("ExpensePursesSummary — totals to the cent match the Overview (C6)", () => {
+  it("shows 100,10 + 100,10 + 33,30 as 233,50 €, not a drifted 233,49 €", () => {
     // In this order the float sum is 233.49999999999997.
     render(
       <ExpensePursesSummary
@@ -792,13 +796,13 @@ describe("ExpensePursesSummary — whole-euro totals match the Overview", () => 
       />
     );
     const text = document.body.textContent!.replace(/[  ]/g, " ");
-    expect(text).not.toMatch(/233 €/);
-    // Headline, month bar, neither-purse line and type rows all read 234 €.
-    expect(screen.getByText("invoices.summary.totalExpenses").parentElement!.textContent).toContain("234");
+    expect(text).not.toMatch(/233,49 €/);
+    // Headline, month bar, neither-purse line and type rows all read 233,50 €.
+    expect(screen.getByText("invoices.summary.totalExpenses").parentElement!.textContent).toMatch(/233,50\s€/);
     const bar = screen.getByTestId("monthly-spend-bars").querySelector("[data-tip]") as HTMLElement;
-    expect(bar.dataset.tip).toMatch(/\|234\s*€\|/);
-    expect(screen.getByTestId("purse-unassigned-spend").textContent).toMatch(/"amount":"234\s*€"/);
-    expect(screen.getByTestId("type-breakdown-total").textContent).toMatch(/234\s*€/);
+    expect(bar.dataset.tip).toMatch(/\|233,50\s*€\|/);
+    expect(screen.getByTestId("purse-unassigned-spend").textContent).toMatch(/"amount":"233,50\s*€"/);
+    expect(screen.getByTestId("type-breakdown-total").textContent).toMatch(/233,50\s*€/);
   });
 });
 

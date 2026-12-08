@@ -36,6 +36,7 @@ import { getActivitySuggestionsAction } from "@/app/[locale]/(app)/billing/_acti
 import type { BillingDocumentItem } from "@/types/billing";
 import type { ActivitySuggestion, ActivityCategory } from "@/lib/api/billing/documents";
 import { formatBillingVatRate } from "@/lib/billing/vat-rate";
+import { formatMoney } from "@/lib/utils/formatters";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -92,9 +93,7 @@ function lineKeysFor(items: BillingDocumentItem[]): string[] {
 }
 
 function lineHt(item: BillingDocumentItem): string {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(
-    lineTotalHt(item)
-  );
+  return formatMoney(lineTotalHt(item));
 }
 
 // ---------------------------------------------------------------------------

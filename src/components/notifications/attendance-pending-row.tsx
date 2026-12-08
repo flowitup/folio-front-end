@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import type { AttendancePending } from "@/lib/api/notifications";
 import { changeRequestFromFeedItem, describeChangeRequest } from "@/lib/labor/change-requests";
+import { formatDayMonth } from "@/lib/utils/formatters";
 
 interface AttendancePendingRowProps {
   item: AttendancePending;
@@ -24,11 +25,11 @@ interface AttendancePendingRowProps {
   onNavigate: () => void;
 }
 
-/** YYYY-MM-DD → short localized day, e.g. "6 Sept". Falls back to the raw string. */
-function formatDay(date: string, locale: string): string {
+/** YYYY-MM-DD → day and month, C6 form ("06/09"). Falls back to the raw string. */
+function formatDay(date: string, _locale: string): string {
   const [y, m, d] = date.split("-").map(Number);
   if (!y || !m || !d) return date;
-  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  return formatDayMonth(date);
 }
 
 export function AttendancePendingRow({

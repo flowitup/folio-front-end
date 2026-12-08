@@ -31,3 +31,23 @@ describe("S4-W-1 [5a] the purse tile says \"Tiền đã về quỹ\"", () => {
     expect(at(en, "invoices.summary.released")).toBe("Released");
   });
 });
+
+describe("S4-W-1 [D5] a built-in payment method is \"Có sẵn\"", () => {
+  it("names the built-in method \"Có sẵn\" on the badge, the card's sentence and its two errors", () => {
+    expect(at(vi, "paymentMethods.builtin")).toBe("Có sẵn");
+    expect(at(vi, "paymentMethods.description")).toMatch(
+      /Phương thức có sẵn không thể xóa nhưng có thể đổi tên\.$/
+    );
+    expect(at(vi, "paymentMethods.errors.builtin_protected")).toBe("Không thể xóa phương thức có sẵn.");
+    expect(at(vi, "paymentMethods.errors.builtin_company_flag")).toBe(
+      "Phương thức có sẵn của doanh nghiệp luôn do doanh nghiệp chi trả."
+    );
+  });
+
+  it("keeps \"Mặc định khi trả lương\" for the wage default, the one meaning of \"Mặc định\" on that card", () => {
+    expect(at(vi, "paymentMethods.wageDefault.label")).toBe("Mặc định khi trả lương");
+    expect(at(vi, "paymentMethods.wageDefault.hint")).toBe("Mặc định khi trả lương · đổi được");
+    const paymentMethods = JSON.stringify(at(vi, "paymentMethods"));
+    expect(paymentMethods).not.toMatch(/[Pp]hương thức mặc định/);
+  });
+});

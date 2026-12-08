@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
 import enMessages from "@/messages/en.json";
@@ -389,8 +390,8 @@ describe("DateField: TL should-fixes on b02ff135", () => {
   it("adds no slash when a digit goes in the middle, and keeps it there (gate C15)", () => {
     render(<Harness />);
     fireEvent.change(box(), { target: { value: "0712" } });
-    expect(box().value).toBe("07/12");
-    // The slash deleted, then "3" typed between "07" and "12".
+    expect(box().value).toBe("07/12/");
+    // The last slash deleted, then "3" typed between "07" and "12".
     fireEvent.change(box(), { target: { value: "0712" } });
     fireEvent.change(box(), { target: { value: "07312", selectionStart: 3, selectionEnd: 3 } });
     expect(box().value).toBe("07312");
@@ -417,5 +418,33 @@ describe("DateField: TL should-fixes on b02ff135", () => {
     fireEvent.change(box(), { target: { value: "31/11/2026" } });
     fireEvent.keyDown(box(), { key: "Enter" });
     expect(live).toHaveTextContent("Ngày không có: tháng 11 chỉ có 30 ngày.");
+  });
+});
+
+describe("DateField: D3's typing rules (design/date-field/date-field-typing-1280)", () => {
+  it("(a) 07 then a habitual slash reads 07/, never 07//, and goes on to 07/12/2026", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    render(<Harness spy={spy} />);
+    await user.click(box());
+    await user.keyboard("07/");
+    expect(box().value).toBe("07/");
+    await user.keyboard("12/2026");
+    expect(box().value).toBe("07/12/2026");
+    expect(spy).toHaveBeenLastCalledWith("2026-12-07");
+  });
+
+  it("(b) Tab into a box with a date selects it whole; typing 5 starts again at 05/", async () => {
+    const user = userEvent.setup();
+    const spy = vi.fn();
+    render(<Harness initial="2026-12-02" spy={spy} />);
+    await user.tab();
+    expect(box()).toHaveFocus();
+    expect([box().selectionStart, box().selectionEnd]).toEqual([0, 10]);
+    await user.keyboard("5");
+    expect(box().value).toBe("05/");
+    await user.keyboard("122026");
+    expect(box().value).toBe("05/12/2026");
+    expect(spy).toHaveBeenLastCalledWith("2026-12-05");
   });
 });

@@ -140,10 +140,26 @@ describe("addSlashes: slashes added while typing digits", () => {
     expect(addSlashes("", "07122026")).toBe("07/12/2026");
   });
 
-  it("leaves slashes the person typed, other separators and deletions alone", () => {
-    expect(typeKeys("7/12/2026")).toBe("7/12/2026");
+  it("D3 typing (a): a slash typed right after the added slash is dropped, never 07//", () => {
+    expect(typeKeys("07")).toBe("07/");
+    expect(typeKeys("07/")).toBe("07/");
     expect(typeKeys("07/12/2026")).toBe("07/12/2026");
-    expect(typeKeys("07.12.2026")).toBe("07.12.2026");
+    expect(typeKeys("0712")).toBe("07/12/");
+    expect(typeKeys("07.12.2026")).toBe("07/12/2026");
+    expect(typeKeys("07-12-2026")).toBe("07/12/2026");
+  });
+
+  it("D3 typing (b): a first digit 4 to 9 is a whole day, and typing over a selected date starts again", () => {
+    expect(typeKeys("5")).toBe("05/");
+    expect(typeKeys("7/12/2026")).toBe("07/12/2026");
+    expect(typeKeys("3")).toBe("3");
+    // "02/12/2026" selected whole and "5" typed over it: an insertion, not a deletion.
+    expect(addSlashes("02/12/2026", "5", true)).toBe("05/");
+    expect(addSlashes("02/12/2026", "5")).toBe("5");
+    expect(addSlashes("07/12/2026", "07/12/202", false)).toBe("07/12/202");
+  });
+
+  it("leaves other text and deletions alone", () => {
     expect(addSlashes("", "2026-12-07")).toBe("2026-12-07");
     expect(addSlashes("07/12/2", "07/12/")).toBe("07/12/");
     expect(addSlashes("07/1", "07/")).toBe("07/");

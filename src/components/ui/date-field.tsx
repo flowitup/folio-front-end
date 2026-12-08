@@ -198,10 +198,12 @@ export function DateField({
     setShowError(true);
   }
 
-  function handleType(raw: string, caret: number | null) {
+  function handleType(raw: string, caret: number | null, inputType?: string) {
     // Slashes only while typing at the end (gate C15): a digit put in the
-    // middle stays where it was typed, and so does the caret.
-    const next = caret === null || caret === raw.length ? addSlashes(shown, raw) : raw;
+    // middle stays where it was typed, and so does the caret. A text typed
+    // over the whole selected date (Tab in, D3 DF-3b) is an insertion too.
+    const inserted = inputType ? inputType.startsWith("insert") : undefined;
+    const next = caret === null || caret === raw.length ? addSlashes(shown, raw, inserted) : raw;
     setDraft(next);
     setEditing(true);
     const read = parseTypedDate(next);
@@ -286,7 +288,13 @@ export function DateField({
           aria-invalid={callerInvalid === true || callerInvalid === "true" || errorShown || undefined}
           aria-describedby={describedBy}
           data-testid={testId}
-          onChange={(event) => handleType(event.target.value, event.target.selectionStart)}
+          onChange={(event) =>
+            handleType(
+              event.target.value,
+              event.target.selectionStart,
+              (event.nativeEvent as InputEvent).inputType,
+            )
+          }
           onBlur={commit}
           onKeyDown={handleKeyDown}
           className={inputClass}

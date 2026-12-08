@@ -109,22 +109,33 @@ export function checkRange(
 
 /**
  * Slashes added while typing digits (D3: the iPhone number pad has no "/"):
- * "07122026" → "07/12/2026", "071" → "07/1", "07/123" → "07/12/3". Only
- * while the text grows and holds digits in that shape; anything else (a
- * deletion, "7/12/2026", "07.12.2026", a pasted "2026-12-07") is left as
- * typed, and extra digits are kept for the parser to refuse.
+ * "07122026" → "07/12/2026", "07" → "07/", "071" → "07/1", "07/123" →
+ * "07/12/3". D3's typing rules (`date-field-typing-1280`, J3 DF-3a/3b): the
+ * "/" is put as soon as the day (and the month) is whole, a "/" typed right
+ * after a "/" at the end is dropped (never "07//"; "." and "-" too), and a first digit 4 to 9
+ * is a whole day ("5" → "05/"). Only while text is inserted (`inserted`, from
+ * the input event; without it, a text that grows); a deletion, "7/12/2026",
+ * "07.12.2026" or a pasted "2026-12-07" are left as typed, and extra digits
+ * are kept for the parser to refuse.
  */
-export function addSlashes(previous: string, next: string): string {
-  if (next.length <= previous.length) return next;
+export function addSlashes(previous: string, next: string, inserted?: boolean): string {
+  if (!(inserted ?? next.length > previous.length)) return next;
+  // A separator typed right after a "/" at the end: the "/" is already there.
+  if (previous.endsWith("/") && /^[/.-]$/.test(next.slice(previous.length)) && next.startsWith(previous)) {
+    return previous;
+  }
   if (/^\d+$/.test(next)) return slashDigits(next);
   const dayFirst = /^(\d{2})\/(\d{3,})$/.exec(next);
   if (dayFirst) return `${dayFirst[1]}/${dayFirst[2].slice(0, 2)}/${dayFirst[2].slice(2)}`;
+  if (/^\d{2}\/\d{2}$/.test(next)) return `${next}/`;
   return next;
 }
 
-/** "0712" → "07/12", "07122026" → "07/12/2026", "071" → "07/1". */
+/** "5" → "05/", "07" → "07/", "071" → "07/1", "0712" → "07/12/", "07122026" → "07/12/2026". */
 function slashDigits(digits: string): string {
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length === 1) return /[4-9]/.test(digits) ? `0${digits}/` : digits;
+  if (digits.length === 2) return `${digits}/`;
+  if (digits.length === 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length === 4) return `${digits.slice(0, 2)}/${digits.slice(2)}/`;
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }

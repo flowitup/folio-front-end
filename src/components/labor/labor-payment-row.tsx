@@ -16,7 +16,8 @@ import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
 import { personInitials } from "@/lib/utils/person-color";
 import Link from "next/link";
-import { ChevronRight, Loader2, StickyNote } from "lucide-react";
+import { PaymentNote } from "@/components/labor/payment-note";
+import { ChevronRight, Loader2, MessageSquarePlus, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatEUR } from "@/lib/api/labor";
 import { formatDate } from "@/lib/utils/formatters";
@@ -167,15 +168,7 @@ export function LaborPaymentRow({
   );
 
   const noteText = note && (
-    <p
-      className="flex items-start gap-1.5 text-[12px]"
-      style={{ color: "var(--muted)" }}
-      title={note}
-      data-testid={`labor-payment-note-${testIdSuffix}`}
-    >
-      <StickyNote size={12} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
-      <span className="line-clamp-2 min-w-0 whitespace-pre-line">{note}</span>
-    </p>
+    <PaymentNote note={note} testId={`labor-payment-note-${testIdSuffix}`} />
   );
 
   const noteButton = canManage && onEditNote && (
@@ -188,7 +181,11 @@ export function LaborPaymentRow({
       title={t(note ? "editNote" : "addNote")}
       data-testid={`labor-payment-note-button-${testIdSuffix}`}
     >
-      <StickyNote size={14} aria-hidden="true" />
+      {note ? (
+        <MessageSquareText size={15} aria-hidden="true" style={{ color: "var(--accent-ink)" }} />
+      ) : (
+        <MessageSquarePlus size={15} aria-hidden="true" />
+      )}
     </Button>
   );
 

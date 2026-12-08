@@ -5,8 +5,8 @@
  * overwrite the real bank details with the mask.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import type { Company } from "@/types/companies";
 
@@ -394,5 +394,66 @@ describe("CompanyProfileForm, legal lines (C3)", () => {
     } finally {
       onLine.mockRestore();
     }
+  });
+
+  describe("asks before leaving with unsaved input (B11, PO Note 2 item 7)", () => {
+    // A link of the app to another page, outside the form (as the sidebar's).
+    let link: HTMLAnchorElement | null = null;
+    afterEach(() => link?.remove());
+    function renderWithLink(company: Company) {
+      const view = render(<CompanyProfileForm company={company} />);
+      link = document.createElement("a");
+      link.href = "/en/projects";
+      link.textContent = "Projects";
+      document.body.appendChild(link);
+      return view;
+    }
+    const leave = () => fireEvent.click(screen.getByRole("link", { name: "Projects" }));
+
+    it("asks once a legal line is typed", async () => {
+      renderWithLink(withLines());
+      const field = screen.getByLabelText(/^Consumer mediator/);
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "Médiateur Démo" } });
+      leave();
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent("Leave this page?");
+    });
+
+    it("asks nothing when the registry arrives by itself and fills the stored lines", async () => {
+      mockFetch.mockResolvedValue({ ok: true, data: withLines() });
+      renderWithLink(makeCompany({ legal_mentions: {} }));
+      fireEvent.focus(screen.getByLabelText(/Legal name/));
+      await screen.findByLabelText(/^Late-payment penalty rate/);
+      leave();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+
+    it("still asks for profile input typed before the registry arrived", async () => {
+      let answer: (value: { ok: true; data: Company }) => void = () => {};
+      mockFetch.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }) as ReturnType<typeof fetchCompanyAction>
+      );
+      renderWithLink(makeCompany({ legal_mentions: {} }));
+      const name = screen.getByLabelText(/Legal name/);
+      fireEvent.focus(name);
+      fireEvent.change(name, { target: { value: "Maison Lavandou SARL" } });
+      await act(async () => answer({ ok: true, data: withLines() }));
+      await screen.findByLabelText(/^Late-payment penalty rate/);
+      leave();
+      expect(await screen.findByRole("alertdialog")).toHaveTextContent("Leave this page?");
+    });
+
+    it("asks nothing once the lines are saved", async () => {
+      renderWithLink(withLines());
+      const field = screen.getByLabelText(/^Consumer mediator/);
+      fireEvent.focus(field);
+      fireEvent.change(field, { target: { value: "Médiateur Démo" } });
+      save();
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      leave();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
   });
 });

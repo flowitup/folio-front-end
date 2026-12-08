@@ -164,8 +164,15 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
   );
   const [legalDraft, setLegalDraft] = useState<LegalMentionsDraft>(legalInitial);
 
-  // B11: leaving with typed, unsaved input asks first.
-  const unsaved = useDirtySnapshot(JSON.stringify([values, [...removed].sort(), legalDraft]));
+  // B11: leaving with typed, unsaved input asks first. The legal lines count
+  // only when they differ from the stored ones, so the registry arriving (it
+  // fills the inputs with the stored lines) changes nothing and input typed
+  // before it arrived is still guarded.
+  const legalToSend =
+    legalState === "ready" && legalSchema !== null && isDraftChanged(legalSchema, legalInitial, legalDraft)
+      ? mentionsFromDraft(legalSchema, legalDraft)
+      : null;
+  const unsaved = useDirtySnapshot(JSON.stringify([values, [...removed].sort(), legalToSend]));
   const guard = useUnsavedChangesGuard(unsaved.isDirty);
   const { markSaved } = unsaved;
 
@@ -189,12 +196,10 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
       setLegalInitial(draft);
       setLegalDraft(draft);
       setLegalState("ready");
-      // The lines the form filled in by itself are not the user's input.
-      markSaved();
     } catch {
       setLegalState("error");
     }
-  }, [company.id, markSaved]);
+  }, [company.id]);
 
   useEffect(() => {
     if (!company.legal_mentions_schema) void loadLegal();
@@ -274,9 +279,7 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
     try {
       const payload = buildCompanyUpdatePayload(company, values, removed);
       // Only a changed section is sent, and then whole: PUT replaces every line.
-      const legalChanged =
-        legalState === "ready" && legalSchema !== null && isDraftChanged(legalSchema, legalInitial, legalDraft);
-      if (legalChanged && legalSchema) payload.legal_mentions = mentionsFromDraft(legalSchema, legalDraft);
+      if (legalToSend) payload.legal_mentions = legalToSend;
       const result = await updateCompanyAction(company.id, payload);
       if (!result.ok) {
         const errors: Record<string, string> = {};
@@ -292,7 +295,7 @@ export function CompanyProfileForm({ company, onSaved }: CompanyProfileFormProps
         );
         return;
       }
-      if (legalChanged && legalSchema) {
+      if (legalToSend && legalSchema) {
         // What is stored now: the next save compares against it.
         const saved = draftFromMentions(legalSchema, result.data.legal_mentions ?? payload.legal_mentions);
         setLegalInitial(saved);

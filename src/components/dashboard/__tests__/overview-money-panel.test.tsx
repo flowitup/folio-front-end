@@ -100,6 +100,8 @@ describe("OverviewMoneyPanel drill-down", () => {
     );
     expect(screen.queryByTestId("dashboard-refundable-by-company")).toBeNull();
     expect(screen.queryByTestId("dashboard-refundable-by-bank")).toBeNull();
+    // [W5] The personal purse names its waiting count by its channel.
+    expect(screen.getByTestId("overview-purse-personal").textContent).toContain("1 refundable · company");
   });
 
   it("rings an unfunded purse that spent, and draws no arc at 0 %", () => {

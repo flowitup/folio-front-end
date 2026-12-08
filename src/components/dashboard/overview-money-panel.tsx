@@ -410,7 +410,7 @@ export function OverviewMoneyPanel({
             personal,
             tInvoices("summary.personalPurse"),
             pendingRefunds.count > 0
-              ? `${tInvoices("summary.refundableCount", { n: pendingRefunds.count })} · ${formatEURWhole(pendingRefunds.total)}`
+              ? `${tInvoices("summary.refundableCountCompany", { n: pendingRefunds.count })} · ${formatEURWhole(pendingRefunds.total)}`
               : tInvoices("invoiceCount", { n: personal?.count ?? 0 }),
             "var(--accent)"
           )}

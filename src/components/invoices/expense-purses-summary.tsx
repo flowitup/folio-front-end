@@ -672,7 +672,7 @@ export function ExpensePursesSummary({
               data-testid="refundable-by-company"
               data-tip={`${t("summary.refundableByCompany")}|${formatEURWhole(
                 refundableTotal
-              )}|${t("summary.refundableCount", { n: refundableCount })}`}
+              )}|${t("summary.refundableCountCompany", { n: refundableCount })}`}
               {...chartLink(
                 refundHref("company"),
                 `${t("summary.refundableByCompany")} · ${formatEURWhole(refundableTotal)}`
@@ -693,7 +693,7 @@ export function ExpensePursesSummary({
               data-testid="refundable-by-bank"
               data-tip={`${t("summary.refundableByBank")}|${formatEURWhole(
                 bankOutstandingTotal
-              )}|${t("summary.refundableCount", { n: bankOutstandingCount })}`}
+              )}|${t("summary.refundableCountBank", { n: bankOutstandingCount })}`}
               {...chartLink(
                 refundHref("bank"),
                 `${t("summary.refundableByBank")} · ${formatEURWhole(bankOutstandingTotal)}`

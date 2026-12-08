@@ -97,6 +97,19 @@ describe("ExpensePursesSummary drill-downs", () => {
     expect(href("refundable-by-bank")).toBe("/en/billing/refundable-invoices?project=p1&channel=bank");
   });
 
+  it("names each refund row's count by its own channel in the tip [W5]", () => {
+    renderSummary();
+    expect(screen.getByTestId("refundable-by-company").getAttribute("data-tip")).toContain(
+      "invoices.summary.refundableCountCompany(",
+    );
+    expect(screen.getByTestId("refundable-by-bank").getAttribute("data-tip")).toContain(
+      "invoices.summary.refundableCountBank(",
+    );
+    for (const id of ["refundable-by-company", "refundable-by-bank"]) {
+      expect(screen.getByTestId(id).getAttribute("data-tip")).not.toContain("invoices.summary.refundableCount(");
+    }
+  });
+
   it("highlights the current month and lists a future-dated month as upcoming", () => {
     renderSummary();
     expect(screen.getByTestId("monthly-spend-bar-2026-10").getAttribute("data-current")).toBe("true");

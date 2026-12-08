@@ -5,6 +5,7 @@
  * "page not found" (J1-004).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { ApiError } from "@/lib/api/http";
 
 const REDIRECT = new Error("NEXT_REDIRECT");
 vi.mock("next/navigation", () => ({
@@ -58,7 +59,7 @@ describe("ProjectBillingPage access", () => {
 
   it("sends a caller without billing access to the projects list when the project cannot be read", async () => {
     vi.mocked(getSession).mockResolvedValue(sessionWithRole("member") as never);
-    vi.mocked(getProjectById).mockRejectedValue(new Error("403"));
+    vi.mocked(getProjectById).mockRejectedValue(new ApiError("HTTP 403", 403));
     vi.mocked(hasBillingAccess).mockResolvedValue(false);
     await expect(ProjectBillingPage({ params })).rejects.toBe(REDIRECT);
     expect(redirect).toHaveBeenCalledWith("/vi/projects");

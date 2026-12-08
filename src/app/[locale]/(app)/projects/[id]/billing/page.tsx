@@ -8,8 +8,9 @@
  * (isCompanyAdmin on project.company_id) and sends anyone else to the projects
  * list, as the other project tabs do (/projects/<id> itself has no page, so
  * sending them there showed "page not found"). When the
- * project cannot be read here it falls back to the /billing gate
- * (hasBillingAccess), as billing/layout.tsx does. The list itself loads client-side in
+ * API refuses the project here (403/404) it falls back to the /billing gate
+ * (hasBillingAccess), as billing/layout.tsx does; any other failure keeps the
+ * URL and offers "Thử lại" (J1-035). The list itself loads client-side in
  * ProjectBillingPanel (loading, error and empty states live there); the
  * Topbar renders the title via TOPBAR_KEYS.billing.
  */
@@ -19,7 +20,8 @@ import { getLocale } from "next-intl/server";
 import { getSession } from "@/lib/auth/session";
 import { hasBillingAccess } from "@/lib/auth/billing-access";
 import { isCompanyAdmin } from "@/lib/auth/permissions";
-import { getProjectById } from "@/lib/api/projects-server";
+import { loadProjectForPage } from "@/lib/api/project-load";
+import { ProjectLoadError } from "@/components/projects/project-load-error";
 import { ProjectBillingPanel } from "./project-billing-panel";
 import { pageTitle } from "@/lib/i18n/page-title";
 
@@ -38,10 +40,10 @@ export default async function ProjectBillingPage({ params }: PageProps) {
     redirect(`/${locale}/login`);
   }
 
-  const projectCompanyId = await getProjectById(projectId).then(
-    (project) => project?.company_id ?? null,
-    () => null,
-  );
+  const load = await loadProjectForPage(projectId);
+  if (load.kind === "unauthenticated") redirect(`/${locale}/login`);
+  if (load.kind === "error") return <ProjectLoadError />;
+  const projectCompanyId = load.kind === "ok" ? (load.project.company_id ?? null) : null;
   const allowed = projectCompanyId
     ? isCompanyAdmin(session.user.companies, projectCompanyId, session.user.permissions)
     : await hasBillingAccess();

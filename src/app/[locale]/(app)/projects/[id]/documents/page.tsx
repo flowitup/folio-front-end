@@ -17,7 +17,8 @@ import {
   listDocumentUploaders,
 } from "@/lib/api/project-documents";
 import { listMembers } from "@/lib/api/members";
-import { getProjectById } from "@/lib/api/projects-server";
+import { loadProjectForPage } from "@/lib/api/project-load";
+import { ProjectLoadError } from "@/components/projects/project-load-error";
 import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { realEmail, userDisplayName } from "@/lib/auth/user-display";
 import { DocumentsPanel } from "./documents-panel";
@@ -39,7 +40,12 @@ export default async function DocumentsPage({ params }: PageProps) {
     redirect(`/${locale}/login`);
   }
 
-  const project = await getProjectById(projectId).catch(() => null);
+  // Only 403/404 is "no access" (the redirect below); an outage or a timeout
+  // keeps the URL and offers "Thử lại" (J1-035).
+  const load = await loadProjectForPage(projectId);
+  if (load.kind === "unauthenticated") redirect(`/${locale}/login`);
+  if (load.kind === "error") return <ProjectLoadError />;
+  const project = load.kind === "ok" ? load.project : null;
 
   // Membership gate: platform ops or project member (non-null project means
   // access granted by BE). Use the project's EFFECTIVE permissions (global ∪

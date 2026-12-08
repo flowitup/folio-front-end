@@ -8,6 +8,7 @@ import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type ExpenseListFilters } from "@/lib/invoices/expense-filters";
 import {
+  monthComparison,
   monthKeyToDate,
   type BudgetMetrics,
   type MonthDelta,
@@ -135,6 +136,9 @@ export function OverviewMoneyPanel({
   const showRemaining = canViewBudget && budgetMetrics.hasBaseline;
   const locale = useLocale();
   const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthLongFmt = new Intl.DateTimeFormat(locale, { month: "long" });
+  // No key before the reference date is set: nothing to say about the month yet.
+  const comparison = monthDelta.current.key ? monthComparison(monthDelta.current, monthDelta.deltaPct) : null;
   const fig = (value: string) => (loading ? PLACEHOLDER : value);
   // Remaining, credit and spent are subtracted on cents and shown to the cent
   // when not whole: 150 000,50 − 4 199,40 reads 145 801,10 €, never 150 001 −
@@ -272,9 +276,28 @@ export function OverviewMoneyPanel({
                   PLACEHOLDER
                 ) : (
                   <>
+                    {/* An empty month says so in words, never "−100 %", and the
+                        zero count that would repeat them is left out, as in the
+                        design's empty cell. An empty base shows "—" and is
+                        heard as "nothing to compare with" (L0-18). */}
+                    {comparison === "noSpend" && (
+                      <span data-testid="overview-month-no-spend">
+                        {tInvoices("summary.noSpendMonth", {
+                          m: monthKeyToDate(monthDelta.current.key).getMonth() + 1,
+                          month: monthLongFmt.format(monthKeyToDate(monthDelta.current.key)),
+                        })}
+                      </span>
+                    )}
+                    {comparison === "noBase" && monthDelta.previous && (
+                      <span data-testid="overview-month-no-base">
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">{tInvoices("summary.noComparison")}</span>
+                        {" · "}
+                      </span>
+                    )}
                     {/* Neutral: spending less is not good or bad by itself. While the
                         month runs, both months are cut at today's day. */}
-                    {monthDelta.deltaPct !== null && monthDelta.previous && (
+                    {comparison === "percent" && monthDelta.deltaPct !== null && monthDelta.previous && (
                       <span>
                         {monthDelta.toDay
                           ? t("money.vsMonthToDate", {
@@ -289,7 +312,7 @@ export function OverviewMoneyPanel({
                         {" · "}
                       </span>
                     )}
-                    {tInvoices("invoiceCount", { n: monthDelta.current.count })}
+                    {comparison !== "noSpend" && tInvoices("invoiceCount", { n: monthDelta.current.count })}
                   </>
                 )}
               </div>

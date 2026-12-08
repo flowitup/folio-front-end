@@ -194,3 +194,50 @@ describe("ExpensePursesSummary bank stamp contrast (L0-14 c)", () => {
     expect(contrast(hex, "#f5f1ea")).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("ExpensePursesSummary empty month and empty base (L0-18)", () => {
+  function renderWith(invoices: Invoice[]) {
+    return render(
+      <ExpensePursesSummary
+        invoices={invoices}
+        meta={META}
+        listHref="/en/projects/p1/invoices"
+        refundableHref="/en/billing/refundable-invoices?project=p1"
+        referenceDate={new Date(2026, 9, 16)}
+      />
+    );
+  }
+
+  it("says in words that the current month has no spend yet, never −100 %", () => {
+    // September spent, October empty so far, November booked ahead.
+    renderWith([
+      inv({ id: "a", issue_date: "2026-09-10", total_amount: 300 }),
+      inv({ id: "d", issue_date: "2026-11-20", total_amount: 900 }),
+    ]);
+    const line = screen.getByTestId("monthly-spend-current");
+    expect(line.textContent).toMatch(/Oct 2026/);
+    expect(screen.getByTestId("monthly-spend-no-spend").textContent).toContain(
+      'invoices.summary.noSpendMonthInline({"m":10,"month":"October"})'
+    );
+    expect(line.textContent).not.toContain("vsMonth");
+    expect(line.textContent).not.toMatch(/[−-]100/);
+  });
+
+  it("shows — for an empty base, heard as 'nothing to compare with'", () => {
+    // The project's first month: nothing before it to compare with.
+    renderWith([inv({ id: "c", issue_date: "2026-10-05", total_amount: 20 })]);
+    const slot = screen.getByTestId("monthly-spend-no-base");
+    expect(slot.querySelector('[aria-hidden="true"]')?.textContent).toBe("—");
+    expect(slot.querySelector(".sr-only")?.textContent).toBe("invoices.summary.noComparison");
+    expect(screen.getByTestId("monthly-spend-current").textContent).not.toContain("vsMonth");
+  });
+
+  it("uses the words, never a bare —, when the month and its base are both empty", () => {
+    renderWith([
+      inv({ id: "a", issue_date: "2026-08-10", total_amount: 300 }),
+      inv({ id: "d", issue_date: "2026-11-20", total_amount: 900 }),
+    ]);
+    expect(screen.getByTestId("monthly-spend-no-spend")).toBeInTheDocument();
+    expect(screen.queryByTestId("monthly-spend-no-base")).toBeNull();
+  });
+});

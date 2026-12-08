@@ -21,6 +21,7 @@ import {
   isCompanyPaidExpense,
   isCompanyRefundOwed,
   isPersonalExpense,
+  monthComparison,
   roundCents,
 } from "@/lib/dashboard/overview-metrics";
 
@@ -306,10 +307,13 @@ export function ExpensePursesSummary({
     : lastMonth && prevMonth && prevMonth.total > 0
       ? Math.round(((lastMonth.total - prevMonth.total) / prevMonth.total) * 100)
       : null;
+  // L0-18: words for an empty month, "—" for an empty base, else the percentage.
+  const comparison = lastMonth ? monthComparison(lastMonth, deltaPct) : null;
   const upcoming = monthSeries.filter((mo) => mo.key > currentKey && mo.count > 0);
 
   const monthYear = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
   const monthOnly = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthLong = new Intl.DateTimeFormat(locale, { month: "long" });
   const rangeText =
     minDate && maxDate
       ? ` · ${monthYear.format(new Date(minDate))} → ${monthYear.format(new Date(maxDate))}`
@@ -617,7 +621,23 @@ export function ExpensePursesSummary({
                   <span style={{ opacity: 0.72 }}>{monthYear.format(monthDate(lastMonth.key))}</span>
                   <span>
                     <span className="num">{formatEURWhole(lastMonth.total)}</span>
-                    {deltaPct !== null && prevMonth && (
+                    {comparison === "noSpend" && (
+                      <span style={{ opacity: 0.62 }} data-testid="monthly-spend-no-spend">
+                        {" · "}
+                        {t("summary.noSpendMonthInline", {
+                          m: monthDate(lastMonth.key).getMonth() + 1,
+                          month: monthLong.format(monthDate(lastMonth.key)),
+                        })}
+                      </span>
+                    )}
+                    {comparison === "noBase" && (
+                      <span style={{ opacity: 0.62 }} data-testid="monthly-spend-no-base">
+                        {" · "}
+                        <span aria-hidden="true">—</span>
+                        <span className="sr-only">{t("summary.noComparison")}</span>
+                      </span>
+                    )}
+                    {comparison === "percent" && deltaPct !== null && prevMonth && (
                       <span style={{ opacity: 0.62 }}>
                         {" · "}
                         {(() => {

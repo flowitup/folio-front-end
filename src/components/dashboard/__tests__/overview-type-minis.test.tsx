@@ -159,3 +159,63 @@ describe("OverviewTypeMinis value labels over the trend line (L0-07 a)", () => {
     expect(label.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe("OverviewTypeMinis empty month and empty base (L0-18)", () => {
+  const EMPTY = { total: 0, count: 0, credited: 0, creditCount: 0 };
+  // Labor: 41 expenses over six months, August spent, September as given.
+  function labor(current: Partial<TypeMonthlyBucket["monthly"][number]>, deltaPct: number | null, base = 5000) {
+    const b = buckets([5000, 0, 0]);
+    b[0].monthly[4] = base ? { key: "2026-08", total: base, count: 41, credited: 0, creditCount: 0 } : { key: "2026-08", ...EMPTY };
+    b[0].monthly[5] = { key: "2026-09", ...EMPTY, ...current };
+    b[0].count = 41;
+    b[0].deltaPct = deltaPct;
+    b[0].toDay = 8;
+    return b;
+  }
+
+  it("says in words that the type has nothing this month, never −100 %", () => {
+    const { container } = renderMinis("vi", labor({}, -100));
+    // The count beside it covers six months, so the month is named.
+    expect(screen.getByTestId("overview-type-no-spend-labor").textContent).toBe("chưa có khoản chi tháng 9");
+    expect(screen.queryByTestId("overview-type-delta-labor")).toBeNull();
+    expect(container.textContent).not.toMatch(/[−-]100/);
+  });
+
+  it.each([
+    ["en", "no expense in September yet"],
+    ["fr", "aucune dépense en septembre"],
+  ] as const)("words it in %s too", (locale, text) => {
+    renderMinis(locale, labor({}, -100));
+    expect(screen.getByTestId("overview-type-no-spend-labor").textContent).toBe(text);
+  });
+
+  it("shows — for an empty base, heard as 'nothing to compare with'", () => {
+    renderMinis("vi", labor({ total: 9.6, count: 1 }, null, 0));
+    const cell = screen.getByTestId("overview-type-no-base-labor");
+    expect(cell.querySelector('[aria-hidden="true"]')?.textContent).toBe("—");
+    expect(cell.querySelector(".sr-only")?.textContent).toBe("không có số để so sánh");
+    expect(screen.queryByTestId("overview-type-delta-labor")).toBeNull();
+  });
+
+  it("uses the words, never a bare —, when the month and its base are both empty", () => {
+    renderMinis("vi", labor({}, null, 0));
+    expect(screen.getByTestId("overview-type-no-spend-labor")).toBeInTheDocument();
+    expect(screen.queryByTestId("overview-type-no-base-labor")).toBeNull();
+  });
+
+  it("keeps the percentage otherwise, a month a return nets to 0 included", () => {
+    renderMinis("en", labor({ total: 0, count: 1, credited: -120, creditCount: 1 }, -100));
+    expect(screen.getByTestId("overview-type-delta-labor").textContent).toMatch(/^[−-]100% vs Aug 1–8$/);
+    expect(screen.queryByTestId("overview-type-no-spend-labor")).toBeNull();
+  });
+
+  it("says nothing about the month while the expenses are unavailable", () => {
+    render(
+      <NextIntlClientProvider locale="vi" messages={MESSAGES.vi}>
+        <OverviewTypeMinis buckets={labor({}, -100)} viewExpenseHref={null} unavailable />
+      </NextIntlClientProvider>
+    );
+    expect(screen.queryByTestId("overview-type-no-spend-labor")).toBeNull();
+    expect(screen.queryByTestId("overview-type-no-base-labor")).toBeNull();
+  });
+});

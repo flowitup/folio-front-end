@@ -9,6 +9,7 @@ import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
 import {
+  monthComparison,
   monthKeyToDate,
   roundPartsToTotal,
   sharedMonthlyMax,
@@ -55,6 +56,7 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
   const tInvoices = useTranslations("invoices");
   const locale = useLocale();
   const monthFmt = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthLongFmt = new Intl.DateTimeFormat(locale, { month: "long" });
   // Same delegated hover tooltip the Expense summary uses on its month bars.
   const monthYearFmt = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
   const { tipHandlers, overlay } = useDataTip();
@@ -114,6 +116,8 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
       <div className="grid flex-1 grid-cols-1 content-center gap-6 sm:grid-cols-3">
         {buckets.map((bucket, bucketIdx) => {
           const lastIdx = bucket.monthly.length - 1;
+          const comparison =
+            !unavailable && lastIdx > 0 ? monthComparison(bucket.monthly[lastIdx], bucket.deltaPct) : null;
           const heights = bucket.monthly.map((p) => Math.max((p.total / sharedMax) * PLOT_H, 2));
           const barX = (i: number) => 8 + i * 34;
           const midX = (i: number) => 20 + i * 34;
@@ -159,10 +163,34 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
               </div>
               <div className="mb-2 text-[11px]" style={{ color: "var(--muted)" }}>
                 {unavailable ? "\u00a0" : tInvoices("invoiceCount", { n: bucket.count })}
+                {/* A type with nothing this month says so in words, never
+                    "−100 %". The count beside it covers six months, so the
+                    month is named. An empty base shows "—", heard as "nothing
+                    to compare with" (L0-18). */}
+                {comparison === "noSpend" && (
+                  <>
+                    {" · "}
+                    <span data-testid={`overview-type-no-spend-${bucket.type}`}>
+                      {tInvoices("summary.noSpendMonthInline", {
+                        m: monthKeyToDate(bucket.monthly[lastIdx].key).getMonth() + 1,
+                        month: monthLongFmt.format(monthKeyToDate(bucket.monthly[lastIdx].key)),
+                      })}
+                    </span>
+                  </>
+                )}
+                {comparison === "noBase" && (
+                  <>
+                    {" · "}
+                    <span data-testid={`overview-type-no-base-${bucket.type}`}>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{tInvoices("summary.noComparison")}</span>
+                    </span>
+                  </>
+                )}
                 {/* Neutral, and named: less labor this month can be unpaid
                     work, not a saving. While the month runs, both months are
                     cut at today's day. */}
-                {!unavailable && bucket.deltaPct !== null && lastIdx > 0 && (
+                {comparison === "percent" && bucket.deltaPct !== null && (
                   <>
                     {" · "}
                     <span className="num" data-testid={`overview-type-delta-${bucket.type}`}>

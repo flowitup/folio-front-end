@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import enMessages from "@/messages/en.json";
 import frMessages from "@/messages/fr.json";
+import viMessages from "@/messages/vi.json";
 import { OverviewMoneyPanel, type OverviewMoneyPanelProps } from "../overview-money-panel";
 import { computeBudgetMetrics, computeMonthDelta, type MonthlySpendPoint } from "@/lib/dashboard/overview-metrics";
 
@@ -29,7 +30,7 @@ function renderPanel(totals: number[], overrides: Partial<OverviewMoneyPanelProp
     ...overrides,
   };
   return render(
-    <NextIntlClientProvider locale={locale} messages={locale === "fr" ? frMessages : enMessages}>
+    <NextIntlClientProvider locale={locale} messages={locale === "fr" ? frMessages : locale === "vi" ? viMessages : enMessages}>
       <OverviewMoneyPanel {...props} />
     </NextIntlClientProvider>
   );
@@ -130,5 +131,57 @@ describe("OverviewMoneyPanel drill-down", () => {
     });
     expect(container.textContent).toContain("0.4% of credit spent");
     expect((container.textContent ?? "").replace(/[  ]/g, " ")).toContain("150 000,50 €");
+  });
+});
+
+describe("OverviewMoneyPanel empty month and empty base (L0-18)", () => {
+  const panelText = (container: HTMLElement) => (container.textContent ?? "").replace(/[\u202f\u00a0]/g, " ");
+
+  it.each([
+    ["vi", "Chưa có khoản chi tháng 6"],
+    ["en", "No expense in June yet"],
+    ["fr", "Aucune dépense en juin"],
+  ] as const)("says in words that the month has no spend yet, never −100 % (%s)", (locale, words) => {
+    // May spent, June empty: the calculation still says −100 %.
+    const monthlySeries = series([100, 200, 300, 400, 500, 0]);
+    const monthDelta = { ...computeMonthDelta(monthlySeries), deltaPct: -100, toDay: 8 };
+    const { container } = renderPanel([100, 200, 300, 400, 500, 0], { monthDelta }, locale);
+    // The words stand alone: the zero count would only repeat them.
+    expect(screen.getByTestId("overview-month-no-spend").parentElement?.textContent).toBe(words);
+    expect(panelText(container)).not.toMatch(/[−-]100/);
+    expect(screen.queryByTestId("overview-month-no-base")).toBeNull();
+  });
+
+  it("shows — for an empty base, heard as 'nothing to compare with'", () => {
+    const { container } = renderPanel([100, 200, 300, 400, 0, 9.6], {}, "vi");
+    const slot = screen.getByTestId("overview-month-no-base");
+    expect(slot.querySelector('[aria-hidden="true"]')?.textContent).toBe("—");
+    // The month's count still follows the dash.
+    expect(slot.parentElement?.textContent).toBe("—không có số để so sánh · 1 chi phí");
+    expect(slot.querySelector(".sr-only")?.textContent).toBe("không có số để so sánh");
+    expect(panelText(container)).not.toMatch(/so với/);
+  });
+
+  it("uses the words, never a bare —, when the month and its base are both empty", () => {
+    renderPanel([100, 200, 300, 400, 0, 0], {}, "vi");
+    expect(screen.getByTestId("overview-month-no-spend")).toBeInTheDocument();
+    expect(screen.queryByTestId("overview-month-no-base")).toBeNull();
+  });
+
+  it("keeps the percentage otherwise, a month a return nets to 0 included", () => {
+    const monthlySeries = series([100, 200, 300, 400, 500, 0]);
+    monthlySeries[5] = { key: "2026-06", total: 0, count: 1, credited: -120, creditCount: 1 };
+    const { container } = renderPanel([100, 200, 300, 400, 500, 0], {
+      monthlySeries,
+      monthDelta: { ...computeMonthDelta(monthlySeries), deltaPct: -100, toDay: 8 },
+    });
+    expect(container.textContent).toContain("-100% vs May 1–8");
+    expect(screen.queryByTestId("overview-month-no-spend")).toBeNull();
+  });
+
+  it("says nothing about the month while it loads", () => {
+    renderPanel([100, 200, 300, 400, 500, 0], { loading: true }, "vi");
+    expect(screen.queryByTestId("overview-month-no-spend")).toBeNull();
+    expect(screen.queryByTestId("overview-month-no-base")).toBeNull();
   });
 });

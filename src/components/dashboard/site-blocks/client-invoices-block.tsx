@@ -327,19 +327,40 @@ const STATUS_STAMP: Record<string, { tone: string; Icon: typeof Check; stroke?: 
   cancelled: { tone: "", Icon: Ban },
 };
 
-function StatusStamp({ status }: { status: string }) {
+function StatusStamp({ status, testId = "site-block-client-status" }: { status: string; testId?: string }) {
   const tStatus = useTranslations("billing.facture.status");
   const stamp = Object.prototype.hasOwnProperty.call(STATUS_STAMP, status) ? STATUS_STAMP[status] : null;
   if (!stamp) return null;
   const { tone, Icon, stroke } = stamp;
   return (
-    <span className={cn("stamp num whitespace-nowrap", tone)} data-testid="site-block-client-status">
+    <span className={cn("stamp num whitespace-nowrap", tone)} data-testid={testId}>
       <Icon aria-hidden strokeWidth={stroke ?? 2} className="size-[calc(13px/var(--zoom-here))]" />
       {tStatus(status)}
     </span>
   );
 }
 
+/** The pill and, under it, the due date or the server's days late. */
+function StatusCell({ doc: d, testId }: { doc: ClientDocumentView; testId?: string }) {
+  const t = useTranslations("siteBlocks.client");
+  const late = (d.overdueDays ?? 0) > 0;
+  return (
+    <>
+      <StatusStamp status={late ? "overdue" : d.status} testId={testId} />
+      {late ? (
+        <span className="block text-step-1 text-[var(--negative-ink)]">{t("overdueDays", { days: d.overdueDays ?? 0 })}</span>
+      ) : d.status === "sent" && d.dueDate ? (
+        <span className="block text-step-1 text-[var(--muted)]">{t("due", { date: formatDate(d.dueDate) })}</span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The invoices. A document number never breaks at its hyphens (D1 reflow
+ * rules); in a narrow section (phone, under 30em) the status column goes and
+ * its pill stands under the amount, so the three never fight for 324 px.
+ */
 function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
   const t = useTranslations("siteBlocks.client");
   return (
@@ -352,33 +373,29 @@ function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
           <th scope="col" className="py-[calc(6px/var(--zoom-here))] text-right font-medium">
             {t("colAmount")}
           </th>
-          <th scope="col" className="py-[calc(6px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))] font-medium">
+          <th scope="col" className="py-[calc(6px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))] font-medium @max-[30em]:hidden">
             {t("colStatus")}
           </th>
         </tr>
       </thead>
       <tbody>
         {documents.map((d) => {
-          const late = (d.overdueDays ?? 0) > 0;
-          const status = late ? "overdue" : d.status;
           return (
             <tr key={d.id} className="border-t border-[var(--line)] align-top">
               <td className="py-[calc(8px/var(--zoom-here))] pr-[calc(12px/var(--zoom-here))]">
-                <span className="block font-medium text-[var(--ink)]">{d.number}</span>
+                <span className="block whitespace-nowrap font-medium text-[var(--ink)]">{d.number}</span>
                 <span className="block text-step-1 text-[var(--muted)]">
                   {t("invoiceLine", { date: formatDate(d.issueDate) })}
                 </span>
               </td>
               <td className="whitespace-nowrap py-[calc(8px/var(--zoom-here))] text-right tabular-nums text-[var(--ink)]">
                 {formatMoney(d.total)}
+                <span className="mt-[calc(4px/var(--zoom-here))] hidden flex-col items-end @max-[30em]:flex">
+                  <StatusCell doc={d} testId="site-block-client-status-narrow" />
+                </span>
               </td>
-              <td className="py-[calc(8px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))]">
-                <StatusStamp status={status} />
-                {late ? (
-                  <span className="block text-step-1 text-[var(--negative-ink)]">{t("overdueDays", { days: d.overdueDays ?? 0 })}</span>
-                ) : d.status === "sent" && d.dueDate ? (
-                  <span className="block text-step-1 text-[var(--muted)]">{t("due", { date: formatDate(d.dueDate) })}</span>
-                ) : null}
+              <td className="py-[calc(8px/var(--zoom-here))] pl-[calc(12px/var(--zoom-here))] @max-[30em]:hidden">
+                <StatusCell doc={d} />
               </td>
             </tr>
           );

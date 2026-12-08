@@ -303,6 +303,17 @@ describe("ClientInvoicesBlock — wave 4 (TL should-fix 23:38Z, stacked bar, PO 
     expect(bar.textContent).toBe("");
   });
 
+  it("never breaks a document number, and gives a narrow section the pill under the amount", async () => {
+    mockBilling.mockResolvedValue(vitry());
+    renderVi(<ClientInvoicesBlock projectId="vitry" />);
+    const table = await screen.findByTestId("site-block-client-docs");
+    const first = within(table).getAllByRole("row")[1];
+    expect(within(first).getByText("XDMA-FAC-2026-016").className).toContain("whitespace-nowrap");
+    const narrow = within(first).getByTestId("site-block-client-status-narrow");
+    expect(narrow.parentElement?.className).toMatch(/\bhidden\b.*@max-\[30em\]:flex/);
+    expect(within(first).getAllByRole("cell")[2].className).toContain("@max-[30em]:hidden");
+  });
+
   it("has no bar without an accepted quote", async () => {
     const r = vitry();
     r.billing_documents = r.billing_documents.filter((d) => d.kind === "facture");

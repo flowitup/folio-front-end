@@ -98,33 +98,33 @@ export const helpCatalogueVi: HelpCatalogue = [
   },
   {
     id: "labor",
-    title: "Chấm công, công nhân và tiền lương",
+    title: "Chấm công, thợ và tiền lương",
     purpose:
-      "Ai có mặt ở công trường, vào những ngày nào, với đơn giá ngày bao nhiêu, tốn bao nhiêu tiền, và thực tế đã trả cho từng công nhân bao nhiêu.",
+      "Ai có mặt ở công trường, vào những ngày nào, với đơn giá ngày bao nhiêu, tốn bao nhiêu tiền, và thực tế đã trả cho từng thợ bao nhiêu.",
     steps: [
-      "Chọn một thẻ: “Tổng hợp”, “Chấm công”, “Công nhân” hoặc “Thanh toán”.",
-      "Ở “Công nhân”, bấm “Thêm công nhân” rồi điền tên, số điện thoại, vai trò và lương ngày. Sau đó mỗi dòng có thể sửa, vô hiệu hóa, hoặc thêm một thay đổi mức lương.",
+      "Chọn một thẻ: “Tổng hợp”, “Chấm công”, “Thợ” hoặc “Thanh toán”.",
+      "Ở “Thợ”, bấm “Thêm thợ” rồi điền tên, số điện thoại, vai trò và lương ngày. Sau đó mỗi dòng có thể sửa, vô hiệu hóa, hoặc thêm một thay đổi mức lương.",
       "“Điều chỉnh mức lương” nhận mức lương ngày mới và ngày bắt đầu có hiệu lực; phần lịch sử bên dưới liệt kê và xóa các thay đổi đã lên lịch.",
       "Ở “Chấm công”, bấm “Chấm ngày”, chọn ngày, rồi tích những ai có mặt — có thể chép lại lựa chọn của ngày trước, và với từng người thì thêm giá ghi đè, ghi chú và giờ phụ.",
-      "Ngày do công nhân tự chấm sẽ vào mục “Chờ duyệt” và chưa được tính tiền cho tới khi bạn bấm “Duyệt” hoặc “Từ chối”.",
-      "Xuất dữ liệu chấm công của một công nhân hoặc của tất cả, theo khoảng tháng, ra file xlsx hoặc pdf.",
-      "Ở “Thanh toán”, đối chiếu số phải trả với số đã trả cho từng công nhân, ghi nhận một khoản thanh toán, hoặc gán một chi phí nhân công chưa có công nhân nào.",
+      "Ngày do thợ tự chấm sẽ vào mục “Chờ duyệt” và chưa được tính tiền cho tới khi bạn bấm “Duyệt” hoặc “Từ chối”.",
+      "Xuất dữ liệu chấm công của một thợ hoặc của tất cả, theo khoảng tháng, ra file xlsx hoặc pdf.",
+      "Ở “Thanh toán”, đối chiếu số phải trả với số đã trả cho từng thợ, ghi nhận một khoản thanh toán, hoặc gán một chi phí nhân công chưa có thợ nào.",
     ],
     whoCanDoIt:
       "Chấm ngày, sửa bản ghi và duyệt cần quyền quản lý nhân công. Ghi nhận thanh toán cần quyền quản lý hóa đơn. Người không có quyền nào trong số đó chỉ thấy “Danh sách chấm công trong ngày” — tên, trạng thái, số giờ và loại ngày công, không có con số tiền nào.",
     gotchas: [
-      "Chấm lại một ngày mà công nhân đã tự chấm sẽ bị từ chối; hãy duyệt bản ghi đang chờ của họ thay vì thêm lại.",
+      "Chấm lại một ngày mà thợ đã tự chấm sẽ bị từ chối; hãy duyệt bản ghi đang chờ của họ thay vì thêm lại.",
     ],
   },
   {
     id: "invoices",
     title: "Sổ chi phí",
     purpose:
-      "Từng đồng ra vào một công trình — chi phí nhà cung cấp, tiền trả nhân công, vốn ngân hàng giải ngân và hàng trả lại — kèm tệp đính kèm, màu đánh dấu và xuất file.",
+      "Từng đồng ra vào một công trình — chi phí nhà cung cấp, tiền trả thợ, vốn ngân hàng giải ngân và hàng trả lại — kèm tệp đính kèm, màu đánh dấu và xuất file.",
     steps: [
       "Đọc phần tóm tắt hai túi tiền và biểu đồ tín dụng ngân hàng ở đầu trang.",
       "Lọc bằng các thẻ loại: tất cả, vốn giải ngân, nhân công, vật tư & dịch vụ, khác, hoặc trả hàng.",
-      "Bấm “Chi phí mới” rồi chọn loại, ngày phát hành, người nhận — với chi phí nhân công thì ô này thành bộ chọn công nhân — phương thức thanh toán và ghi chú nếu có.",
+      "Bấm “Chi phí mới” rồi chọn loại, ngày phát hành, người nhận — với chi phí nhân công thì ô này thành bộ chọn thợ — phương thức thanh toán và ghi chú nếu có.",
       "Thêm các dòng mục với mô tả, số lượng, đơn giá và thuế suất TVA, rồi lưu.",
       "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng avoir, và nếu là avoir thì chọn hóa đơn mà nó được áp dụng vào.",
       "Bấm một dòng để mở rộng: in hoặc lưu PDF, sửa, xóa, hoặc kéo tệp đính kèm thả vào.",
@@ -345,7 +345,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Dùng “Thêm bằng số điện thoại” để thêm người theo số, hoặc “Nhập từ công ty khác” để mang người từ một công ty khác bạn quản trị sang.",
       "Danh bạ liệt kê mọi người liên kết với công ty, kèm số điện thoại, đã đăng nhập lần nào chưa, và những công trình họ được giao.",
       "Ở “Phương thức thanh toán”, thêm, đổi tên hoặc xóa những cách hóa đơn của công ty đó được thanh toán. Phương thức có sẵn đổi tên được nhưng không xóa được.",
-      "Ở “Vai trò nhân công”, tạo, đổi tên, đổi màu hoặc xóa các vai trò gán cho công nhân trên công trình của công ty đó. Xóa một vai trò sẽ gỡ vai trò đó khỏi những công nhân đang có. Biểu tượng bút chì cạnh một vai trò, trong bộ chọn vai trò của hộp thoại công nhân, cũng làm được việc này ngay từ trang nhân công.",
+      "Ở “Vai trò nhân công”, tạo, đổi tên, đổi màu hoặc xóa các vai trò gán cho thợ trên công trình của công ty đó. Xóa một vai trò sẽ gỡ vai trò đó khỏi những thợ đang có. Biểu tượng bút chì cạnh một vai trò, trong bộ chọn vai trò của hộp thoại thợ, cũng làm được việc này ngay từ trang nhân công.",
     ],
     whoCanDoIt:
       "Ai cũng xem được các công ty mình thuộc về và liên kết thêm công ty. Mã công ty, bảng thành viên, danh bạ và phương thức thanh toán chỉ dành cho quản trị viên của công ty đang chọn; vai trò nhân công dành cho quản trị viên và quản lý của công ty đó.",
@@ -379,10 +379,10 @@ export const helpCatalogueVi: HelpCatalogue = [
     id: "notifications",
     title: "Chuông thông báo",
     purpose:
-      "Thông báo: những gì cần bạn để ý và những gì đã xảy ra khi bạn vắng mặt. Ngày công do công nhân tự chấm đang chờ bạn duyệt, nhắc nhở từ ghi chú đã tới hạn, hoạt động (tin nhắn trò chuyện, công việc được giao cho bạn hoặc được chuyển cột, chi phí, chấm công, báo giá và hóa đơn, thay đổi về đội ngũ và vai trò) và những người vừa tham gia công ty.",
+      "Thông báo: những gì cần bạn để ý và những gì đã xảy ra khi bạn vắng mặt. Ngày công do thợ tự chấm đang chờ bạn duyệt, nhắc nhở từ ghi chú đã tới hạn, hoạt động (tin nhắn trò chuyện, công việc được giao cho bạn hoặc được chuyển cột, chi phí, chấm công, báo giá và hóa đơn, thay đổi về đội ngũ và vai trò) và những người vừa tham gia công ty.",
     steps: [
       "Bấm chuông trên thanh trên cùng. Con số trên chuông đếm mọi thứ đang chờ: chấm công chờ duyệt, nhắc nhở, thành viên mới và hoạt động chưa đọc, quá chín thì hiện “9+”.",
-      "Trong “Chấm công chờ duyệt”, bấm “Duyệt” hoặc “Từ chối” cho từng ngày công nhân đã khai.",
+      "Trong “Chấm công chờ duyệt”, bấm “Duyệt” hoặc “Từ chối” cho từng ngày thợ đã khai.",
       "Bấm một nhắc nhở để mở đúng ghi chú đó trong nhật ký công trình, hoặc bỏ qua bằng dấu ✕.",
       "Trong “Hoạt động”, bấm một dòng để mở đúng nội dung: công việc, khoản chi, chấm công, báo giá hoặc hóa đơn, hay cuộc trò chuyện. Dòng đó được đánh dấu đã đọc. “Đánh dấu tất cả là đã đọc” xóa cả danh sách.",
       "“Thành viên mới” liệt kê những người vừa tham gia công ty, kèm liên kết tới trang cài đặt để bạn xếp họ vào công trình.",

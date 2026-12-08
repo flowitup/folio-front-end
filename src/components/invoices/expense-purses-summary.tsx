@@ -104,17 +104,16 @@ const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
   others: "var(--muted-2)",
 };
 
-// Personal-purse card border — same tint `.stamp.accent` uses in globals.css.
-const PERSONAL_CARD_BORDER = "#f1c8a3";
-// Refundable amounts on the dark ink card. Company keeps the warm tint the
-// refundable stamp family uses; bank gets a cool counterpart, mirroring the
-// emerald/sky company-vs-bank pairing RefundSourceIndicator established.
-const REFUNDABLE_COMPANY_ON_DARK = "#f1c8a3";
-const REFUNDABLE_BANK_ON_DARK = "#9dc9e8";
-// Same bank hue darkened for the light purse card, where the on-ink tint would
-// wash out. Mirrors what `.stamp.accent` does for the company channel.
-// #2f6a8f: 5.87:1 on white, 5.21:1 on paper (#3d7ea6 was 4.44:1; L0-14 c).
-const REFUNDABLE_BANK_INK = "#2f6a8f";
+// Personal-purse card border: a warm edge mixed from the orange tokens.
+const PERSONAL_CARD_BORDER = "color-mix(in srgb, var(--accent) 40%, var(--accent-tint))";
+// Refundable amounts on the dark ink card. Company keeps a warm tint, bank a
+// cool one (the company-vs-bank pairing of RefundSourceIndicator); both are
+// mixed from tokens towards the hero text, so they follow the palette.
+const REFUNDABLE_COMPANY_ON_DARK = "color-mix(in srgb, var(--accent) 50%, var(--hero-ink))";
+const REFUNDABLE_BANK_ON_DARK = "color-mix(in srgb, var(--series-2) 50%, var(--hero-ink))";
+// The bank hue on the light purse card: --series-2 is 5.30:1 on white and
+// 4.70:1 on paper (L0-14 c asks 4.5:1).
+const REFUNDABLE_BANK_INK = "var(--series-2)";
 
 /** Most month bars in the spend timeline (5 years); older months are left out. */
 const MAX_MONTH_BARS = 60;

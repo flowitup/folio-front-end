@@ -147,7 +147,7 @@ export function LaborEntryCard({
           {pending && (
             <Badge
               variant="outline"
-              className="border-amber-500/60 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300"
+              className="border-[var(--warning)]/60 bg-[var(--warning-tint)] text-xs text-[var(--warning-ink)]"
               title={t("status.unpricedPending")}
               data-testid="entry-pending-badge"
             >
@@ -158,7 +158,7 @@ export function LaborEntryCard({
           {changeRequest && (
             <Badge
               variant="outline"
-              className="border-amber-500/60 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300"
+              className="border-[var(--warning)]/60 bg-[var(--warning-tint)] text-xs text-[var(--warning-ink)]"
               title={t("changeRequest.badgeTooltip")}
               data-testid="entry-change-badge"
             >
@@ -175,7 +175,7 @@ export function LaborEntryCard({
 
         {changeRequest && (
           <p
-            className="mt-0.5 truncate text-xs font-medium text-amber-700 dark:text-amber-300"
+            className="mt-0.5 truncate text-xs font-medium text-[var(--warning-ink)]"
             data-testid="entry-change-proposed"
           >
             {t("changeRequest.proposedLine", {

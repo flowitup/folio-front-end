@@ -135,7 +135,7 @@ function TileFace({
             : t("noArticlesShort")}
         </span>
         {p.purchased_count > 0 ? (
-          <em className={`font-extrabold not-italic tabular-nums ${over ? "text-red-600" : "text-emerald-600"}`}>
+          <em className={`font-extrabold not-italic tabular-nums ${over ? "text-[var(--negative-ink)]" : "text-[var(--positive-ink)]"}`}>
             {gap > 0 ? "+" : ""}
             {money(gap)}
           </em>

@@ -51,7 +51,7 @@ export function RefundSourceIndicator({
       {source.byCompany && (
         <Building2
           size={14}
-          className="text-emerald-600"
+          className="text-[var(--positive-ink)]"
           aria-label={t("refundSource.company")}
           data-testid="refund-source-company"
         />
@@ -59,7 +59,7 @@ export function RefundSourceIndicator({
       {source.byBank && (
         <Landmark
           size={14}
-          className="text-sky-600"
+          className="text-[var(--series-2)]"
           aria-label={t("refundSource.bank")}
           data-testid="refund-source-bank"
         />
@@ -67,7 +67,7 @@ export function RefundSourceIndicator({
       {/* Refunded by the bank alone: the status reads "refunded" but the
           company still owes the person (two channels by design). */}
       {refundable_status === "refunded" && refunded_by === "bank" && (
-        <span className="text-[11px] text-amber-700" data-testid="refund-source-company-owed">
+        <span className="text-[11px] text-[var(--warning-ink)]" data-testid="refund-source-company-owed">
           {t("refundSource.bankOnlyCompanyOwed")}
         </span>
       )}

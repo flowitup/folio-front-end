@@ -17,9 +17,10 @@ import {
   type PendingRefunds,
 } from "@/lib/dashboard/overview-metrics";
 
-// Dark-panel-only tints — no light-mode equivalent CSS var, kept literal
-// (design Canvas 3a "4b ink money panel").
-const NEGATIVE_ON_DARK = "#e8a58a";
+// Dark-panel-only tints (design Canvas 3a "4b ink money panel"). The red for a
+// negative figure is the danger fill lifted towards the hero text, so it
+// follows the palette and stays above 4.5:1 on the panel.
+const NEGATIVE_ON_DARK = "color-mix(in srgb, var(--negative) 55%, var(--hero-ink))";
 const DIAL_TRACK = "rgba(245,241,234,0.16)";
 const DIVIDER = "rgba(245,241,234,0.12)";
 const TRACK_BG = "rgba(245,241,234,0.14)";

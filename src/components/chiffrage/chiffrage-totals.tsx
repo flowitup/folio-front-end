@@ -25,7 +25,7 @@ function gapOf(a: ChiffrageArticle): number {
 }
 
 function gapClass(v: number): string {
-  return v < 0 ? "text-emerald-600" : v > 0 ? "text-red-600" : "text-muted-foreground";
+  return v < 0 ? "text-[var(--positive-ink)]" : v > 0 ? "text-[var(--negative-ink)]" : "text-muted-foreground";
 }
 
 function signed(v: number): string {
@@ -76,9 +76,9 @@ export function ChiffrageTotals({ tree }: { tree: ChiffrageTree }) {
   }
   const shown = showAllAlerts ? alerts : alerts.slice(0, MAX_ALERTS);
   const tone = {
-    bad: "bg-red-600",
-    warn: "bg-amber-500",
-    good: "bg-emerald-600",
+    bad: "bg-[var(--negative)]",
+    warn: "bg-[var(--warning)]",
+    good: "bg-[var(--positive)]",
     mute: "bg-muted-foreground",
   } as const;
 
@@ -143,7 +143,7 @@ export function ChiffrageTotals({ tree }: { tree: ChiffrageTree }) {
         ) : null}
         {tree.unpriced_article_count > 0 ? (
           <p
-            className="mt-3 flex items-center gap-2 text-sm text-amber-600 dark:text-amber-500"
+            className="mt-3 flex items-center gap-2 text-sm text-[var(--warning-ink)]"
             data-testid="unpriced-warning"
           >
             <AlertTriangle className="h-4 w-4 shrink-0" />

@@ -33,15 +33,15 @@ import { formatMonthName } from "@/lib/utils/formatters";
 /** Projects loaded at a time: two requests each, well under the API's per-minute limit. */
 const BATCH = 4;
 const WORKERS_SHOWN = 8;
-const BAND_MUTED = "#cfc8ba";
+const BAND_MUTED = "var(--hero-muted)";
 const BAND_TINT = "rgba(245,241,234,0.08)";
 const BAND_TRACK = "rgba(245,241,234,0.16)";
-const OWED_ON_DARK = "#f1c8a3";
+const OWED_ON_DARK = "color-mix(in srgb, var(--accent) 50%, var(--hero-ink))";
 
 const STATUS_STYLE: Record<ProjectStatus, { bg: string; fg: string; dot: string }> = {
-  over: { bg: "var(--negative-tint)", fg: "#8a3a26", dot: "var(--negative)" },
-  near: { bg: "var(--warning-tint)", fg: "#6e4c10", dot: "var(--warning)" },
-  ok: { bg: "var(--positive-tint)", fg: "#3d5531", dot: "var(--positive)" },
+  over: { bg: "var(--negative-tint)", fg: "var(--negative-ink)", dot: "var(--negative)" },
+  near: { bg: "var(--warning-tint)", fg: "var(--warning-ink)", dot: "var(--warning)" },
+  ok: { bg: "var(--positive-tint)", fg: "var(--positive-ink)", dot: "var(--positive)" },
   noBudget: { bg: "var(--paper-2)", fg: "var(--ink-2)", dot: "var(--muted-2)" },
   hidden: { bg: "var(--paper-2)", fg: "var(--ink-2)", dot: "var(--muted-2)" },
 };
@@ -234,7 +234,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
               <div className="h-2 overflow-hidden rounded-full" style={{ background: BAND_TRACK }}>
                 <div
                   className="h-full rounded-full"
-                  style={{ width: `${Math.max(0, Math.min(100, totals.usedPct))}%`, background: totals.remaining < 0 ? "#e8a58a" : "var(--accent)" }}
+                  style={{ width: `${Math.max(0, Math.min(100, totals.usedPct))}%`, background: totals.remaining < 0 ? "var(--negative)" : "var(--accent)" }}
                 />
               </div>
               <span className="text-[13.5px]" style={{ color: BAND_MUTED }}>
@@ -337,7 +337,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
                     {laborResult && (
                       <span
                         className="rounded-full px-2.5 py-1.5 font-medium"
-                        style={c.owed > 0 ? { background: "var(--negative-tint)", color: "#8a3a26" } : { background: "var(--positive-tint)", color: "#3d5531" }}
+                        style={c.owed > 0 ? { background: "var(--negative-tint)", color: "var(--negative-ink)" } : { background: "var(--positive-tint)", color: "var(--positive-ink)" }}
                       >
                         {c.owed > 0 ? t("owedChip", { amount: fmtEUR(c.owed) }) : c.days > 0 ? t("paidChip") : t("noDaysChip")}
                       </span>
@@ -345,7 +345,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
                     {closedMonths[r.project.id]?.includes(activeMonth) && (
                       <span
                         className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 font-medium"
-                        style={{ background: "var(--paper)", color: "#3d5531" }}
+                        style={{ background: "var(--paper)", color: "var(--positive-ink)" }}
                         data-testid="company-project-closed"
                       >
                         <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -363,7 +363,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           <section className="flex flex-col gap-1 rounded-[20px] p-5" style={{ background: "var(--accent-tint)" }} data-testid="company-attention">
             <h2 className="mb-2 font-display text-[20px] font-semibold tracking-tight">{t("attention")}</h2>
             {alerts.length === 0 ? (
-              <p className="text-[13px]" style={{ color: "#5c4630" }}>
+              <p className="text-[13px]" style={{ color: "var(--muted)" }}>
                 {t("attentionNone")}
               </p>
             ) : (
@@ -381,7 +381,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
                             : t("alertUnassigned", { amount: fmtEUR(a.amount) })}
                     </span>
                     {a.kind !== "wagesOwed" && (
-                      <span className="text-[13px]" style={{ color: "#5c4630" }}>
+                      <span className="text-[13px]" style={{ color: "var(--muted)" }}>
                         {a.kind === "unassignedPay" ? t("alertUnassignedSub", { month: monthLabel(activeMonth) }) : t("alertPct", { pct: a.pct })}
                       </span>
                     )}

@@ -296,7 +296,7 @@ export function PaymentMethodSelect({
                       <span
                         className={cn(
                           "ml-auto shrink-0 text-[11px]",
-                          m.isCompanyPayment || m.isPersonalPayment ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400"
+                          m.isCompanyPayment || m.isPersonalPayment ? "text-muted-foreground" : "text-[var(--warning-ink)]"
                         )}
                       >
                         {m.isCompanyPayment

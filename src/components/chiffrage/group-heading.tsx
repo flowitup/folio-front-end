@@ -40,7 +40,7 @@ export function GroupHeading({ name, count, bought, amount, amountSuffix, collap
       <span className="truncate text-sm font-medium">{name}</span>
       <span
         className={`shrink-0 rounded-full px-2 py-0.5 text-xs tabular-nums ${
-          done ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-muted text-muted-foreground"
+          done ? "bg-[var(--positive-tint)] text-[var(--positive-ink)]" : "bg-muted text-muted-foreground"
         }`}
       >
         {t("boughtOf", { done: bought, total: count })}

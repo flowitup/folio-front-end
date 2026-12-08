@@ -89,7 +89,7 @@ export function AttendancePendingRow({
             <p className="truncate text-xs" style={{ color: "var(--muted-foreground)" }}>
               {formatDay(item.date, locale)}
               {" · "}
-              <span className="font-medium text-amber-700 dark:text-amber-300">
+              <span className="font-medium text-[var(--warning-ink)]">
                 {t("attendance.changeTitle")}
               </span>
             </p>

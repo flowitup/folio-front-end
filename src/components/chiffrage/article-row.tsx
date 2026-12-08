@@ -136,7 +136,7 @@ export function ArticleRow({
             {article.purchased ? (
               <Badge
                 variant="outline"
-                className={`${BADGE_FITS} border-emerald-600/40 text-emerald-700 dark:text-emerald-400`}
+                className={`${BADGE_FITS} border-[var(--positive)]/40 text-[var(--positive-ink)]`}
                 data-testid="bought-badge"
               >
                 {t("boughtBadge")}

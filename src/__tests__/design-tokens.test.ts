@@ -1,6 +1,6 @@
 /**
- * Colour tokens of the web (design-spec §1.1, light column) and the contrast
- * each text token promises. Read from the real stylesheet, so a value change
+ * Colour tokens of the web (P1 "Ô liu tinh chỉnh", tokens/P1-final.md §2, light
+ * column; S3-WEB-21) and the contrast each text token promises. Read from the real stylesheet, so a value change
  * in globals.css that breaks a pair fails here (S3-WEB-2, S-3).
  */
 import { describe, it, expect } from "vitest";
@@ -41,37 +41,39 @@ function ruleColor(selector: string): string {
   return block.match(/(?:^|\n)\s*color:\s*([^;]+);/)![1].trim();
 }
 
-describe("design-spec §1.1 light values", () => {
-  // Today's web name → value in the spec. New keys use the app key in kebab case.
+describe("P1-final §2 light values", () => {
+  // Web name (column "Web today") → light value of P1-final §2.
   const SPEC: Record<string, string> = {
     "--paper": "#f5f1ea",
     "--card-paper": "#ffffff",
     "--paper-2": "#efe9de",
     "--line": "#e3dccd",
-    "--line-strong": "#8f877a",
+    "--line-strong": "#867e71",
     "--ink": "#1a1a1a",
-    "--muted": "#625d54",
+    "--muted": "#5a554c",
     "--accent": "#e8843c",
     "--on-accent": "#1a1a1a",
-    "--accent-ink": "#97501a",
+    "--accent-ink": "#924d18",
     "--accent-tint": "#fbe7d4",
-    "--positive-ink": "#3f6131",
-    "--positive-tint": "#e6ecdc",
-    "--warning-ink": "#875c10",
+    "--positive-ink": "#016a5d",
+    "--positive-tint": "#ddefe4",
+    "--warning-ink": "#7f560c",
     "--warning-tint": "#f5e9cf",
-    "--negative-ink": "#9e3f2a",
-    "--negative-tint": "#f3dccf",
-    "--negative": "#b3543d",
+    "--negative-ink": "#a8302a",
+    "--negative-tint": "#f7dcd7",
+    "--negative": "#b83f2f",
+    "--positive": "#179b89",
+    "--warning": "#c98e2b",
     "--hero": "#1a1a1a",
     "--hero-tile": "#2c2a26",
     "--hero-track": "#3a3631",
     "--hero-ink": "#f5f1ea",
-    "--hero-muted": "#b5ada0",
+    "--hero-muted": "#b9b1a4",
     "--hero-line": "#45403a",
     "--series-1": "#dd7630",
     "--series-2": "#3b6ea5",
-    "--series-3": "#8c8478",
-    "--chart-grid": "#ece6da",
+    "--series-3": "#857d71",
+    "--chart-grid": "#f0ece3",
   };
 
   it.each(Object.entries(SPEC))("%s is %s", (name, value) => {

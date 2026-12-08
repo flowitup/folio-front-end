@@ -294,7 +294,7 @@ describe("ExpensePursesSummary — dark-card KPIs", () => {
     const amount = within(screen.getByTestId("refundable-by-company"))
       .getByText(/\d/) as HTMLElement;
     expect(amount.textContent).toMatch(/2[^\d]*500/);
-    expect(amount.style.color).toBe("rgb(241, 200, 163)");
+    expect(amount.style.color).toBe("color-mix(in srgb, var(--accent) 50%, var(--hero-ink))");
     // The personal-purse company stamp carries the same total next to the count.
     const stamp = screen.getByTestId("personal-purse-refundable-company");
     expect(stamp.textContent).toMatch(/·\s*2[^\d]*500/);
@@ -329,7 +329,7 @@ describe("ExpensePursesSummary — dark-card KPIs", () => {
     // Bank: "a" + "b" = 1 700 — deliberately overlapping the company figure
     // and larger than it, so the two must never be summed or stacked.
     expect(bankAmount.textContent).toMatch(/1[^\d]*700/);
-    expect(bankAmount.style.color).toBe("rgb(157, 201, 232)");
+    expect(bankAmount.style.color).toBe("color-mix(in srgb, var(--series-2) 50%, var(--hero-ink))");
   });
 
   it("counts a bank-outstanding expense regardless of which purse holds it", () => {

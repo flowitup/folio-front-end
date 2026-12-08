@@ -59,7 +59,7 @@ interface BankReleaseChartProps {
 
 const PLACEHOLDER = "—";
 // Warm dark pair for alternating track segments (design literal, no token).
-const SEGMENT_ALT = "#5a5348";
+const SEGMENT_ALT = "var(--muted)";
 const TRACK_HATCH =
   "repeating-linear-gradient(-45deg, rgba(232,132,60,.18) 0 3px, rgba(251,231,212,.6) 3px 7px)";
 

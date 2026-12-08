@@ -693,7 +693,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
                 {tab === "payments" ? t("payments.tab") : t(tab)}
                 {tab === "attendance" && changeRequestCount > 0 && (
                   <span
-                    className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold leading-none text-white"
+                    className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--warning)] px-1 text-[10px] font-semibold leading-none text-white"
                     title={t("changeRequest.tabCount", { count: changeRequestCount })}
                     data-testid="attendance-change-count"
                   >

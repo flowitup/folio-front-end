@@ -5,6 +5,8 @@
  * not as "−X left" (dashboard-projects-14).
  */
 import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import type { Invoice } from "@/types/invoice";
 import { ExpensePursesSummary } from "../expense-purses-summary";
@@ -196,13 +198,11 @@ describe("ExpensePursesSummary bank stamp contrast (L0-14 c)", () => {
       />
     );
     const stamp = screen.getByTestId("personal-purse-refundable-bank");
-    // jsdom reports the inline colour as rgb(); back to hex for the ratio.
-    const hex =
-      "#" +
-      (stamp.style.color.match(/\d+/g) ?? [])
-        .map((n) => Number(n).toString(16).padStart(2, "0"))
-        .join("");
-    expect(hex).toBe("#2f6a8f");
+    // The bank ink is a token (S3-WEB-21); its value comes from globals.css.
+    expect(stamp.style.color).toBe("var(--series-2)");
+    const css = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
+    const hex = css.match(/:root\s*\{[\s\S]*?\s--series-2:\s*(#[0-9a-f]{6});/i)![1].toLowerCase();
+    expect(hex).toBe("#3b6ea5");
     expect(contrast(hex, "#ffffff")).toBeGreaterThanOrEqual(4.5);
     expect(contrast(hex, "#f5f1ea")).toBeGreaterThanOrEqual(4.5);
   });

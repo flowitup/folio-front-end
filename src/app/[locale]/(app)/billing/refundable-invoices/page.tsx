@@ -12,6 +12,7 @@
 
 import { type ReactNode, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
 import { toast } from "sonner";
 import { BadgeEuro, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -123,10 +124,12 @@ function RefundSourceCell({
 
 export default function RefundableInvoicesPage() {
   const t = useTranslations("billing.refundable");
+  const tDiagram = useTranslations("diagrams.refunds.company");
   const fundsReleaseLabel = (number: string) => t("fundsReleaseLabel", { number });
   // The status pill stays on one line in Vietnamese; in French (and English)
   // it may take two lines, broken at a space, never cut (po §11.3 ruling 25).
-  const pillOneLine = useLocale() === "vi";
+  const locale = useLocale();
+  const pillOneLine = locale === "vi";
 
   const [items, setItems] = useState<RefundableExpense[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -258,9 +261,22 @@ export default function RefundableInvoicesPage() {
           <BadgeEuro size={20} />
           <h1 className="text-xl font-semibold">{t("title")}</h1>
         </div>
-        <Button size="sm" onClick={() => setDialogOpen(true)}>
-          {t("addButton")}
-        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+          {/* The refunds diagram of the company (S3-WEB-19 part 2), for its
+              administrators: the page itself sends anyone else back here. */}
+          {adminCompanies.length > 0 && (
+            <Link
+              href={`/${locale}/billing/refundable-invoices/diagram${companyId ? `?company=${encodeURIComponent(companyId)}` : ""}`}
+              className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-ink)] underline-offset-4 hover:underline sm:min-h-6"
+              data-testid="refundable-diagram-link"
+            >
+              {tDiagram("open")}
+            </Link>
+          )}
+          <Button size="sm" onClick={() => setDialogOpen(true)}>
+            {t("addButton")}
+          </Button>
+        </div>
       </div>
 
       {multiCompany && (

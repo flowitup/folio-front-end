@@ -61,6 +61,12 @@ vi.mock("next-intl", () => {
 // The drill-down filters live in the URL (?project=, ?channel=).
 let mockSearch = "";
 let mockLocale = "en";
+// No provider by default (as before); the diagram-link tests set a user.
+let mockAuth: unknown = undefined;
+vi.mock("@/context/AuthContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/context/AuthContext")>()),
+  useOptionalAuth: () => mockAuth,
+}));
 const mockReplace = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace, push: vi.fn() }),
@@ -720,6 +726,24 @@ describe("RefundableInvoicesPage — layouts", () => {
     const fr = within(refundedBy).getByTestId("funds-release-number");
     expect(fr.textContent).toBe("FR-2026-0001");
     expect(fr.className.split(/\s+/)).toContain("xl:whitespace-nowrap");
+  });
+
+  it("links an administrator to the company's refunds diagram, nobody else (S3-WEB-19 part 2, TL should-fix 2)", async () => {
+    mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
+    const { unmount } = render(<RefundableInvoicesPage />);
+    await waitFor(() => table().getByText("Tower Block"));
+    expect(screen.queryByTestId("refundable-diagram-link")).toBeNull();
+    unmount();
+    mockAuth = { user: { companies: [{ id: "co-1", role: "admin", legal_name: "Demo" }] } };
+    try {
+      render(<RefundableInvoicesPage />);
+      await waitFor(() => table().getByText("Tower Block"));
+      const link = screen.getByTestId("refundable-diagram-link");
+      expect(link.textContent).toBe("See the refunds diagram");
+      expect(link.getAttribute("href")).toBe("/en/billing/refundable-invoices/diagram");
+    } finally {
+      mockAuth = undefined;
+    }
   });
 
   it("shows a dash for a missing payer in the stacked line too", async () => {

@@ -239,7 +239,8 @@
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
       "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",
-      "customerPaidBankRefunded": "remboursé par la banque {amount}"
+      "customerPaidBankRefunded": "remboursé par la banque {amount}",
+      "notBankMoney": "Hors banque : {amount} · {count, plural, one {# déblocage} other {# déblocages}}"
     },
     "needsAction": {
       "title": "À traiter",
@@ -938,6 +939,17 @@
       "saveFailed": "Non enregistré.",
       "offline": "Non enregistré : pas de réseau",
       "stamp": "Remboursé par la banque"
+    },
+    "notBankMoney": {
+      "label": "Pas de l'argent de la banque",
+      "help": "Une fois cochée, ce déblocage n'est pas déduit du crédit bancaire restant à débloquer. La caisse ne change pas.",
+      "caption": "Cochée par {name} · {date}",
+      "captionNoName": "Cochée · {date}",
+      "flagged": "Cochée : pas de l'argent de la banque.",
+      "unflagged": "Coche retirée.",
+      "saveFailed": "Non enregistré.",
+      "offline": "Non enregistré : pas de réseau",
+      "stamp": "Hors banque"
     }
   },
   "planning": {

@@ -239,7 +239,8 @@
     "bankRelease": {
       "headlineNoDraws": "remaining of <c>{credit}</c> credit · nothing drawn yet",
       "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}",
-      "customerPaidBankRefunded": "refunded by the bank {amount}"
+      "customerPaidBankRefunded": "refunded by the bank {amount}",
+      "notBankMoney": "Not bank money: {amount} · {count, plural, one {# release} other {# releases}}"
     },
     "needsAction": {
       "title": "Needs action",
@@ -938,6 +939,17 @@
       "saveFailed": "Not saved.",
       "offline": "Not saved: no network",
       "stamp": "Bank refunded client"
+    },
+    "notBankMoney": {
+      "label": "Not bank money",
+      "help": "When ticked, this release is not taken off the bank credit still to be released. The purse does not change.",
+      "caption": "Ticked by {name} · {date}",
+      "captionNoName": "Ticked · {date}",
+      "flagged": "Ticked: not bank money.",
+      "unflagged": "Tick removed.",
+      "saveFailed": "Not saved.",
+      "offline": "Not saved: no network",
+      "stamp": "Not bank money"
     }
   },
   "planning": {

@@ -239,7 +239,8 @@
     "bankRelease": {
       "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",
-      "customerPaidBankRefunded": "ngân hàng đã hoàn {amount}"
+      "customerPaidBankRefunded": "ngân hàng đã hoàn {amount}",
+      "notBankMoney": "Không phải tiền NH: {amount} · {count} khoản"
     },
     "needsAction": {
       "title": "Cần xử lý",
@@ -938,6 +939,17 @@
       "saveFailed": "Chưa lưu được.",
       "offline": "Chưa lưu được vì mất mạng",
       "stamp": "NH đã hoàn cho khách"
+    },
+    "notBankMoney": {
+      "label": "Không phải tiền NH",
+      "help": "Khi đánh dấu, khoản này không trừ vào “Chưa giải ngân”. Quỹ không đổi.",
+      "caption": "Đã đánh dấu bởi {name} · {date}",
+      "captionNoName": "Đã đánh dấu · {date}",
+      "flagged": "Đã đánh dấu: không phải tiền NH.",
+      "unflagged": "Đã bỏ đánh dấu.",
+      "saveFailed": "Chưa lưu được.",
+      "offline": "Chưa lưu được vì mất mạng",
+      "stamp": "Không phải tiền NH"
     }
   },
   "planning": {

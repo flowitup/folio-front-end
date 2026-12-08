@@ -55,7 +55,8 @@ describe("MobileMoreSheet — parity with the desktop sidebar", () => {
     expect(href("bibliotheque")).toBe("/bibliotheque");
     expect(href("inventory")).toBe("/inventory");
     expect(href("chiffrage")).toBe("/projects/p-1/chiffrage");
-    expect(href("photos")).toBe("/projects/p-1/photos");
+    // Ảnh & tài liệu (L16): one entry, opening on Ảnh.
+    expect(screen.getByText("mediaTabs.title").closest("a")).toHaveAttribute("href", "/projects/p-1/photos");
   });
 
   it("shows the billing group, refundable included, to a company admin", () => {

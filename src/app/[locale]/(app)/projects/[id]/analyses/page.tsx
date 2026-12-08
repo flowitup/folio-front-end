@@ -13,6 +13,7 @@ import { listMembers } from "@/lib/api/members";
 import { getAccessibleProject } from "@/lib/api/project-access";
 import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { AnalysesPanel } from "./analyses-panel";
+import { MediaTabs } from "@/components/layout/media-tabs";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -62,6 +63,7 @@ export default async function AnalysesPage({ params }: PageProps) {
 
   return (
     <div className="px-6 py-6">
+      <MediaTabs projectId={projectId} />
       <AnalysesPanel
         projectId={projectId}
         initialAnalyses={analysesResult?.items ?? []}

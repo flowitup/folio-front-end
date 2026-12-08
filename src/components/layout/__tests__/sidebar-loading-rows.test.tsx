@@ -29,17 +29,16 @@ const mockUseAuth = vi.fn();
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => mockUseAuth() }));
 
 const COMPANY = { id: "c-1", legal_name: "Folio Demo SARL", role: "admin", is_primary: true };
-// The project sections an admin who may edit projects gets (billing visible).
-const ADMIN_PROJECT_KEYS = [
-  "planning",
-  "labor",
-  "invoices",
-  "quotesInvoices",
-  "chiffrage",
-  "notes",
-  "documents",
-  "analyses",
-  "photos",
+// The project sections an admin who may edit projects gets (billing visible);
+// Tài liệu, Ảnh and Phân tích are one entry, "Ảnh & tài liệu" (L16).
+const ADMIN_PROJECT_LABELS = [
+  "navigation.planning",
+  "navigation.labor",
+  "navigation.invoices",
+  "navigation.quotesInvoices",
+  "navigation.chiffrage",
+  "navigation.notes",
+  "mediaTabs.title",
 ];
 
 function placeholderRows() {
@@ -62,10 +61,10 @@ describe("Sidebar — project sections while the project list loads", () => {
     });
     render(<Sidebar canViewBilling />);
 
-    // 9 sections; project settings is a button beside the switcher now (L19).
-    expect(placeholderRows()).toHaveLength(ADMIN_PROJECT_KEYS.length);
+    // 7 sections; project settings is a button beside the switcher now (L19).
+    expect(placeholderRows()).toHaveLength(ADMIN_PROJECT_LABELS.length);
     const groups = screen.getAllByTestId("sidebar-project-nav-loading");
-    // Two runs, in place: the daily items and Dự toán, then Kế hoạch to Phân tích.
+    // Two runs, in place: the daily items and Dự toán, then Kế hoạch to Ảnh & tài liệu.
     expect(groups).toHaveLength(2);
     for (const group of groups) expect(group).toHaveAttribute("aria-busy", "true");
     // Placeholders are not links and are hidden from assistive tech.
@@ -95,8 +94,8 @@ describe("Sidebar — project sections while the project list loads", () => {
       isLoading: true,
     });
     render(<Sidebar canViewBilling={false} />);
-    // planning, labor, invoices, chiffrage, notes, analyses, photos
-    expect(placeholderRows()).toHaveLength(7);
+    // planning, labor, invoices, chiffrage, notes, Ảnh & tài liệu (Ảnh and Phân tích)
+    expect(placeholderRows()).toHaveLength(6);
   });
 
   it("shows the real links, without placeholders, as soon as the project is known", () => {
@@ -110,8 +109,8 @@ describe("Sidebar — project sections while the project list loads", () => {
     });
     render(<Sidebar canViewBilling />);
     expect(screen.queryByTestId("sidebar-project-nav-loading")).toBeNull();
-    for (const key of ADMIN_PROJECT_KEYS) {
-      expect(screen.getByText(`navigation.${key}`)).toBeInTheDocument();
+    for (const label of ADMIN_PROJECT_LABELS) {
+      expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
 

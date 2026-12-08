@@ -49,19 +49,20 @@ describe("Sidebar — inventory entry", () => {
     expect(link).toHaveAttribute("href", "/inventory");
   });
 
-  it("lists it last of the site tools, after Phân tích (owner's order, B14)", () => {
+  it("lists it last of the site tools, after Ảnh & tài liệu (owner's order, B14; L16)", () => {
     setup(["project:read"]);
     render(<Sidebar />);
     const labels = screen
-      .getAllByText(/^navigation\./)
+      .getAllByText(/^(navigation|mediaTabs)\./)
       .map((el) => el.textContent)
       .filter((l) => l !== null);
     const library = labels.indexOf("navigation.bibliotheque");
     const inventory = labels.indexOf("navigation.inventory");
     const planning = labels.indexOf("navigation.planning");
-    const analyses = labels.indexOf("navigation.analyses");
+    const media = labels.indexOf("mediaTabs.title");
     expect(library).toBeLessThan(planning);
-    expect(inventory).toBe(analyses + 1);
+    expect(media).toBeGreaterThan(planning);
+    expect(inventory).toBe(media + 1);
   });
 
   it("marks it active on the inventory route", () => {

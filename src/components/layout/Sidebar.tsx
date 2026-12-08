@@ -15,10 +15,8 @@ import {
   ChevronDown,
   Plus,
   StickyNote,
-  Files,
   Library,
   Wrench,
-  FileSearch,
   FileText,
   ReceiptEuro,
   Images,
@@ -42,6 +40,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarBillingGroup } from "@/components/layout/sidebar-billing-group";
 import { ProjectSwitcherList } from "@/components/layout/project-switcher-list";
+import { isMediaPath, mediaEntryTab, mediaTabHref, visibleMediaTabs } from "@/lib/navigation/media-tabs";
 import { hiddenCompanyAreas, hiddenProjectSections } from "@/lib/companies/hidden-sections";
 
 const COVER_GRADIENTS = [
@@ -66,6 +65,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
   const tTopbar = useTranslations("topbar");
   const tGroups = useTranslations("sidebar.groups");
   const tBilling = useTranslations("sidebar.billing");
+  const tMedia = useTranslations("mediaTabs");
   const {
     projects,
     selectedProjectId,
@@ -124,14 +124,18 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
       : []),
     { key: "chiffrage", href: `/projects/${projectId}/chiffrage`, icon: Calculator },
   ];
+  // "Ảnh & tài liệu" (L16): Tài liệu, Ảnh and Phân tích are one entry, at
+  // the Tài liệu place; its page shows the three as tabs. It opens on Ảnh when
+  // the caller may see it, and is gone when no tab is left.
+  const mediaEntry = mediaEntryTab(
+    visibleMediaTabs({ canUpdateProject: canSeeDocuments, hidden: hiddenOnProject }),
+  );
   const toolSections = (projectId: string): NavItem[] => [
     { key: "planning", href: `/projects/${projectId}/planning`, icon: KanbanSquare },
     { key: "notes", href: `/projects/${projectId}/notes`, icon: StickyNote },
-    ...(canSeeDocuments
-      ? [{ key: "documents", href: `/projects/${projectId}/documents`, icon: Files }]
+    ...(mediaEntry
+      ? [{ key: "media", href: mediaTabHref(projectId, mediaEntry), icon: Images, label: tMedia("title") }]
       : []),
-    { key: "photos", href: `/projects/${projectId}/photos`, icon: Images },
-    { key: "analyses", href: `/projects/${projectId}/analyses`, icon: FileSearch },
   ];
 
   const NAV_SECTION: Record<string, string> = {
@@ -238,7 +242,9 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
   const isActiveItem = (item: NavItem) =>
     item.key === "projects"
       ? pathWithoutLocale === item.href || /^\/projects\/[^/]+$/.test(pathWithoutLocale)
-      : pathWithoutLocale === item.href || pathWithoutLocale.startsWith(item.href + "/");
+      : item.key === "media" && selectedProjectId
+        ? isMediaPath(pathWithoutLocale, selectedProjectId)
+        : pathWithoutLocale === item.href || pathWithoutLocale.startsWith(item.href + "/");
 
   // The active item is always in view (J3-034): on load and after each page
   // change the list scrolls it clear of the edge and of the pinned Cài đặt.

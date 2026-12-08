@@ -22,6 +22,7 @@ import { can, isPlatformOps } from "@/lib/auth/permissions";
 import { realEmail, userDisplayName } from "@/lib/auth/user-display";
 import { DocumentsPanel } from "./documents-panel";
 import { pageTitle } from "@/lib/i18n/page-title";
+import { MediaTabs } from "@/components/layout/media-tabs";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -62,6 +63,7 @@ export default async function DocumentsPage({ params }: PageProps) {
     const t = await getTranslations("documents.restricted");
     return (
       <div className="px-6 py-6">
+        <MediaTabs projectId={projectId} />
         <div className="flex flex-col items-center gap-2 py-16 text-center">
           <Lock className="size-7 text-muted-foreground" aria-hidden />
           <p className="text-sm font-medium">{t("title")}</p>
@@ -94,6 +96,7 @@ export default async function DocumentsPage({ params }: PageProps) {
 
   return (
     <div className="px-6 py-6">
+      <MediaTabs projectId={projectId} />
       <DocumentsPanel
         projectId={projectId}
         initialDocuments={docsResult?.items ?? []}

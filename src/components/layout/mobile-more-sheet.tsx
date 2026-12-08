@@ -5,8 +5,6 @@ import { Link } from "@/i18n/navigation";
 import { usePathname } from "next/navigation";
 import {
   StickyNote,
-  Files,
-  FileSearch,
   FileText,
   FolderOpen,
   Calculator,
@@ -24,13 +22,14 @@ import { isWithoutWorkspace } from "@/lib/auth/onboarding-gate";
 import { can, isCompanyAdmin } from "@/lib/auth/permissions";
 import { BILLING_NAV } from "@/components/layout/sidebar-billing-group";
 import { hiddenCompanyAreas, hiddenProjectSections } from "@/lib/companies/hidden-sections";
+import { isMediaPath, mediaEntryTab, mediaTabHref, visibleMediaTabs } from "@/lib/navigation/media-tabs";
 
 interface MobileMoreSheetProps {
   open: boolean;
   onClose: () => void;
 }
 
-type SheetItem = { key: string; href: string; icon: typeof Files; label?: string };
+type SheetItem = { key: string; href: string; icon: typeof Images; label?: string };
 
 // The Menu sheet of the web on a phone (L26): what the bottom bar does not
 // hold, in the sidebar's groups and order (L14, B14). The bar holds Tổng quan,
@@ -43,6 +42,7 @@ export function MobileMoreSheet({ open, onClose }: MobileMoreSheetProps) {
   const tGroups = useTranslations("sidebar.groups");
   const tBilling = useTranslations("sidebar.billing");
   const tTopbar = useTranslations("topbar");
+  const tMedia = useTranslations("mediaTabs");
   const { selectedProjectId, selectedProject, projects } = useProject();
   const { user } = useAuth();
   // Mirror of the desktop sidebar gate: documents need effective
@@ -67,6 +67,9 @@ export function MobileMoreSheet({ open, onClose }: MobileMoreSheetProps) {
       isCompanyAdmin(user?.companies, selectedProject.company_id, user?.permissions));
   // Library and inventory belong to a company: not offered before joining one.
   const withoutWorkspace = isWithoutWorkspace(user, projects.length);
+  const mediaEntry = mediaEntryTab(
+    visibleMediaTabs({ canUpdateProject: canSeeDocuments, hidden: hiddenOnProject }),
+  );
   const libraryItems: SheetItem[] =
     withoutWorkspace || hiddenAreas.has("library")
       ? []
@@ -94,11 +97,17 @@ export function MobileMoreSheet({ open, onClose }: MobileMoreSheetProps) {
         { key: "chiffrage", href: `/projects/${selectedProjectId}/chiffrage`, icon: Calculator },
         ...libraryItems,
         { key: "notes", href: `/projects/${selectedProjectId}/notes`, icon: StickyNote },
-        ...(canSeeDocuments
-          ? [{ key: "documents", href: `/projects/${selectedProjectId}/documents`, icon: Files }]
+        // "Ảnh & tài liệu" (L16), as in the sidebar: one row, opens on Ảnh.
+        ...(mediaEntry
+          ? [
+              {
+                key: "media",
+                href: mediaTabHref(selectedProjectId, mediaEntry),
+                icon: Images,
+                label: tMedia("title"),
+              },
+            ]
           : []),
-        { key: "photos", href: `/projects/${selectedProjectId}/photos`, icon: Images },
-        { key: "analyses", href: `/projects/${selectedProjectId}/analyses`, icon: FileSearch },
         ...inventoryItems,
         // Same entry and gate as the desktop sidebar's settings button: those
         // who may edit the project.
@@ -130,10 +139,12 @@ export function MobileMoreSheet({ open, onClose }: MobileMoreSheetProps) {
   const refundableItems = billingItems.filter((item) => item.key === "refundableInvoices");
   const companyCount = new Set((user?.companies ?? []).map((c) => c.id)).size;
 
-  const isActive = (href: string) =>
+  const isActive = (href: string, key?: string) =>
     href === "/projects"
       ? pathWithoutLocale === href
-      : pathWithoutLocale === href || pathWithoutLocale.startsWith(href + "/");
+      : key === "media" && selectedProjectId
+        ? isMediaPath(pathWithoutLocale, selectedProjectId)
+        : pathWithoutLocale === href || pathWithoutLocale.startsWith(href + "/");
 
   if (!open) return null;
 
@@ -141,7 +152,7 @@ export function MobileMoreSheet({ open, onClose }: MobileMoreSheetProps) {
   const divider = <div className="mx-4 my-1" style={{ borderTop: "1px solid var(--line)" }} />;
   const renderItem = (item: SheetItem) => {
     const Icon = item.icon;
-    const active = isActive(item.href);
+    const active = isActive(item.href, item.key);
     return (
       <Link prefetch={false}
         key={item.key}

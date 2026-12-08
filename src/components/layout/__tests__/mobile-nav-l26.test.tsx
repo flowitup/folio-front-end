@@ -116,9 +116,8 @@ describe("MobileMoreSheet (L26, B14)", () => {
       "/projects/p-1/chiffrage",
       "/bibliotheque",
       "/projects/p-1/notes",
-      "/projects/p-1/documents",
+      // Ảnh & tài liệu (L16): one entry, opening on Ảnh; Tài liệu and Phân tích are its tabs.
       "/projects/p-1/photos",
-      "/projects/p-1/analyses",
       "/inventory",
       "/projects/p-1/settings",
     ]);
@@ -145,7 +144,6 @@ describe("MobileMoreSheet (L26, B14)", () => {
       "/bibliotheque",
       "/projects/p-1/notes",
       "/projects/p-1/photos",
-      "/projects/p-1/analyses",
       "/inventory",
     ]);
     expect(sheetHrefs("mobile-menu-group-company")).toEqual(["/projects"]);
@@ -164,6 +162,8 @@ describe("MobileMoreSheet (L26, B14)", () => {
     expect(screen.queryByText("sidebar.groups.site")).toBeNull();
   });
 
+  // Tài liệu and Phân tích are reached from the tab row of Ảnh & tài liệu (L16,
+  // media-tabs tests); every other page of the old bar and sheet is one tap here.
   it("loses no page: bar plus sheet cover every entry of the old bar and sheet", () => {
     setup({ role: "admin" });
     render(<MobileBottomNav />);
@@ -172,7 +172,7 @@ describe("MobileMoreSheet (L26, B14)", () => {
     const before = [
       "/dashboard", "/projects", "/projects/p-1/invoices", "/projects/p-1/planning",
       "/projects/p-1/labor", "/projects/p-1/billing", "/projects/p-1/chiffrage",
-      "/projects/p-1/notes", "/projects/p-1/documents", "/projects/p-1/analyses",
+      "/projects/p-1/notes",
       "/projects/p-1/photos", "/projects/p-1/settings", "/bibliotheque", "/inventory",
       "/billing/devis", "/billing/factures", "/billing/templates",
       "/billing/refundable-invoices", "/settings",

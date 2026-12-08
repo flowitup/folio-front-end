@@ -79,14 +79,12 @@ describe("Sidebar — two groups and the owner's order", () => {
       "navigation.labor",
       "navigation.invoices",
       "navigation.quotesInvoices",
-      // B14: Dự toán, Thư viện sản phẩm, Kế hoạch, Ghi chú, Tài liệu, Ảnh, Phân tích, Kho thiết bị.
+      // B14: Dự toán, Thư viện sản phẩm, Kế hoạch, Ghi chú, Ảnh & tài liệu (L16), Kho thiết bị.
       "navigation.chiffrage",
       "navigation.bibliotheque",
       "navigation.planning",
       "navigation.notes",
-      "navigation.documents",
-      "navigation.photos",
-      "navigation.analyses",
+      "mediaTabs.title",
       "navigation.inventory",
     ]);
   });
@@ -127,8 +125,7 @@ describe("Sidebar — two groups and the owner's order", () => {
       "navigation.bibliotheque",
       "navigation.planning",
       "navigation.notes",
-      "navigation.photos",
-      "navigation.analyses",
+      "mediaTabs.title",
       "navigation.inventory",
     ]);
     expect(linkLabels("sidebar-group-company")).toEqual(["navigation.projects"]);
@@ -163,11 +160,19 @@ describe("Sidebar — the active item stays in view (J3-034)", () => {
     setup();
     mockPathname = "/en/projects/p-1/analyses";
     render(<Sidebar canViewBilling />);
-    const active = screen.getByText("navigation.analyses").closest("a")!;
+    // An analysis tab marks "Ảnh & tài liệu", the one entry of the three pages (L16).
+    const active = screen.getByText("mediaTabs.title").closest("a")!;
     expect(active).toHaveClass("active");
     expect(active).toHaveAttribute("aria-current", "page");
     expect(scrollSpy).toHaveBeenCalledWith({ block: "nearest" });
     expect(scrollSpy.mock.contexts.at(-1)).toBe(active);
+  });
+
+  it("marks Ảnh & tài liệu active on an analysis's own page (L16)", () => {
+    setup();
+    mockPathname = "/en/projects/p-1/analyses/a-9";
+    render(<Sidebar canViewBilling />);
+    expect(screen.getByText("mediaTabs.title").closest("a")).toHaveAttribute("aria-current", "page");
   });
 
   it("marks Hoàn tiền active on its page, not the billing group", () => {

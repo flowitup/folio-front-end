@@ -111,7 +111,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Ở “Thanh toán”, đối chiếu số phải trả với số đã trả cho từng thợ, ghi nhận một khoản thanh toán, hoặc gán một chi phí nhân công chưa có thợ nào.",
     ],
     whoCanDoIt:
-      "Chấm ngày, sửa bản ghi và duyệt cần quyền quản lý nhân công. Ghi nhận thanh toán cần quyền quản lý hóa đơn. Người không có quyền nào trong số đó chỉ thấy “Danh sách chấm công trong ngày” — tên, trạng thái, số giờ và loại ngày công, không có con số tiền nào.",
+      "Chấm ngày, sửa bản ghi và duyệt cần quyền quản lý nhân công. Ghi nhận thanh toán cần quyền quản lý chi phí & lương. Người không có quyền nào trong số đó chỉ thấy “Danh sách chấm công trong ngày” — tên, trạng thái, số giờ và loại ngày công, không có con số tiền nào.",
     gotchas: [
       "Chấm lại một ngày mà thợ đã tự chấm sẽ bị từ chối; hãy duyệt bản ghi đang chờ của họ thay vì thêm lại.",
     ],
@@ -131,7 +131,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Xuất một khoảng tháng, lọc theo loại, ra xlsx hoặc pdf; và tô màu đánh dấu cho các dòng để gom nhóm bằng mắt.",
     ],
     whoCanDoIt:
-      "Có quyền quản lý hóa đơn thì bạn thấy mọi khoản chi, xuất được một khoảng thời gian, sửa, xóa, tô màu và dùng mọi thứ bên trong một dòng đã mở rộng; không có quyền đó thì bạn chỉ thấy các khoản trả cho chính mình và không có nút xuất. Không có quyền xem ngân sách thì hai túi tiền và biểu đồ ngân hàng bị ẩn, còn thẻ vốn giải ngân biến mất.",
+      "Có quyền quản lý chi phí & lương thì bạn thấy mọi khoản chi, xuất được một khoảng thời gian, sửa, xóa, tô màu và dùng mọi thứ bên trong một dòng đã mở rộng; không có quyền đó thì bạn chỉ thấy các khoản trả cho chính mình và không có nút xuất. Không có quyền xem ngân sách thì hai túi tiền và biểu đồ ngân hàng bị ẩn, còn thẻ vốn giải ngân biến mất.",
     gotchas: [
       "Một khoản vốn giải ngân được đánh dấu là tạm ứng tiền mặt của công ty thì cố ý không tính vào vốn đã giải ngân. Những gì bạn mua bằng số tiền mặt đó phải ghi theo phương thức tiền mặt của bạn, nếu không sẽ bị tính hai lần.",
       "Những dòng do Folio tự sinh ra thì không bao giờ sửa hay xóa được.",
@@ -151,7 +151,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Đọc ô tổng để biết “Số tiền cần dự trù”, chưa thuế và đã gồm thuế, kèm cảnh báo khi còn vật tư chưa có giá.",
     ],
     whoCanDoIt:
-      "Ai mở được công trình thì đọc được và dùng được phần so sánh. Tạo và sửa hạng mục, vật tư và báo giá cần quyền quản lý hóa đơn; không có quyền thì trang chỉ để xem.",
+      "Ai mở được công trình thì đọc được và dùng được phần so sánh. Tạo và sửa hạng mục, vật tư và báo giá cần quyền quản lý chi phí & lương; không có quyền thì trang chỉ để xem.",
     gotchas: [
       "Cửa hàng chỉ có mỗi cái tên: không có chỗ nào ghi hay sửa địa chỉ và trang web của cửa hàng, cũng không xóa được cửa hàng.",
       "Giá được so sánh theo cửa hàng, nên lần nào cũng phải chọn đúng cửa hàng, nếu không phần so sánh sẽ âm thầm sai lệch.",

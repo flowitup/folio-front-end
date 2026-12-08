@@ -126,7 +126,7 @@ export const helpCatalogueVi: HelpCatalogue = [
       "Lọc bằng các thẻ loại: tất cả, vốn giải ngân, nhân công, vật tư & dịch vụ, khác, hoặc trả hàng.",
       "Bấm “Chi phí mới” rồi chọn loại, ngày phát hành, người nhận — với chi phí nhân công thì ô này thành bộ chọn thợ — phương thức thanh toán và ghi chú nếu có.",
       "Thêm các dòng mục với mô tả, số lượng, đơn giá và thuế suất TVA, rồi lưu.",
-      "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng avoir, và nếu là avoir thì chọn khoản chi mà nó được áp dụng vào.",
+      "Với khoản trả hàng, chọn chi phí vật tư & dịch vụ được hoàn, cho biết đã hoàn bằng tiền mặt hay bằng ghi có (avoir), và nếu là ghi có (avoir) thì chọn khoản chi mà nó được áp dụng vào.",
       "Bấm một dòng để mở rộng: in hoặc lưu PDF, sửa, xóa, hoặc kéo tệp đính kèm thả vào.",
       "Xuất một khoảng tháng, lọc theo loại, ra xlsx hoặc pdf; và tô màu đánh dấu cho các dòng để gom nhóm bằng mắt.",
     ],

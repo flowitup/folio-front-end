@@ -263,6 +263,13 @@
       "note": "Chaque ligne ouvre sa liste · au {date}",
       "loading": "Chargement des remboursements attendus"
     },
+    "companyLabor": {
+      "heading": "Salaires impayés",
+      "monthToDate": "{month} · au {date}",
+      "total": "Total",
+      "note": "Chaque ouvrier, chaque mois compté à part · au {date}",
+      "loading": "Chargement des salaires impayés"
+    },
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
       "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",

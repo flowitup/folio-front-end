@@ -263,6 +263,13 @@
       "note": "Mỗi dòng mở danh sách của nó · đến {date}",
       "loading": "Đang tải tiền chờ hoàn"
     },
+    "companyLabor": {
+      "heading": "Lương chưa trả",
+      "monthToDate": "{month} · đến {date}",
+      "total": "Cộng",
+      "note": "Mỗi thợ, mỗi tháng tính riêng · đến {date}",
+      "loading": "Đang tải lương chưa trả"
+    },
     "bankRelease": {
       "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",

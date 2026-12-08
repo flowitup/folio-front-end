@@ -32,6 +32,7 @@ import { TruncatedStamp } from "@/components/invoices/truncated-stamp";
 import type { Invoice, UpdateInvoicePayload, InvoiceType } from "@/types/invoice";
 import { ledgerTypeOf } from "@/lib/invoices/group-invoices-by-month";
 import { isClientPayment } from "@/lib/invoices/client-payment";
+import { BankRefundedClientTick } from "@/components/invoices/bank-refunded-client-tick";
 import { expenseDeleteQuestion } from "@/lib/invoices/delete-confirm";
 import { useConfirm } from "@/hooks/use-confirm";
 
@@ -267,6 +268,12 @@ export function InvoiceDetailContent({
         <Alert variant="destructive" ref={errorRef}>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
+      )}
+
+      {/* Bank rule A (po.md §14.4): on a client payment, the tick that makes it
+          count against the bank credit. Only when the API knows the tick. */}
+      {!isEditing && isClientPayment(invoice) && invoice.bank_credit_kind !== undefined && (
+        <BankRefundedClientTick invoice={invoice} canTick={canManage} onUpdated={onUpdated} />
       )}
 
       {isEditing ? (

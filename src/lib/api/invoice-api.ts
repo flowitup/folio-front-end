@@ -99,6 +99,17 @@ export const updateInvoice = (
 ): Promise<Invoice> =>
   api.put<Invoice, UpdateInvoicePayload>(`/projects/${encodeURIComponent(projectId)}/invoices/${encodeURIComponent(invoiceId)}`, payload);
 
+/**
+ * Bank rule A: tick (or untick) "Ngân hàng đã hoàn cho khách" on a client
+ * payment (S3-BE-6 contract). Answers the invoice as the detail route does;
+ * the list meta is not in the answer, so the caller refetches the list.
+ */
+export const setBankRefundedClient = (projectId: string, invoiceId: string, refunded: boolean): Promise<Invoice> =>
+  api.patch<Invoice, { refunded: boolean }>(
+    `/projects/${encodeURIComponent(projectId)}/invoices/${encodeURIComponent(invoiceId)}/bank-refunded-client`,
+    { refunded }
+  );
+
 export const deleteInvoice = (projectId: string, invoiceId: string): Promise<void> =>
   api.delete<void>(`/projects/${encodeURIComponent(projectId)}/invoices/${encodeURIComponent(invoiceId)}`);
 

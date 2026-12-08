@@ -344,54 +344,56 @@ body {
     border-radius: var(--radius);
   }
 
-  /* Buttons */
+  /* Buttons (design-spec §2.1, L1): 40 px high on screen, radius 8, 14 px
+     label; sizes divided by --zoom-here like the Button component. The main
+     button is orange with an ink label (6.5:1), never ink or white. Hover
+     mixes 6 % ink into the fill. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 9px 14px;
-    font-size: 13px;
+    min-height: calc(40px / var(--zoom-here));
+    padding: calc(8px / var(--zoom-here)) calc(14px / var(--zoom-here));
+    font-size: calc(14px / var(--zoom-here));
     font-weight: 500;
-    border-radius: 10px;
-    transition: all var(--transition-base);
+    border-radius: calc(8px / var(--zoom-here));
+    transition: background-color var(--transition-base), border-color var(--transition-base), color var(--transition-base);
     cursor: pointer;
     border: 1px solid transparent;
     white-space: nowrap;
-    line-height: 1;
+    line-height: 1.2;
   }
 
-  .btn-primary {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .btn-primary:hover {
-    background: var(--ink-2);
-    transform: translateY(-1px);
-  }
-
+  .btn-primary,
   .btn-accent {
     background: var(--accent);
-    /* Ink on the accent fill: 6.5:1 (white was 2.7:1). */
-    color: var(--ink);
+    color: var(--on-accent);
+    font-weight: 600;
   }
+  .btn-primary:hover,
   .btn-accent:hover {
-    background: var(--accent-ink);
+    background: color-mix(in srgb, var(--accent), var(--ink) 6%);
+  }
+  .btn-primary:active,
+  .btn-accent:active {
+    background: color-mix(in srgb, var(--accent), var(--ink) 10%);
   }
 
+  /* Outline: an edge of 3.5:1 on a card (--line-strong), ink label. */
   .btn-ghost {
     background: transparent;
-    color: var(--ink-2);
-    border-color: var(--line-2);
+    color: var(--ink);
+    border-color: var(--line-strong);
   }
   .btn-ghost:hover {
-    background: rgba(255, 255, 255, 0.6);
-    border-color: #c9bfa9;
+    background: color-mix(in srgb, var(--card-paper), var(--ink) 6%);
   }
 
   .btn-quiet {
     background: transparent;
     color: var(--ink-2);
+    min-height: 0;
     padding: 6px 8px;
   }
   .btn-quiet:hover {

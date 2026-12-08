@@ -3712,5 +3712,17 @@
   "legalLinks": {
     "support": "Aide et support",
     "privacy": "Confidentialité"
+  },
+  "mobileNav": {
+    "menu": "Menu"
+  },
+  "projectSwitcher": {
+    "searchLabel": "Rechercher un chantier",
+    "searchPlaceholder": "Nom ou adresse",
+    "otherSites": "Autres chantiers",
+    "noMatch": "Aucun chantier ne correspond"
+  },
+  "mediaTabs": {
+    "title": "Photos et documents"
   }
 }

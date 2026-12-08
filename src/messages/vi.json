@@ -3712,5 +3712,17 @@
   "legalLinks": {
     "support": "Trợ giúp và hỗ trợ",
     "privacy": "Quyền riêng tư"
+  },
+  "mobileNav": {
+    "menu": "Menu"
+  },
+  "projectSwitcher": {
+    "searchLabel": "Tìm công trình",
+    "searchPlaceholder": "Tìm tên hoặc địa chỉ",
+    "otherSites": "Công trình khác",
+    "noMatch": "Không có công trình nào khớp"
+  },
+  "mediaTabs": {
+    "title": "Ảnh & tài liệu"
   }
 }

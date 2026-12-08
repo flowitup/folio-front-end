@@ -42,7 +42,7 @@ import { ChiffrageTotals } from "@/components/chiffrage/chiffrage-totals";
 import { PosteCard } from "@/components/chiffrage/poste-card";
 import { PosteTiles, posteColors } from "@/components/chiffrage/poste-tiles";
 import { PosteProgressPanel } from "@/components/chiffrage/poste-progress-panel";
-import { RoomHeading } from "@/components/chiffrage/room-heading";
+import { RoomHeading, roomHeadingSubtotal } from "@/components/chiffrage/room-heading";
 import { GroupHeading } from "@/components/chiffrage/group-heading";
 import { PhaseHeading } from "@/components/chiffrage/phase-heading";
 import { ListToolbar } from "@/components/chiffrage/list-toolbar";
@@ -889,9 +889,7 @@ export function ChiffragePageClient({
                                   tree.rooms.find((r) => r.id === row.roomId)
                                     ?.name ?? null
                                 }
-                                subtotal={poste.room_subtotals.find(
-                                  (s) => s.room_id === row.roomId,
-                                )}
+                                subtotal={roomHeadingSubtotal(poste, row.roomId)}
                               />
                             ) : (
                             <SortableItem

@@ -12,11 +12,25 @@ import { useTranslations } from "next-intl";
 import { DoorOpen } from "lucide-react";
 
 import { money } from "@/components/chiffrage/format";
-import type { ChiffrageRoomSubtotal } from "@/lib/api/chiffrage";
+import type { ChiffragePoste, ChiffrageRoomSubtotal } from "@/lib/api/chiffrage";
 
 interface Props {
   name: string | null;
   subtotal: ChiffrageRoomSubtotal | undefined;
+}
+
+/**
+ * The figure above a room's items. In a poste with stages the stage heading
+ * carries the money and the room heading shows none: room_subtotals are the
+ * poste's totals per room, so under each stage they would repeat the whole
+ * poste's figure for that room. A poste without stages keeps its room figures.
+ */
+export function roomHeadingSubtotal(
+  poste: Pick<ChiffragePoste, "phases" | "room_subtotals">,
+  roomId: string | null,
+): ChiffrageRoomSubtotal | undefined {
+  if ((poste.phases ?? []).length > 0) return undefined;
+  return poste.room_subtotals.find((s) => s.room_id === roomId);
 }
 
 export function RoomHeading({ name, subtotal }: Props) {

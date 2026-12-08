@@ -49,7 +49,9 @@ export function PaymentNote({
             {workerName}
           </span>
         )}
-        <span className={`block whitespace-pre-line break-words ${expanded ? "" : "line-clamp-3"}`}>{note}</span>
+        {/* "block" and "line-clamp-3" both set display, and .block comes later in the built CSS:
+            together the clamp never applied. Closed is the clamp alone, open is a plain block. */}
+        <span className={`whitespace-pre-line break-words ${expanded ? "block" : "line-clamp-3"}`}>{note}</span>
       </span>
     </button>
   );

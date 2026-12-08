@@ -240,6 +240,10 @@
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
       "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",
       "customerPaidBankRefunded": "remboursé par la banque {amount}"
+    },
+    "needsAction": {
+      "title": "À traiter",
+      "loadFailed": "Chargement impossible"
     }
   },
   "projects": {

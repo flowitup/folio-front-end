@@ -240,6 +240,10 @@
       "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",
       "customerPaidBankRefunded": "ngân hàng đã hoàn {amount}"
+    },
+    "needsAction": {
+      "title": "Cần xử lý",
+      "loadFailed": "Không tải được"
     }
   },
   "projects": {

@@ -850,6 +850,7 @@ export function LaborSummary({
                               <td colSpan={6} style={{ border: "none", paddingTop: 0, paddingBottom: 8, paddingLeft: 16 }}>
                                 <PaymentNote
                                   note={subNote}
+                                  workerName={w.worker_name}
                                   testId={`summary-payment-note-${ym}-${w.worker_id}`}
                                   className="sticky left-4 !max-w-none !w-[min(480px,calc(100vw-6rem))]"
                                 />
@@ -1021,6 +1022,7 @@ export function LaborSummary({
                         <td colSpan={7} style={{ borderTop: "none", paddingTop: 0 }}>
                           <PaymentNote
                             note={rowNote}
+                            workerName={row.worker_name}
                             testId={`summary-payment-note-${month}-${row.worker_id}`}
                             className="sticky left-10 !max-w-none !w-[min(480px,calc(100vw-7rem))]"
                           />

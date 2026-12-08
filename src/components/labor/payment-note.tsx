@@ -12,10 +12,13 @@ export function PaymentNote({
   note,
   testId,
   className = "",
+  workerName,
 }: {
   note: string;
   testId: string;
   className?: string;
+  /** Shown above the text on phones only, where the sticky note can scroll away from its row. */
+  workerName?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -40,7 +43,14 @@ export function PaymentNote({
         aria-hidden="true"
         style={{ flexShrink: 0, marginTop: 1, color: "var(--accent-ink)" }}
       />
-      <span className={`min-w-0 whitespace-pre-line break-words ${expanded ? "" : "line-clamp-3"}`}>{note}</span>
+      <span className="min-w-0">
+        {workerName && (
+          <span className="mb-0.5 block text-[11px] font-medium sm:hidden" style={{ color: "var(--accent-ink)" }}>
+            {workerName}
+          </span>
+        )}
+        <span className={`block whitespace-pre-line break-words ${expanded ? "" : "line-clamp-3"}`}>{note}</span>
+      </span>
     </button>
   );
 }

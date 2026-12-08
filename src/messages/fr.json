@@ -285,6 +285,22 @@
       "notDeductedClientSome": "{amount} payés par les clients ({count, plural, one {# facture} other {# factures}}{dates, select, none {} other {, {dates}}}) non marqués « Remboursé au client par la banque ». Marquer un paiement baisse ce chiffre d'exactement ce montant ; le démarquer le rétablit.",
       "seeReleases": "{count, plural, one {Voir # déblocage} other {Voir # déblocages}}",
       "seeClientPayments": "{count, plural, one {Voir # paiement client} other {Voir # paiements client}}"
+    },
+    "site": {
+      "figure": "Reste à dépenser",
+      "budget": "Budget",
+      "spent": "Dépensé",
+      "spentDetail": "toutes les dépenses, argent personnel compris",
+      "resultRemaining": "Reste à dépenser",
+      "resultOver": "Budget dépassé",
+      "reading": "À lire : budget {budget} moins dépensé {spent}, égale {result}.",
+      "madeOf": "Dépensé {spent}, dont",
+      "purseCompany": "{count, plural, one {Caisse société · # dépense} other {Caisse société · # dépenses}}",
+      "pursePersonal": "{count, plural, one {Caisse personnelle · # dépense} other {Caisse personnelle · # dépenses}}",
+      "purseNone": "{count, plural, one {Hors caisse · # dépense} other {Hors caisse · # dépenses}}",
+      "cashAdvance": "La case « Caisse société » indique Dépensé {tileSpent} car elle compte aussi {advance} d’avance en espèces. Une avance en espèces n’est pas encore une dépense : elle n’est pas dans {spent}.",
+      "wages": "Les salaires ne comptent dans « Dépensé » qu’une fois payés. Salaires à payer {amount} : pas dans ce chiffre.",
+      "seeExpenses": "Voir les dépenses"
     }
   },
   "projects": {

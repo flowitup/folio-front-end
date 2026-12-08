@@ -529,6 +529,16 @@ describe("PaymentMethodsSection — \"Mặc định khi trả lương\" (po.md �
     expect(screen.getByRole("switch", { name: "Wise Default for wages" })).toBe(switchOf(CUSTOM_METHOD.id));
   });
 
+  it("the switch's label is 12 px on screen and, under lg, a 44 px target (TL should-fix 16:37Z)", () => {
+    renderSection(WITH_DEFAULT);
+    const label = screen.getByTestId(`wage-default-label-${CUSTOM_METHOD.id}`);
+    expect(label.tagName).toBe("LABEL");
+    expect(label).toContainElement(switchOf(CUSTOM_METHOD.id));
+    expect(label.className).toContain("text-step-1");
+    expect(label.className).not.toContain("text-[12px]");
+    expect(label.className).toContain("max-lg:min-h-[calc(44px/var(--zoom-here))]");
+  });
+
   it("no default set: every switch is off", () => {
     renderSection();
     expect(switchOf(BUILTIN_METHOD.id).checked).toBe(false);

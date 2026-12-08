@@ -198,8 +198,10 @@ export function PaymentMethodRow({
             <span id={nameId} className="text-[13px] truncate block">{displayLabel}</span>
             {/* An archived method cannot be the default (the list holds active ones). */}
             {onWageDefaultChange && method.isActive && (
+              // 12 px on screen (text-step-1); under lg the whole label is a 44 px target.
               <label
-                className="inline-flex cursor-pointer select-none items-center gap-2 py-1 text-[12px]"
+                className="inline-flex cursor-pointer select-none items-center gap-2 py-1 text-step-1 max-lg:min-h-[calc(44px/var(--zoom-here))]"
+                data-testid={`wage-default-label-${method.id}`}
                 style={{ color: isWageDefault ? "var(--ink)" : "var(--muted)" }}
               >
                 <input

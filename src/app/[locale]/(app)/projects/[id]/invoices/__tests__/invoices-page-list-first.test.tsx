@@ -322,3 +322,55 @@ describe("matchesExpenseSearch", () => {
     expect(matchesExpenseSearch(bare, "cedeo")).toBe(false);
   });
 });
+
+describe("Chi phí list first — sort (L48)", () => {
+  const A = makeInvoice({ id: "m-a", invoice_number: "VIT-2026-0101", type: "materials_services", recipient_name: "Point P", issue_date: "2026-06-03", total_amount: 50 });
+  const B = makeInvoice({ id: "m-b", invoice_number: "VIT-2026-0102", type: "materials_services", recipient_name: "Brico Dépôt", issue_date: "2026-06-05", total_amount: 2755.2 });
+  const C = makeInvoice({ id: "m-c", invoice_number: "VIT-2026-0103", type: "materials_services", recipient_name: "Cedeo", issue_date: "2026-06-09", total_amount: 300 });
+
+  function order(table: HTMLElement): string[] {
+    return within(table)
+      .getAllByTestId(/^invoice-row-toggle-/)
+      .map((el) => el.getAttribute("data-testid")!.replace("invoice-row-toggle-", ""));
+  }
+
+  beforeEach(() => {
+    mockFetch.mockResolvedValue({
+      invoices: [A, B, C],
+      total: 3,
+      funds_released_total: 0,
+      funds_released_company_total: 0,
+      funds_released_personal_total: 0,
+      company_spent_total: 3105.2,
+      personal_spent_total: 0,
+      company_name: "ACME SARL",
+    });
+  });
+
+  it("lists newest first by default and says so on the date header", async () => {
+    const table = await renderLoaded();
+    expect(order(table)).toEqual(["m-c", "m-b", "m-a"]);
+    expect(screen.getByTestId("invoices-sort-date").closest("th")).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId("invoices-sort-amount").closest("th")).toHaveAttribute("aria-sort", "none");
+  });
+
+  it("sorts by amount, largest first, then smallest first on a second click", async () => {
+    const table = await renderLoaded();
+    fireEvent.click(screen.getByTestId("invoices-sort-amount"));
+    expect(order(table)).toEqual(["m-b", "m-c", "m-a"]);
+    expect(screen.getByTestId("invoices-sort-amount").closest("th")).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByTestId("invoices-sort-date").closest("th")).toHaveAttribute("aria-sort", "none");
+    fireEvent.click(screen.getByTestId("invoices-sort-amount"));
+    expect(order(table)).toEqual(["m-a", "m-c", "m-b"]);
+    expect(screen.getByTestId("invoices-sort-amount").closest("th")).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("sorts by payee from A, and keeps the search", async () => {
+    const table = await renderLoaded();
+    fireEvent.click(screen.getByTestId("invoices-sort-payee"));
+    expect(order(table)).toEqual(["m-b", "m-c", "m-a"]);
+    fireEvent.change(screen.getByTestId("expense-search-input"), { target: { value: "p" } });
+    // "p" matches Point P and Brico Dépôt (payee), not Cedeo.
+    await waitFor(() => expect(order(table)).toEqual(["m-b", "m-a"]));
+  });
+});

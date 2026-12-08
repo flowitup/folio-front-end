@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams, usePathname } from "next/navigat
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { can, isCompanyAdmin } from "@/lib/auth/permissions";
-import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X, Search } from "lucide-react";
+import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X, Search, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -51,6 +51,7 @@ import {
 import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
 
 type TabType = "all" | InvoiceType;
+type SortKey = "date" | "payee" | "amount";
 
 // Tabs that show a TVA column (computed from invoice items). Labor and "all" are excluded:
 // labor expenses are typically time-based and VAT-exempt in construction;
@@ -238,6 +239,51 @@ export default function InvoicesPage() {
   // "Chi tiết quỹ & loại": the purse cards, the types and the bank card, folded
   // by default so the list is on the first screen (L45).
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // L48: sort by date (default, newest first), payee or amount. Months and
+  // their type bands stay; the rows inside them follow the sort.
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "date", dir: "desc" });
+  const sortRows = useCallback(
+    (rows: Invoice[]): Invoice[] => {
+      if (sort.key === "date" && sort.dir === "desc") return rows;
+      const sign = sort.dir === "asc" ? 1 : -1;
+      const compare = (a: Invoice, b: Invoice): number => {
+        if (sort.key === "amount") return a.total_amount - b.total_amount;
+        if (sort.key === "payee") return (a.recipient_name ?? "").localeCompare(b.recipient_name ?? "", locale);
+        return a.issue_date.localeCompare(b.issue_date);
+      };
+      return [...rows].sort(
+        (a, b) => sign * compare(a, b) || b.invoice_number.localeCompare(a.invoice_number)
+      );
+    },
+    [sort, locale]
+  );
+  const toggleSort = (key: SortKey) =>
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: key === "payee" ? "asc" : "desc" }
+    );
+  const sortHeader = (key: SortKey, label: string, alignRight = false) => {
+    const active = sort.key === key;
+    const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+    return (
+      <th
+        style={alignRight ? { textAlign: "right" } : undefined}
+        aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
+      >
+        <button
+          type="button"
+          onClick={() => toggleSort(key)}
+          className="inline-flex items-center gap-1 rounded-[6px] hover:underline"
+          style={{ font: "inherit", color: "inherit", textTransform: "inherit", letterSpacing: "inherit" }}
+          data-testid={`invoices-sort-${key}`}
+        >
+          {label}
+          <Icon size={12} aria-hidden style={active ? undefined : { opacity: 0.5 }} />
+        </button>
+      </th>
+    );
+  };
 
   const toggleMonth = (monthKey: string) => {
     const isCollapsing = !collapsedMonths.has(monthKey);
@@ -394,7 +440,7 @@ export default function InvoicesPage() {
                 : null,
             type: c.type,
             typeSubtotal: c.subtotal,
-            items: c.items,
+            items: sortRows(c.items),
           }))
         )
       : [
@@ -404,7 +450,7 @@ export default function InvoicesPage() {
             monthHeader: null,
             type: null,
             typeSubtotal: null,
-            items: invoices,
+            items: sortRows(invoices),
           },
         ];
 
@@ -760,13 +806,13 @@ export default function InvoicesPage() {
                     <tr>
                       <th style={{ width: 32 }}></th>
                       <th>{t("invoiceNumber")}</th>
-                      <th>{t("issueDate")}</th>
-                      <th>{t("recipient")}</th>
+                      {sortHeader("date", t("issueDate"))}
+                      {sortHeader("payee", t("recipient"))}
                       <th>{t("paymentMethod.label")}</th>
                       {showTvaCol && (
                         <th style={{ textAlign: "right" }}>{t("colTva")}</th>
                       )}
-                      <th style={{ textAlign: "right" }}>{t("totalAmount")}</th>
+                      {sortHeader("amount", t("totalAmount"), true)}
                       <th style={{ textAlign: "right" }}>{t("actions")}</th>
                     </tr>
                   </thead>

@@ -1,0 +1,63 @@
+/**
+ * Below lg the floating chat button sits above the mobile bottom nav
+ * (bottom 72px + safe area, 52px tall). The end spacer under every page must
+ * clear it with 8px of air, or the button covers the last row, its delete
+ * button or the pager (J1-009, J2-020, J3-005, D3-018). main's bottom padding
+ * matches the spacer so an h-full page still fits without a stray scroll.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { render, screen } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next-intl/server", () => ({
+  getLocale: async () => "vi",
+  getTranslations: async () => (key: string) => key,
+}));
+vi.mock("@/lib/auth/session", () => ({ getSession: async () => ({ user: { id: "u1" } }) }));
+vi.mock("@/lib/auth/billing-access", () => ({ hasBillingAccess: async () => false }));
+vi.mock("@/components/layout/Sidebar", () => ({ Sidebar: () => <nav /> }));
+vi.mock("@/components/layout/Topbar", () => ({ Topbar: () => <header /> }));
+vi.mock("@/components/layout/mobile-bottom-nav", () => ({ MobileBottomNav: () => <div /> }));
+vi.mock("@/components/layout/session-freshness", () => ({ SessionFreshness: () => null }));
+vi.mock("@/context/ProjectContext", () => ({
+  ProjectProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock("@/context/ChatContext", () => ({
+  ChatProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+vi.mock("@/components/chat/chat-fab", () => ({ ChatFab: () => null }));
+vi.mock("@/components/chat/chat-drawer", () => ({ ChatDrawer: () => null }));
+
+import AppLayout from "../layout";
+
+/** The FAB's narrow-width offset and size, read from its class list. */
+function fabGeometry() {
+  const src = readFileSync(path.resolve(__dirname, "../../../../components/chat/chat-fab.tsx"), "utf8");
+  const bottom = Number(/ bottom-\[calc\((\d+)px\+env\(safe-area-inset-bottom/.exec(src)?.[1]);
+  const height = Number(/ h-\[(\d+)px\]/.exec(src)?.[1]);
+  return { bottom, height };
+}
+
+describe("app layout end spacer below lg", () => {
+  it("clears the floating chat button: its offset + its height + 8px, plus the safe area", async () => {
+    render(await AppLayout({ children: <p>page</p> }));
+    const { bottom, height } = fabGeometry();
+    expect(bottom).toBe(72);
+    expect(height).toBe(52);
+    const clear = `${bottom + height + 8}px`;
+
+    const spacer = screen.getByTestId("mobile-end-spacer");
+    expect(spacer).toHaveClass(`h-[calc(${clear}+env(safe-area-inset-bottom,0px))]`, "lg:hidden");
+    expect(spacer).toHaveAttribute("aria-hidden");
+  });
+
+  it("pads main by the same amount below lg so an h-full page still fits, and not on desktop", async () => {
+    render(await AppLayout({ children: <p>page</p> }));
+    const main = document.getElementById("main-content");
+    expect(main).toHaveClass("pb-[calc(132px+env(safe-area-inset-bottom,0px))]", "lg:pb-0");
+    expect(main?.className).not.toMatch(/(^|\s)pb-16(\s|$)/);
+  });
+});

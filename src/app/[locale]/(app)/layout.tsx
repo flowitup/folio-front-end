@@ -71,14 +71,16 @@ export default async function AppLayout({
               h-full so pages can opt into filling the visible scroll area with
               their own h-full (percentages resolve across the zoom boundary;
               taller pages simply overflow and scroll as before). */}
-          <main id="main-content" tabIndex={-1} className="scroll-area flex-1 pb-16 outline-none lg:pb-0">
+          <main id="main-content" tabIndex={-1} className="scroll-area flex-1 pb-[calc(132px+env(safe-area-inset-bottom,0px))] outline-none lg:pb-0">
             <div className="app-zoom h-full">
               {children}
-              {/* main's pb-16 only pads the h-full box, not a long page that
-                  overflows it; this spacer keeps a long page's end (e.g. a
-                  pager) above the fixed mobile bottom nav. Below lg nothing is
-                  zoomed, so its 64px equals pb-16 and an h-full page still fits. */}
-              <div aria-hidden className="h-16 lg:hidden" />
+              {/* main's bottom padding only pads the h-full box, not a long page
+                  that overflows it; this spacer keeps a long page's end (e.g. a
+                  pager, the last row's delete button) clear of the floating chat
+                  button, which sits above the mobile bottom nav: 72px + safe area
+                  up, 52px tall, plus 8px air. Below lg nothing is zoomed, so the
+                  spacer equals main's padding and an h-full page still fits. */}
+              <div aria-hidden data-testid="mobile-end-spacer" className="h-[calc(132px+env(safe-area-inset-bottom,0px))] lg:hidden" />
             </div>
 
             {/* Desktop: the floating chat button (52px, 24px from the corner) covers the

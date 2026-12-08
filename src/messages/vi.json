@@ -799,7 +799,7 @@
       "personalPurse": "Quỹ cá nhân",
       "released": "Đã giải ngân",
       "spent": "Đã chi",
-      "left": "còn lại",
+      "left": "số dư",
       "ofReleased": "trên {amount} đã giải ngân",
       "refundableCount": "{n, plural, other {# khoản chờ hoàn}}",
       "credit": "Ghi có",

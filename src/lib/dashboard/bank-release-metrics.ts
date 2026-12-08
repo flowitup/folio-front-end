@@ -82,14 +82,28 @@ export function isBankRefundedClient(inv: Pick<Invoice, "bank_refunded_client_at
 }
 
 /**
- * A "Giải ngân" typed by a user: a release that is neither a cash advance nor
- * an automatic row (a paid facture's client payment, a bank refund of an
- * expense). These are the rows the flag "Không phải tiền NH" applies to, and
- * whoever may edit such a row today may set it.
+ * A "Giải ngân" typed by a user: the rows the flag "Không phải tiền NH" applies
+ * to, and whoever may edit such a row today may set it. The contract's rule
+ * (dev/bank-flag-contract.md): `bank_credit_kind === "manual"` and not
+ * automatic (an automatic release left without its facture or expense counts
+ * as manual on the credit, but nobody may edit it). On an API from before the
+ * kind, the raw fields: a release that is neither a cash advance nor an
+ * automatic row (a paid facture's client payment, a bank refund of an expense).
  */
 export function isManualRelease(
-  inv: Pick<Invoice, "type" | "is_cash_advance" | "is_auto_generated" | "source_billing_document_id" | "refunds_invoice_id">
+  inv: Pick<
+    Invoice,
+    | "type"
+    | "is_cash_advance"
+    | "is_auto_generated"
+    | "source_billing_document_id"
+    | "refunds_invoice_id"
+    | "bank_credit_kind"
+  >
 ): boolean {
+  if (inv.bank_credit_kind !== undefined) {
+    return inv.bank_credit_kind === "manual" && inv.is_auto_generated === false;
+  }
   return (
     inv.type === "released_funds" &&
     !inv.is_cash_advance &&
@@ -105,33 +119,6 @@ export function isManualRelease(
  */
 export function isNotBankMoney(inv: Pick<Invoice, "not_bank_money">): boolean {
   return inv.not_bank_money === true;
-}
-
-export interface ManualReleases {
-  /** Every manual release, flagged or not. */
-  total: number;
-  count: number;
-  /** The part flagged "Không phải tiền NH": not deducted from "Chưa giải ngân". */
-  notBankTotal: number;
-  notBankCount: number;
-}
-
-/** The project's manual releases and their flagged part, from its rows. */
-export function computeManualReleases(invoices: Invoice[]): ManualReleases {
-  let total = 0;
-  let count = 0;
-  let notBank = 0;
-  let notBankCount = 0;
-  for (const inv of invoices) {
-    if (!isManualRelease(inv)) continue;
-    total += inv.total_amount;
-    count += 1;
-    if (isNotBankMoney(inv)) {
-      notBank += inv.total_amount;
-      notBankCount += 1;
-    }
-  }
-  return { total: roundCents(total), count, notBankTotal: roundCents(notBank), notBankCount };
 }
 
 /** What a draw is, for its tooltip: "Giải ngân", "Ngân hàng hoàn chi phí", "Khách trả · …". */

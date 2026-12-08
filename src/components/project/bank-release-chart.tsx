@@ -10,7 +10,6 @@ import { expenseListHref } from "@/lib/invoices/expense-filters";
 import {
   computeBankReleaseMetrics,
   computeCustomerPayments,
-  computeManualReleases,
   buildDrawSeries,
   type BankCreditMeta,
   type BankDraw,
@@ -87,9 +86,9 @@ export function BankReleaseChart({
   // The API's own sums when it sends them, so the line reads what the phone reads.
   const customer = bankCredit.clientPayments ?? rowsCustomer;
   // Manual releases flagged "Không phải tiền NH" (S3-BE-10): not deducted, named
-  // under the bar so the figure explains itself. The API's sum when it sends it.
-  const rowsManual = useMemo(() => computeManualReleases(invoices), [invoices]);
-  const notBank = bankCredit.notBankMoney ?? { total: rowsManual.notBankTotal, count: rowsManual.notBankCount };
+  // under the bar so the figure explains itself. Only the API's sum: no meta
+  // field, no line (a money figure on screen comes from the server).
+  const notBank = bankCredit.notBankMoney;
   // Drawn = the API's bank_credit_drawn_total (rule A): manual releases, bank
   // refunds and the client payments ticked "Ngân hàng đã hoàn cho khách".
   const bankReleased = Math.max(0, Math.round(bankCredit.drawnTotal * 100) / 100);
@@ -314,7 +313,7 @@ export function BankReleaseChart({
 
       {/* Breakdown: the manual releases flagged "Không phải tiền NH", which the
           figure does not deduct. Only when there is one. */}
-      {!loading && bankCredit.ruleA && notBank.count > 0 ? (
+      {!loading && bankCredit.ruleA && notBank && notBank.count > 0 ? (
         <div className="mt-1.5 text-[12.5px]" style={{ color: "var(--ink-2)" }} data-testid="bank-release-not-bank">
           {expensesHref ? (
             <Link href={expenseListHref(expensesHref, { type: "released_funds" })} className="hover:underline">

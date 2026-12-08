@@ -3,7 +3,6 @@ import type { Invoice } from "@/types/invoice";
 import {
   computeBankReleaseMetrics,
   computeCustomerPayments,
-  computeManualReleases,
   buildDrawSeries,
   readBankCreditMeta,
   bankDrawKindOf,
@@ -364,8 +363,9 @@ describe("bank rule A — golden cases (po.md §14.6)", () => {
 // not deducted from "Chưa giải ngân"; the purse figures do not change.
 
 describe("flag \"Không phải tiền NH\" — golden cases (po.md §14.8)", () => {
-  // Numbers as po.md §14.8 (the PO's acceptance); dev/bank-flag-contract.md §8
-  // numbers some of the same cases differently.
+  // Case numbers as po.md §14.8 (since 14:38Z), so a red test names the same
+  // case in the three lanes. G15 to G18 (refusals, the flag's life, rights,
+  // who and when) are the API's: here only the client side of G15.
   const vitry = (flag: { manual?: boolean; tickFirst?: boolean; tickSecond?: boolean } = {}) => [
     manual(1500, "2026-09-22", !!flag.manual),
     clientPayment(46_724.55, !!flag.tickFirst, "2026-08-28", "FR-2026-0001"),
@@ -375,60 +375,57 @@ describe("flag \"Không phải tiền NH\" — golden cases (po.md §14.8)", () 
     expense(2_755.2),
   ];
 
-  it("G10: nothing flagged, Vitry still reads 183 500,00 € and no row is flagged", () => {
+  it("G10: Vitry as seeded, nothing flagged: 183 500,00 € (= G1) and no line", () => {
     const { meta, metrics, figure } = card(185_000, vitry());
     expect(metrics.remaining).toBe(183_500);
-    expect(figure).toBe("183\u202f500,00\u00a0€");
+    expect(figure).toBe("183 500,00 €");
     expect(meta.notBankMoney).toEqual({ total: 0, count: 0 });
   });
 
-  it("G11: the 1 500,00 € manual release flagged gives 185 000,00 €, no draw left, purse unchanged", () => {
+  it("G11: the 1 500,00 € manual release flagged gives 185 000,00 €, no draw, purse unchanged; unflagged, 183 500,00 € again", () => {
     const flagged = card(185_000, vitry({ manual: true }));
     expect(flagged.metrics.remaining).toBe(185_000);
-    expect(flagged.figure).toBe("185\u202f000,00\u00a0€");
-    // No segment left: the bar is all "Chưa giải ngân" (headline "…chưa giải ngân lần nào").
+    expect(flagged.figure).toBe("185 000,00 €");
+    // Drawn 0,00 €: no segment, the headline is "…chưa giải ngân lần nào" (W4).
     expect(flagged.series.draws).toEqual([]);
     expect(flagged.metrics.pct).toBe(0);
-    // The breakdown line: "Không phải tiền NH: 1 500,00 € · 1 khoản".
+    // The line: "Không phải tiền NH: 1 500,00 € · 1 khoản".
     expect(flagged.meta.notBankMoney).toEqual({ total: 1500, count: 1 });
-    expect(computeManualReleases(vitry({ manual: true }))).toEqual({
-      total: 1500,
-      count: 1,
-      notBankTotal: 1500,
-      notBankCount: 1,
-    });
+    expect(formatEURExact(flagged.meta.notBankMoney!.total)).toBe("1 500,00 €");
     // The purse side does not move: funds_released_total stays 94 561,68.
     expect(metaOf(vitry({ manual: true })).funds_released_total).toBe(94_561.68);
     expect(metaOf(vitry()).funds_released_total).toBe(94_561.68);
-  });
-
-  it("G12: the flag removed, 183 500,00 € again and the line is gone", () => {
+    // Flag removed: 183 500,00 € again, the line is gone, the row is a draw again.
     const unflagged = card(185_000, vitry());
     expect(unflagged.metrics.remaining).toBe(183_500);
     expect(unflagged.meta.notBankMoney?.count).toBe(0);
     expect(unflagged.series.draws.map((d) => [d.amount, d.kind])).toEqual([[1500, "manual"]]);
   });
 
-  it("G13: G11 with every client payment ticked gives 185 000 − 93 061,68 = 91 938,32 €", () => {
-    const { metrics, figure, series } = card(185_000, vitry({ manual: true, tickFirst: true, tickSecond: true }));
-    expect(metrics.remaining).toBe(91_938.32);
-    expect(figure).toBe("91\u202f938,32\u00a0€");
-    expect(series.draws.map((d) => d.kind)).toEqual(["client_payment", "client_payment"]);
-  });
-
-  it("G14: one manual release flagged, one not, and a cash advance: 95 000,00", () => {
-    const { metrics, meta } = card(100_000, [manual(10_000, "2026-09-01", true), manual(5_000, "2026-09-02"), cashAdvance(500)]);
-    expect(metrics.remaining).toBe(95_000);
+  it("G12: G4 (credit 100 000; manual 10 000; cash advance 500) with the manual row flagged: 100 000,00, no drawn row", () => {
+    const { metrics, series, meta } = card(100_000, [manual(10_000, "2026-09-22", true), cashAdvance(500)]);
+    expect(metrics.remaining).toBe(100_000);
+    expect(series.draws).toEqual([]);
     expect(meta.notBankMoney).toEqual({ total: 10_000, count: 1 });
   });
 
-  it("G15: the tick and the flag do not touch each other: G6 ticked (69 000,00) with the manual 10 000 flagged gives 79 000,00", () => {
+  it("G13: the tick and the flag do not touch each other: G6 ticked (69 000,00) with the manual 10 000 flagged gives 79 000,00", () => {
     const base = [cashAdvance(500), bankRefund(1_000), clientPayment(20_000, true)];
     expect(card(100_000, [manual(10_000), ...base]).metrics.remaining).toBe(69_000);
     expect(card(100_000, [manual(10_000, "2026-09-22", true), ...base]).metrics.remaining).toBe(79_000);
   });
 
-  it("G16: only a manual release takes the flag: never a cash advance, a client payment, a bank refund or an expense", () => {
+  it("G14: credit 10 000, manual 12 000 flagged: 10 000,00 and no \"Vượt quá\"; unflagged, −2 000,00 and \"Vượt quá\"", () => {
+    const { metrics, series } = card(10_000, [manual(12_000, "2026-09-22", true)]);
+    expect(metrics.remaining).toBe(10_000);
+    expect(metrics.remaining < 0).toBe(false);
+    expect(series.draws).toEqual([]);
+    const unflagged = card(10_000, [manual(12_000)]);
+    expect(unflagged.metrics.remaining).toBe(-2_000);
+    expect(unflagged.metrics.pct).toBe(120);
+  });
+
+  it("G15 (client side): only a manual release is offered the flag: never a cash advance, a client payment, a bank refund, an orphaned automatic row or an expense", () => {
     expect(isManualRelease(manual(1_000))).toBe(true);
     expect(isManualRelease(cashAdvance(500))).toBe(false);
     expect(isManualRelease(clientPayment(20_000, false))).toBe(false);
@@ -449,12 +446,52 @@ describe("flag \"Không phải tiền NH\" — golden cases (po.md §14.8)", () 
     expect(isManualRelease(orphan)).toBe(false);
   });
 
-  it("G17: an overrun manual release flagged gives the whole credit back, no \"Vượt quá\"", () => {
-    expect(card(10_000, [manual(12_000)]).metrics.remaining).toBe(-2_000);
-    const { metrics, series } = card(10_000, [manual(12_000, "2026-09-22", true)]);
-    expect(metrics.remaining).toBe(10_000);
-    expect(metrics.remaining < 0).toBe(false);
-    expect(series.draws).toEqual([]);
+  it("G19: credit 50 000,00; manual 1 234,56 flagged; manual 2 000,10 not: 47 999,90 €, one draw, the line 1 234,56 € · 1 khoản", () => {
+    const rows = [manual(1_234.56, "2026-11-04", true), manual(2_000.1, "2026-11-05")];
+    const { metrics, series, meta, figure } = card(50_000, rows);
+    expect(metrics.remaining).toBe(47_999.9);
+    expect(figure).toBe("47 999,90 €");
+    // "1 lần giải ngân": the flagged row is no segment.
+    expect(series.draws.map((d) => d.amount)).toEqual([2_000.1]);
+    expect(meta.notBankMoney).toEqual({ total: 1_234.56, count: 1 });
+    expect(formatEURExact(meta.notBankMoney!.total)).toBe("1 234,56 €");
+  });
+
+  it("G20: G11, then every client payment ticked: 185 000,00 − 93 061,68 = 91 938,32 €", () => {
+    const { metrics, figure, series } = card(185_000, vitry({ manual: true, tickFirst: true, tickSecond: true }));
+    expect(metrics.remaining).toBe(91_938.32);
+    expect(figure).toBe("91 938,32 €");
+    expect(series.draws.map((d) => d.kind)).toEqual(["client_payment", "client_payment"]);
+  });
+
+  it("G21: G19 with the flagged row deleted: 47 999,90 € still, the line gone", () => {
+    const { metrics, figure, meta, series } = card(50_000, [manual(2_000.1, "2026-11-05")]);
+    expect(metrics.remaining).toBe(47_999.9);
+    expect(figure).toBe("47 999,90 €");
+    expect(meta.notBankMoney).toEqual({ total: 0, count: 0 });
+    expect(series.draws).toHaveLength(1);
+  });
+
+  it("one manual release flagged, one not, and a cash advance: 95 000,00", () => {
+    const { metrics, meta } = card(100_000, [manual(10_000, "2026-09-01", true), manual(5_000, "2026-09-02"), cashAdvance(500)]);
+    expect(metrics.remaining).toBe(95_000);
+    expect(meta.notBankMoney).toEqual({ total: 10_000, count: 1 });
+  });
+
+  it("the kind rule: the API's bank_credit_kind when sent, the raw fields only before it", () => {
+    // Sent: "manual" and not automatic, whatever the raw fields say.
+    expect(isManualRelease({ ...manual(100), bank_credit_kind: "manual", is_auto_generated: false })).toBe(true);
+    expect(isManualRelease({ ...manual(100), bank_credit_kind: null })).toBe(false);
+    expect(isManualRelease({ ...manual(100), bank_credit_kind: "bank_refund" })).toBe(false);
+    // Not sent (an API from before the kind): the five raw fields.
+    const old = manual(100);
+    delete old.bank_credit_kind;
+    expect(isManualRelease(old)).toBe(true);
+    expect(isManualRelease({ ...old, is_cash_advance: true })).toBe(false);
+    expect(isManualRelease({ ...old, is_auto_generated: true })).toBe(false);
+    expect(isManualRelease({ ...old, source_billing_document_id: "fac-1" })).toBe(false);
+    expect(isManualRelease({ ...old, refunds_invoice_id: "exp-1" })).toBe(false);
+    expect(isManualRelease({ ...old, type: "materials_services" })).toBe(false);
   });
 
   it("reads no flag on an API from before it", () => {

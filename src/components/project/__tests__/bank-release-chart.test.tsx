@@ -381,6 +381,53 @@ describe("BankReleaseChart", () => {
       expect(screen.queryByTestId("bank-release-not-bank")).not.toBeInTheDocument();
     });
 
+    it("flag S3-BE-10: no line when the meta has no not-bank sum, even with a flagged row (no sum from the rows)", () => {
+      render(<BankReleaseChart credit={185000} bankCredit={ruleA(0, null, null)} invoices={vitryRows(false, true)} />);
+      expect(screen.queryByTestId("bank-release-not-bank")).not.toBeInTheDocument();
+    });
+
+    it("G19: 47 999,90 €, one draw and the line 1 234,56 € · 1 khoản; G21: the flagged row deleted, 47 999,90 € and no line", () => {
+      const flagged = makeRelease({
+        invoice_number: "DEMO-0001",
+        total_amount: 1234.56,
+        issue_date: "2026-11-04",
+        bank_credit_kind: "manual",
+        bank_credit_drawn: false,
+        bank_refunded_client_at: null,
+        not_bank_money: true,
+        not_bank_money_at: "2026-12-08T14:40:00+00:00",
+        not_bank_money_by_name: "Admin Demo",
+      });
+      const drawn = makeRelease({
+        invoice_number: "DEMO-0002",
+        total_amount: 2000.1,
+        issue_date: "2026-11-05",
+        bank_credit_kind: "manual",
+        bank_credit_drawn: true,
+        bank_refunded_client_at: null,
+        not_bank_money: false,
+        not_bank_money_at: null,
+      });
+      const { unmount } = render(
+        <BankReleaseChart
+          credit={50000}
+          bankCredit={ruleA(2000.1, null, { total: 1234.56, count: 1 })}
+          invoices={[flagged, drawn]}
+          expensesHref="/vi/projects/p1/invoices"
+        />
+      );
+      expect(screen.getByTestId("bank-release-remaining").textContent).toBe("47 999,90 €");
+      expect(screen.getByText(/projects\.bankRelease\.drawsMetaSingle\(\{"count":1/)).toBeInTheDocument();
+      expect(screen.queryByTestId(`bank-release-draw-${flagged.id}`)).not.toBeInTheDocument();
+      expect(screen.getByTestId("bank-release-not-bank").textContent).toBe(
+        'dashboard.bankRelease.notBankMoney({"amount":"1 234,56 €","count":1})'
+      );
+      unmount();
+      render(<BankReleaseChart credit={50000} bankCredit={ruleA(2000.1, null, { total: 0, count: 0 })} invoices={[drawn]} />);
+      expect(screen.getByTestId("bank-release-remaining").textContent).toBe("47 999,90 €");
+      expect(screen.queryByTestId("bank-release-not-bank")).not.toBeInTheDocument();
+    });
+
     it("never shows credit − funds_released_total: the figure is the API's drawn total", () => {
       // funds_released_total would be 94 561,68 → 90 438,32; rule A says 183 500,00.
       render(<BankReleaseChart credit={185000} bankCredit={ruleA(1500)} invoices={vitryRows()} />);

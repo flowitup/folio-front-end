@@ -264,9 +264,12 @@ describe("NotBankMoneyStamp", () => {
   it("is absent on an unflagged release, and on any other row whatever the field says", () => {
     const { rerender } = render(<NotBankMoneyStamp invoice={manualRelease()} />);
     expect(screen.queryByTestId("not-bank-money-stamp")).toBeNull();
-    rerender(<NotBankMoneyStamp invoice={manualRelease({ ...FLAGGED, is_cash_advance: true })} />);
+    rerender(<NotBankMoneyStamp invoice={manualRelease({ ...FLAGGED, is_cash_advance: true, bank_credit_kind: null })} />);
     expect(screen.queryByTestId("not-bank-money-stamp")).toBeNull();
-    rerender(<NotBankMoneyStamp invoice={manualRelease({ ...FLAGGED, source_billing_document_id: "fac-2", is_auto_generated: true })} />);
+    rerender(<NotBankMoneyStamp invoice={manualRelease({ ...FLAGGED, source_billing_document_id: "fac-2", is_auto_generated: true, bank_credit_kind: "client_payment" })} />);
+    expect(screen.queryByTestId("not-bank-money-stamp")).toBeNull();
+    // An automatic release left without its facture: "manual" on the credit, but nobody may edit it.
+    rerender(<NotBankMoneyStamp invoice={manualRelease({ ...FLAGGED, is_auto_generated: true })} />);
     expect(screen.queryByTestId("not-bank-money-stamp")).toBeNull();
   });
 

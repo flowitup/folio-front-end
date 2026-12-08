@@ -4,7 +4,8 @@
  *
  * - offered on a new "Giải ngân", not ticked; not for a cash advance or any other type
  * - saved with the form: create sends `not_bank_money: true` only when ticked
- * - an edit sends the key only when the flag changed; a flagged row keeps it
+ * - an edit sends the key only when the flag changed; a flagged row keeps it;
+ *   a flagged row made a cash advance sends `not_bank_money: false`
  * - on edit it is offered only when the API sent the flag
  */
 
@@ -121,6 +122,28 @@ describe("InvoiceForm — flag \"Không phải tiền NH\"", () => {
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     expect(onSubmit.mock.calls[1][0].not_bank_money).toBe(false);
     unmount();
+  });
+
+  it("on edit, a flagged row made a cash advance sends not_bank_money: false with it", () => {
+    render(
+      <InvoiceForm
+        onSubmit={onSubmit}
+        editingInvoiceId="inv-93"
+        initialValues={{
+          type: "released_funds",
+          issue_date: "2026-09-22",
+          recipient_name: "Ngân hàng",
+          items: [{ description: "Giải ngân", quantity: 1, unit_price: 1500, vat_rate: 0 }],
+          not_bank_money: true,
+        }}
+      />
+    );
+    expect(box()!.checked).toBe(true);
+    fireEvent.click(screen.getByTestId("cash-advance-checkbox"));
+    // A cash advance carries no flag: the control goes away and the clear is sent.
+    expect(box()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ is_cash_advance: true, not_bank_money: false });
   });
 
   it("on edit, is not offered when the API did not send the flag", () => {

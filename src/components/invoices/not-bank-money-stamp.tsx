@@ -21,6 +21,7 @@ export function NotBankMoneyStamp({
     | "is_auto_generated"
     | "source_billing_document_id"
     | "refunds_invoice_id"
+    | "bank_credit_kind"
     | "not_bank_money"
   >;
   className?: string;

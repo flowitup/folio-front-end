@@ -6,9 +6,10 @@ import { useParams, useRouter, useSearchParams, usePathname } from "next/navigat
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { can, isCompanyAdmin } from "@/lib/auth/permissions";
-import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X } from "lucide-react";
+import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ApiError } from "@/lib/api/http";
 import type { Invoice, InvoiceType } from "@/types/invoice";
@@ -44,6 +45,7 @@ import { useConfirm } from "@/hooks/use-confirm";
 import { invoiceTotals } from "@/lib/invoices/invoice-totals";
 import {
   matchesExpenseFilters,
+  matchesExpenseSearch,
   readExpenseListFilters,
 } from "@/lib/invoices/expense-filters";
 import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
@@ -207,11 +209,35 @@ export default function InvoicesPage() {
   // listed under "Others".
   const filterMonth = urlFilters.month;
   const filterPurse = urlFilters.purse;
-  const invoices = useMemo(() => {
-    const all = summary?.invoices ?? [];
-    const byTab = activeTab === "all" ? all : all.filter((inv) => ledgerTypeOf(inv) === activeTab);
-    return byTab.filter((inv) => matchesExpenseFilters(inv, { month: filterMonth, purse: filterPurse }));
-  }, [summary, activeTab, filterMonth, filterPurse]);
+  // L46: the search box filters the list (payee, code, amount). The strip
+  // above and the export ignore it, as they ignore the tab and the filters.
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  // Rows of every type that pass the URL filters and the search: the chips
+  // count them per tab, the table shows the active tab's share.
+  const matchingRows = useMemo(
+    () =>
+      (summary?.invoices ?? []).filter(
+        (inv) =>
+          matchesExpenseFilters(inv, { month: filterMonth, purse: filterPurse }) && matchesExpenseSearch(inv, query)
+      ),
+    [summary, filterMonth, filterPurse, query]
+  );
+  const invoices = useMemo(
+    () => (activeTab === "all" ? matchingRows : matchingRows.filter((inv) => ledgerTypeOf(inv) === activeTab)),
+    [matchingRows, activeTab]
+  );
+  const tabCounts = useMemo(() => {
+    const counts = new Map<TabType, number>([["all", matchingRows.length]]);
+    for (const inv of matchingRows) {
+      const type = ledgerTypeOf(inv);
+      counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    return counts;
+  }, [matchingRows]);
+  // "Chi tiết quỹ & loại": the purse cards, the types and the bank card, folded
+  // by default so the list is on the first screen (L45).
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const toggleMonth = (monthKey: string) => {
     const isCollapsing = !collapsedMonths.has(monthKey);
@@ -385,27 +411,53 @@ export default function InvoicesPage() {
   return (
     <div className="fade-up space-y-6 px-4 pb-12 lg:px-8">
       {confirmDialog}
-      {/* "Two purses" summary (design Expense Dataviz 1b) — project-level,
-          fed by an unfiltered fetch so tab/tag filters below never change it. */}
+      {/* List first (L45): four figures in one strip — project-level, fed by
+          the unfiltered fetch so the tab, the filters and the search below never
+          change them — then the list. Every figure of the former summary is
+          under "Chi tiết quỹ & loại". */}
       {summary && canViewBudget && (
         <ExpensePursesSummary
+          variant="strip"
           invoices={summary.invoices}
           meta={summary.meta}
           listHref={`/${locale}/projects/${projectId}/invoices`}
           refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+          detailsToggle={
+            <button
+              type="button"
+              className="text-step-2 inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[8px] px-2 font-medium hover:underline"
+              style={{ color: "var(--accent-ink)" }}
+              aria-expanded={detailsOpen}
+              aria-controls="expense-details"
+              onClick={() => setDetailsOpen((open) => !open)}
+              data-testid="expense-details-toggle"
+            >
+              {t("listFirst.details")}
+              {detailsOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+            </button>
+          }
         />
       )}
 
-      {/* Bank draw-down — what the bank still holds of the project's credit.
-          Same figures the Overview shows, so the two pages never disagree. */}
-      {summary && canViewBudget && (
-        <BankReleaseChart
-          credit={project?.budget}
-          releasedTotal={summary.meta.fundsReleasedTotal}
-          invoices={summary.invoices}
-          settingsHref={`/${locale}/projects/${projectId}/settings`}
-          expensesHref={`/${locale}/projects/${projectId}/invoices`}
-        />
+      {summary && canViewBudget && detailsOpen && (
+        <div id="expense-details" className="space-y-6" data-testid="expense-details">
+          {/* "Two purses" summary (design Expense Dataviz 1b). */}
+          <ExpensePursesSummary
+            invoices={summary.invoices}
+            meta={summary.meta}
+            listHref={`/${locale}/projects/${projectId}/invoices`}
+            refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+          />
+          {/* Bank draw-down — what the bank still holds of the project's credit.
+              Same figures the Overview shows, so the two pages never disagree. */}
+          <BankReleaseChart
+            credit={project?.budget}
+            releasedTotal={summary.meta.fundsReleasedTotal}
+            invoices={summary.invoices}
+            settingsHref={`/${locale}/projects/${projectId}/settings`}
+            expensesHref={`/${locale}/projects/${projectId}/invoices`}
+          />
+        </div>
       )}
 
       {/* Tabs, export and list need a loaded list: after a failed first load
@@ -417,18 +469,48 @@ export default function InvoicesPage() {
       )}
 
       {!isRestrictedMember && (isLoading || summary) && (
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="seg">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="relative block w-full sm:w-[280px]" data-testid="expense-search">
+          <span className="sr-only">{t("listFirst.searchLabel")}</span>
+          <Search
+            size={15}
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            style={{ color: "var(--muted)" }}
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("listFirst.searchLabel")}
+            className="text-step-3 h-10 w-full rounded-[8px] border bg-[var(--card)] pl-9 pr-3 outline-none focus-visible:outline-2"
+            style={{ borderColor: "var(--line-strong, var(--line))" }}
+            data-testid="expense-search-input"
+          />
+        </label>
+        <div className="seg" data-testid="expense-type-chips">
           {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
               className={activeTab === tab ? "on" : ""}
+              aria-pressed={activeTab === tab}
             >
               {tab === "all" ? t("all") : t(`types.${tab}`)}
+              {/* The count after a real space: read "Khác 2", not "Khác2". */}
+              {summary ? (
+                <>
+                  {" "}
+                  <span className="num" style={{ opacity: 0.7 }} data-testid={`expense-chip-count-${tab}`}>
+                    {tabCounts.get(tab) ?? 0}
+                  </span>
+                </>
+              ) : null}
             </button>
           ))}
+        </div>
         </div>
         {canExport && (
           <div className="flex items-center gap-2">
@@ -455,6 +537,16 @@ export default function InvoicesPage() {
             <X size={12} aria-hidden /> {t("filters.clear")}
           </button>
         </div>
+      )}
+
+      {/* What the search found: count and sum of the rows shown. */}
+      {summary && searching && invoices.length > 0 && (
+        <p className="text-[13px]" style={{ color: "var(--muted)" }} role="status" data-testid="expense-search-result">
+          {t("listFirst.searchResult", {
+            n: invoices.length,
+            sum: formatEUR(invoices.reduce((total, inv) => total + inv.total_amount, 0)),
+          })}
+        </p>
       )}
 
       {canExport && (
@@ -506,7 +598,21 @@ export default function InvoicesPage() {
               className="flex items-center justify-center py-12 text-[13px]"
               style={{ color: "var(--muted)" }}
             >
-              {hasRowFilter
+              {searching ? (
+                // WA's empty piece (L12): words and one way out.
+                <div role="status" className="w-full">
+                  <EmptyState
+                    icon={Search}
+                    title={t("listFirst.searchEmpty", { q: query.trim() })}
+                    action={
+                      <Button type="button" variant="outline" size="sm" onClick={() => setQuery("")}>
+                        {t("listFirst.searchClear")}
+                      </Button>
+                    }
+                    data-testid="expense-search-empty"
+                  />
+                </div>
+              ) : hasRowFilter
                 ? t("filters.empty")
                 : isRestrictedMember
                   ? t("memberView.empty")
@@ -762,10 +868,6 @@ export default function InvoicesPage() {
                             return (
                               <Fragment key={invoice.id}>
                                 <tr
-                                  role="button"
-                                  tabIndex={0}
-                                  aria-expanded={isOpen}
-                                  aria-controls={detailId}
                                   className="cursor-pointer"
                                   style={
                                     isOpen
@@ -774,16 +876,26 @@ export default function InvoicesPage() {
                                         ? { background: highlightRowTint(invoice.highlight_color) }
                                         : undefined
                                   }
+                                  // A click anywhere on the row still opens it; the
+                                  // keyboard and screen readers use the button (J1-015:
+                                  // the row is not a button holding other buttons).
                                   onClick={() => toggleInvoice(invoice.id)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.preventDefault();
-                                      toggleInvoice(invoice.id);
-                                    }
-                                  }}
                                 >
                                   <td style={{ color: "var(--muted)" }}>
-                                    {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    <button
+                                      type="button"
+                                      className="-m-1.5 inline-flex h-7 w-7 items-center justify-center rounded-[6px]"
+                                      aria-expanded={isOpen}
+                                      aria-controls={detailId}
+                                      aria-label={t("listFirst.rowDetails", { number: invoice.invoice_number })}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleInvoice(invoice.id);
+                                      }}
+                                      data-testid={`invoice-row-toggle-${invoice.id}`}
+                                    >
+                                      {isOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+                                    </button>
                                   </td>
                                   <td className="num text-[12.5px]">
                                     {invoice.invoice_number}

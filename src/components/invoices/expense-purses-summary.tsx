@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Landmark } from "lucide-react";
 import type { Invoice } from "@/types/invoice";
@@ -9,6 +10,7 @@ import { useDataTip } from "./data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type ExpenseListFilters } from "@/lib/invoices/expense-filters";
 import { parisDayKey } from "@/lib/utils/paris-day";
+import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 import {
   EXPENSE_TYPES,
   ExpenseTypeBreakdown,
@@ -86,6 +88,14 @@ interface ExpensePursesSummaryProps {
   refundableHref?: string | null;
   /** "Today" (tests); defaults to the current Paris day. */
   referenceDate?: Date;
+  /**
+   * "strip": the four figures above the list (Chi phí list first, L45):
+   * total spent, the month, "Chờ công ty hoàn", "Chờ ngân hàng hoàn". Same
+   * sums as the full card, which moves under "Chi tiết quỹ & loại".
+   */
+  variant?: "full" | "strip";
+  /** Strip only: the "Chi tiết quỹ & loại" control, drawn at the strip's end. */
+  detailsToggle?: React.ReactNode;
 }
 
 const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
@@ -122,6 +132,8 @@ export function ExpensePursesSummary({
   listHref = null,
   refundableHref = null,
   referenceDate,
+  variant = "full",
+  detailsToggle = null,
 }: ExpensePursesSummaryProps) {
   const t = useTranslations("invoices");
   const locale = useLocale();
@@ -368,7 +380,7 @@ export function ExpensePursesSummary({
             {...chartLink(
               purseHref,
               `${title} · ${unfunded ? formatEURWhole(spent) : formatEURWhole(left)} ${
-                unfunded ? t("summary.spent") : t("summary.left")
+                unfunded ? t("summary.spent") : t("listFirst.purseBalance")
               }`
             )}
           >
@@ -378,7 +390,7 @@ export function ExpensePursesSummary({
               unfunded={unfunded}
               centerValue={formatEURWhole(unfunded ? spent : left)}
               centerValueColor={!unfunded && left < 0 ? "var(--negative)" : undefined}
-              centerLabel={unfunded ? t("summary.spent") : t("summary.left")}
+              centerLabel={unfunded ? t("summary.spent") : t("listFirst.purseBalance")}
               dataTip={
                 unfunded
                   ? `${title}|${formatEURWhole(spent)}|${t("summary.unfunded")} · ${t("summary.ofReleased", {
@@ -505,6 +517,124 @@ export function ExpensePursesSummary({
       </div>
     );
   };
+
+  if (variant === "strip") {
+    // The month cell says what the dark card's month line says: its total,
+    // the comparison (words for an empty month, "—" for an empty base) and
+    // the count.
+    const monthComparisonText = !lastMonth
+      ? null
+      : comparison === "noSpend"
+        ? t("summary.noSpendMonthInline", {
+            m: monthDate(lastMonth.key).getMonth() + 1,
+            month: monthLong.format(monthDate(lastMonth.key)),
+          })
+        : comparison === "noBase"
+          ? null
+          : comparison === "percent" && deltaPct !== null && prevMonth
+            ? mtd?.toDay
+              ? t("summary.vsMonthToDate", {
+                  delta: formatPercent(deltaPct, { signed: true }),
+                  day: mtd.toDay,
+                  month: monthOnly.format(monthDate(prevMonth.key)),
+                })
+              : t("summary.vsMonth", {
+                  delta: formatPercent(deltaPct, { signed: true }),
+                  month: monthOnly.format(monthDate(prevMonth.key)),
+                })
+            : null;
+    const cell = (
+      testId: string,
+      label: React.ReactNode,
+      value: string,
+      href: string | null,
+      linkLabel: string
+    ) => {
+      const body = (
+        <>
+          <span className="text-step-1 block" style={{ color: "var(--muted)" }}>
+            {label}
+          </span>
+          <span className="num text-step-5 mt-1 block whitespace-nowrap font-semibold">{value}</span>
+        </>
+      );
+      return (
+        <div key={testId} className="min-w-0 px-4 py-3 lg:border-l lg:first:border-l-0" style={{ borderColor: "var(--line)" }}>
+          {href ? (
+            <Link
+              href={href}
+              scroll={false}
+              className="block rounded-[8px] hover:underline underline-offset-2"
+              aria-label={linkLabel}
+              data-testid={testId}
+            >
+              {body}
+            </Link>
+          ) : (
+            <div data-testid={testId}>{body}</div>
+          )}
+        </div>
+      );
+    };
+    const companyLabel = t("listFirst.strip.awaitingCompany");
+    const bankLabel = t("listFirst.strip.awaitingBank");
+    return (
+      <div
+        className="folio-card grid grid-cols-2 items-center lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        data-testid="expense-strip"
+      >
+        {cell(
+          "expense-strip-total",
+          <>
+            {t("summary.totalExpenses")} · {t("invoiceCount", { n: expenseCount })}
+          </>,
+          formatEURWhole(spentTotal),
+          null,
+          `${t("summary.totalExpenses")} · ${formatEURWhole(spentTotal)}`
+        )}
+        {lastMonth
+          ? cell(
+              "expense-strip-month",
+              <>
+                {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
+                {monthComparisonText ? ` · ${monthComparisonText}` : null}
+                {comparison === "noBase" ? (
+                  <>
+                    {" · "}
+                    <span aria-hidden="true">—</span>
+                    <span className="sr-only">{t("summary.noComparison")}</span>
+                  </>
+                ) : null}
+                {" · "}
+                {t("invoiceCount", { n: lastMonth.count })}
+              </>,
+              formatEURWhole(lastMonth.total),
+              filterHref({ month: lastMonth.key }),
+              `${capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)} · ${formatEURWhole(lastMonth.total)}`
+            )
+          : null}
+        {cell(
+          "expense-strip-company",
+          <>
+            {companyLabel} · {t("listFirst.strip.items", { n: refundableCount })}
+          </>,
+          formatEURWhole(refundableTotal),
+          refundHref("company"),
+          `${companyLabel} · ${formatEURWhole(refundableTotal)}`
+        )}
+        {cell(
+          "expense-strip-bank",
+          <>
+            {bankLabel} · {t("listFirst.strip.items", { n: bankOutstandingCount })}
+          </>,
+          formatEURWhole(bankOutstandingTotal),
+          refundHref("bank"),
+          `${bankLabel} · ${formatEURWhole(bankOutstandingTotal)}`
+        )}
+        {detailsToggle ? <div className="col-span-2 px-4 py-3 lg:col-span-1">{detailsToggle}</div> : null}
+      </div>
+    );
+  }
 
   return (
     <div

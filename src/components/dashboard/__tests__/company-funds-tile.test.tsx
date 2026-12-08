@@ -40,6 +40,9 @@ function show(model: CompanyTilesModel | null, onRetry?: () => void) {
 
 const ready = companyTiles(seed);
 
+/** Text with every kind of space as " " (the € format uses no-break spaces). */
+const plain = (el: HTMLElement) => (el.textContent ?? "").replace(/\s/g, " ");
+
 describe("CompanyFundsTile", () => {
   it("reads the seed answer as ready", () => {
     expect(ready.status).toBe("ready");
@@ -63,7 +66,8 @@ describe("CompanyFundsTile", () => {
 
   it("never shows the net of a purse, nor of both", () => {
     const { container } = show(ready);
-    const text = container.textContent ?? "";
+    const text = plain(container);
+    expect(text).toContain("+64 375,53 €");
     for (const net of ["30 531,15", "13 128,89", "43 660,04"]) expect(text).not.toContain(net);
   });
 
@@ -94,6 +98,6 @@ describe("CompanyFundsTile", () => {
   it("draws grey blocks while loading, never 0,00 €", () => {
     const { container } = show(null);
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
-    expect(container.textContent).not.toContain("0,00 €");
+    expect(plain(container)).not.toContain("0,00 €");
   });
 });

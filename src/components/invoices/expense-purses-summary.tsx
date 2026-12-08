@@ -339,15 +339,22 @@ export function ExpensePursesSummary({
         className="folio-card flex flex-col gap-3.5 p-5"
         style={borderColor ? { borderColor } : undefined}
       >
-        <div className="flex items-center justify-between">
+        {/* The title keeps one line (an ellipsis only if a name ever runs past
+            60% of the row); the stamps take the rest and wrap inside it. At
+            390 px the long "N khoản chờ hoàn · công ty" stamps squeezed "Quỹ cá
+            nhân" onto three lines (D1-032). */}
+        <div className="flex items-center justify-between gap-3">
           <div
-            className="text-[12.5px] font-semibold"
+            className="max-w-[60%] flex-none truncate text-[12.5px] font-semibold"
+            title={title}
             data-testid={`purse-title-${purseKey}`}
             {...chartLink(purseHref, title)}
           >
             {title}
           </div>
-          {stamp}
+          <div className="flex min-w-0 flex-1 justify-end" data-testid={`purse-stamps-${purseKey}`}>
+            {stamp}
+          </div>
         </div>
         <div className="flex items-center gap-4">
           <div

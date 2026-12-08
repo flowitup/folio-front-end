@@ -175,8 +175,11 @@ export function CompanyMemberRow({
             aria-label={t("bootAction")}
             title={t("bootAction")}
           >
-            <UserMinus size={12} className="xl:mr-1" aria-hidden="true" />
-            <span className="hidden xl:inline">{t("bootAction")}</span>
+            {/* The text label only from 2xl: at 1440 it made the table 1073 px
+                wide in a 1003 px card and cut this column off (J3-010). Below
+                that the button is its icon, named by aria-label and title. */}
+            <UserMinus size={12} className="2xl:mr-1" aria-hidden="true" />
+            <span className="hidden 2xl:inline">{t("bootAction")}</span>
           </Button>
         )}
         {row.pending && row.personId && (

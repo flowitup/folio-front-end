@@ -105,6 +105,10 @@ describe("Refundable expenses — company filter", () => {
       "Alpha",
       "Beta",
     ]);
+    // From 1400 px a company name stays on one line ("Xây Dựng / Minh An", J3-010).
+    for (const cell of screen.getAllByTestId("refundable-row-company")) {
+      expect(cell.className).toContain("min-[1400px]:whitespace-nowrap");
+    }
     expect(fetchRefundableExpenses).toHaveBeenCalledWith({ companyId: undefined });
 
     // The status and project filters are selects too: pick the company one.

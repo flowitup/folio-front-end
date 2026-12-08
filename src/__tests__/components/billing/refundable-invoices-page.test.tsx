@@ -560,6 +560,23 @@ describe("RefundableInvoicesPage — layouts", () => {
     expect(within(last as HTMLElement).getByRole("button", { name: /change status/i })).toBeInTheDocument();
     expect(last.querySelector(".stamp")).toBeNull();
   });
+
+  it("keeps the headers and the status pill on one line from 1400 px, wrapping below (J3-010)", async () => {
+    mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
+    render(<RefundableInvoicesPage />);
+
+    await waitFor(() => table().getByText("Tower Block"));
+    const head = table().getByTestId("refundable-table-head");
+    expect(head.className).toContain("min-[1400px]:[&>th]:whitespace-nowrap");
+    // Eleven columns do not fit unwrapped at 1280: no unconditional nowrap.
+    expect(head.className.split(/\s+/)).not.toContain("whitespace-nowrap");
+    const status = table().getByTestId("refundable-row-status");
+    expect(status.querySelector(".stamp")?.textContent).toBe("Refundable");
+    expect(status.className).toContain("min-[1400px]:whitespace-nowrap");
+    // The free-text cells still wrap.
+    const project = table().getByText("Tower Block").closest("td")!;
+    expect(project.className).not.toContain("whitespace-nowrap");
+  });
 });
 
 

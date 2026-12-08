@@ -244,7 +244,9 @@ export function MemberGrantsEditor({ open, onOpenChange, companyId, target }: Pr
                   ))}
                 </SelectContent>
               </Select>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]">
+              {/* 8.5rem: at 7.5rem the trigger cut the last letter of "Cấp
+                  quyền" (72 px of text in a 70 px box). */}
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]">
                 <Select value={newEffect} onValueChange={(v) => setNewEffect(v as GrantEffect)} disabled={isMutating}>
                   <SelectTrigger className="w-full">
                     <SelectValue />

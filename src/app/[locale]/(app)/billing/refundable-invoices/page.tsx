@@ -346,10 +346,15 @@ export default function RefundableInvoicesPage() {
               </div>
             ))}
           </div>
+          {/* Eleven columns: from 1400 px there is room for the headers, the
+              company name and the status pill on one line ("Xây Dựng / Minh
+              An", "CÓ THỂ / HOÀN TIỀN" broke in two at 1440). Below that,
+              holding them on one line squeezes the free-text columns to 5-7
+              lines (rows 68 -> 100 px at 1280), so they wrap as before. */}
           <div className="hidden overflow-x-auto lg:block" data-testid="refundable-table">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-muted-foreground">
+              <tr className="border-b text-left text-muted-foreground min-[1400px]:[&>th]:whitespace-nowrap" data-testid="refundable-table-head">
                 {multiCompany && <th className="pb-2 pr-4 font-medium">{t("columns.company")}</th>}
                 <th className="pb-2 pr-4 font-medium">{t("columns.project")}</th>
                 <th className="pb-2 pr-4 font-medium">{t("columns.invoiceNumber")}</th>
@@ -367,7 +372,7 @@ export default function RefundableInvoicesPage() {
               {items.map((expense) => (
                 <tr key={expense.id} className="border-b last:border-0">
                   {multiCompany && (
-                    <td className="py-3 pr-4" data-testid="refundable-row-company">
+                    <td className="py-3 pr-4 min-[1400px]:whitespace-nowrap" data-testid="refundable-row-company">
                       {companyName(expense)}
                     </td>
                   )}
@@ -389,7 +394,7 @@ export default function RefundableInvoicesPage() {
                   <td className="py-3 pr-4">
                     <RefundSourceCell expense={expense} fundsReleaseLabel={fundsReleaseLabel} />
                   </td>
-                  <td className="py-3 pr-4">
+                  <td className="py-3 pr-4 min-[1400px]:whitespace-nowrap" data-testid="refundable-row-status">
                     <RefundableExpenseRowActions expense={expense} onReload={load} part="status" />
                   </td>
                   <td className="py-3 text-right">

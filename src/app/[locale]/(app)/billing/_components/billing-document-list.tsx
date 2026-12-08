@@ -468,12 +468,16 @@ export function BillingDocumentList({
               ))}
             </div>
 
-            {/* Desktop table — hidden on mobile */}
+            {/* Desktop table — hidden on mobile. From xl (1280 px) there is
+                room for the headers, the document number and the status pills
+                on one line ("XDMA-FAC-2026-/016", "ĐÃ CHẤP / NHẬN" broke in
+                two); recipient and project wrap instead. Between lg and xl the
+                nine columns do not fit unwrapped, so they wrap as before. */}
             <div className="folio-card hidden overflow-hidden lg:block">
               <div className="overflow-x-auto">
                 <table className="ledger">
                   <thead>
-                    <tr>
+                    <tr className="xl:[&>th]:whitespace-nowrap" data-testid="billing-list-head">
                       <th>{t("list.columns.number")}</th>
                       <th>{t("list.columns.date")}</th>
                       <th>{t(`${kind}.list.deadlineColumn`)}</th>
@@ -488,7 +492,7 @@ export function BillingDocumentList({
                   <tbody>
                     {filtered.map((doc) => (
                       <tr key={doc.id} {...rowLinkProps(doc)}>
-                        <td className="num text-[12.5px] font-medium">
+                        <td className="num text-[12.5px] font-medium xl:whitespace-nowrap" data-testid="billing-row-number">
                           {numberLink(doc)}
                         </td>
                         <td className="num" style={{ color: "var(--muted)" }}>
@@ -506,7 +510,7 @@ export function BillingDocumentList({
                             {doc.issuer_legal_name}
                           </td>
                         )}
-                        <td>{statusCell(doc)}</td>
+                        <td className="xl:whitespace-nowrap" data-testid="billing-row-status">{statusCell(doc)}</td>
                         <td className="num font-medium" style={{ textAlign: "right" }}>
                           {formatTTC(doc.total_ttc)}
                         </td>

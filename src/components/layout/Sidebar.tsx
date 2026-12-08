@@ -303,70 +303,77 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
         </div>
       )}
 
-      {/* Navigation */}
-      <nav className="flex-1 space-y-0.5 px-3 scroll-area">
-        {navItems.map((item) => {
-          const isActive =
-            item.key === "projects"
-              ? pathWithoutLocale === item.href ||
-                /^\/projects\/[^/]+$/.test(pathWithoutLocale)
-              : pathWithoutLocale === item.href ||
-                pathWithoutLocale.startsWith(item.href + "/");
-          const Icon = item.icon;
-          return (
-            <Link prefetch={false}
-              key={item.key}
-              href={item.href}
-              className={cn("nav-link", isActive && "active")}
-            >
-              <span className="nav-icon flex w-5 items-center justify-center">
-                <Icon size={16} />
-              </span>
-              <span className="font-medium">{item.label ?? t(item.key)}</span>
-            </Link>
-          );
-        })}
-
-        {navItems.length > 0 && pendingProjectRows > 0 && (
-          <div aria-busy="true" data-testid="sidebar-project-nav-loading">
-            {Array.from({ length: pendingProjectRows }, (_, i) => (
-              <div key={i} className="nav-link" aria-hidden="true" style={{ cursor: "default" }}>
+      {/* Navigation: the links scroll inside the list; Settings is pinned
+          under it, so a long list (billing group open, 900 px screen) no
+          longer pushes it past the bottom edge (D1-030). min-h-0 lets the
+          flex children shrink below their content and scroll. */}
+      <nav className="flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 space-y-0.5 px-3 scroll-area" data-testid="sidebar-nav-list">
+          {navItems.map((item) => {
+            const isActive =
+              item.key === "projects"
+                ? pathWithoutLocale === item.href ||
+                  /^\/projects\/[^/]+$/.test(pathWithoutLocale)
+                : pathWithoutLocale === item.href ||
+                  pathWithoutLocale.startsWith(item.href + "/");
+            const Icon = item.icon;
+            return (
+              <Link prefetch={false}
+                key={item.key}
+                href={item.href}
+                className={cn("nav-link", isActive && "active")}
+              >
                 <span className="nav-icon flex w-5 items-center justify-center">
-                  <span className="h-4 w-4 rounded" style={{ background: "var(--paper-2)" }} />
+                  <Icon size={16} />
                 </span>
-                <span
-                  className="h-[12px] flex-1 animate-pulse rounded"
-                  style={{ background: "var(--paper-2)", maxWidth: 120 }}
-                />
-              </div>
-            ))}
-          </div>
-        )}
+                <span className="font-medium">{item.label ?? t(item.key)}</span>
+              </Link>
+            );
+          })}
 
-        {/* Billing group — after project-scoped nav, before Settings.
-            Only rendered for users who can access billing (company admins / superadmin). */}
-        {canViewBilling && !hiddenAreas.has("billing") && <SidebarBillingGroup pathWithoutLocale={pathWithoutLocale} />}
+          {navItems.length > 0 && pendingProjectRows > 0 && (
+            <div aria-busy="true" data-testid="sidebar-project-nav-loading">
+              {Array.from({ length: pendingProjectRows }, (_, i) => (
+                <div key={i} className="nav-link" aria-hidden="true" style={{ cursor: "default" }}>
+                  <span className="nav-icon flex w-5 items-center justify-center">
+                    <span className="h-4 w-4 rounded" style={{ background: "var(--paper-2)" }} />
+                  </span>
+                  <span
+                    className="h-[12px] flex-1 animate-pulse rounded"
+                    style={{ background: "var(--paper-2)", maxWidth: 120 }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
 
-        {/* Settings — always last */}
-        {(() => {
-          const item = settingsItem;
-          const isActive =
-            pathWithoutLocale === item.href ||
-            pathWithoutLocale.startsWith(item.href + "/");
-          const Icon = item.icon;
-          return (
-            <Link prefetch={false}
-              key={item.key}
-              href={item.href}
-              className={cn("nav-link", isActive && "active")}
-            >
-              <span className="nav-icon flex w-5 items-center justify-center">
-                <Icon size={16} />
-              </span>
-              <span className="font-medium">{t(item.key)}</span>
-            </Link>
-          );
-        })()}
+          {/* Billing group — after project-scoped nav, before Settings.
+              Only rendered for users who can access billing (company admins / superadmin). */}
+          {canViewBilling && !hiddenAreas.has("billing") && <SidebarBillingGroup pathWithoutLocale={pathWithoutLocale} />}
+        </div>
+
+        {/* Settings — always last, pinned below the scrolling list */}
+        <div className="px-3 pb-3 pt-0.5" data-testid="sidebar-settings-pinned">
+          {(() => {
+            const item = settingsItem;
+            const isActive =
+              pathWithoutLocale === item.href ||
+              pathWithoutLocale.startsWith(item.href + "/");
+            const Icon = item.icon;
+            return (
+              <Link prefetch={false}
+                key={item.key}
+                href={item.href}
+                className={cn("nav-link", isActive && "active")}
+              >
+                <span className="nav-icon flex w-5 items-center justify-center">
+                  <Icon size={16} />
+                </span>
+                <span className="font-medium">{t(item.key)}</span>
+              </Link>
+            );
+          })()}
+        </div>
       </nav>
     </aside>
   );

@@ -58,6 +58,19 @@ describe("MemberGrantsEditor scope", () => {
     );
   });
 
+  it("gives the grant/deny select room for its longest label (Cấp quyền was cut at 7.5rem, J3-021)", async () => {
+    mockList.mockResolvedValue({
+      ok: true,
+      data: { grants: [], customisable: ["project:update"], company_wide_only: [] },
+    });
+    renderEditor();
+    await screen.findByText(en.companySettings.grants.empty);
+    const [, effect] = screen.getAllByRole("combobox");
+    expect(effect).toHaveTextContent(en.companySettings.grants.effectGrant);
+    const row = effect.parentElement!;
+    expect(row.className).toContain("sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]");
+  });
+
   it("keeps the project scope available for project permissions", async () => {
     mockList.mockResolvedValue({
       ok: true,

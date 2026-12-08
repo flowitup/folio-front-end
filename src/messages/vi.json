@@ -1493,6 +1493,17 @@
         "rate_change_deleted": "Xóa mức lương",
         "other": "Thay đổi"
       }
+    },
+    "payMonth": {
+      "button": "Trả cả tháng {month}",
+      "nothingOwed": "Tháng {month} đã trả đủ.",
+      "title": "Trả cả tháng {month}/{year} · {site}",
+      "totalLine": "{count} thợ · {amount}",
+      "submit": "Trả {count} thợ · {amount}",
+      "doneToast": "Đã ghi {count} khoản trả lương tháng {month} · {amount}",
+      "failed": "Chưa trả được. Không khoản nào được ghi.",
+      "stale": "Số liệu vừa thay đổi. Hãy xem lại.",
+      "offline": "Chưa lưu được vì mất mạng"
     }
   },
   "acceptInvite": {

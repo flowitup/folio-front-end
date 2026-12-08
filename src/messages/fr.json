@@ -1493,6 +1493,17 @@
         "rate_change_deleted": "Taux journalier supprimé",
         "other": "Modification"
       }
+    },
+    "payMonth": {
+      "button": "Payer tout le mois ({monthName})",
+      "nothingOwed": "Tout est payé pour {monthName}.",
+      "title": "Payer tout {monthYear} · {site}",
+      "totalLine": "{count, plural, one {# ouvrier} other {# ouvriers}} · {amount}",
+      "submit": "Payer {count, plural, one {# ouvrier} other {# ouvriers}} · {amount}",
+      "doneToast": "{count, plural, one {# paiement de salaire enregistré} other {# paiements de salaire enregistrés}} pour {monthName} · {amount}",
+      "failed": "Paiement impossible. Aucun paiement n’a été enregistré.",
+      "stale": "Les chiffres viennent de changer. Vérifiez-les.",
+      "offline": "Non enregistré : pas de réseau"
     }
   },
   "acceptInvite": {

@@ -1493,6 +1493,17 @@
         "rate_change_deleted": "Daily rate removed",
         "other": "Change"
       }
+    },
+    "payMonth": {
+      "button": "Pay all of {monthName}",
+      "nothingOwed": "{monthName} is paid in full.",
+      "title": "Pay all of {monthYear} · {site}",
+      "totalLine": "{count, plural, one {# worker} other {# workers}} · {amount}",
+      "submit": "Pay {count, plural, one {# worker} other {# workers}} · {amount}",
+      "doneToast": "Recorded {count, plural, one {# wage payment} other {# wage payments}} for {monthName} · {amount}",
+      "failed": "Could not pay. No payment was recorded.",
+      "stale": "The figures just changed. Please check them again.",
+      "offline": "Not saved: no network"
     }
   },
   "acceptInvite": {

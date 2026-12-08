@@ -405,7 +405,8 @@ export function LogDayDialog({
   }
 
   async function handleSave() {
-    if (dateInvalid) return;
+    // An emptied box is "" at once: no day, no save (TL should-fix of 23:12Z).
+    if (dateInvalid || !date) return;
     setError(null);
     if (date && (date > todayKey() || date < EARLIEST_ATTENDANCE_DATE)) {
       setError(tLabor("errors.dateOutOfRange"));
@@ -603,7 +604,7 @@ export function LogDayDialog({
           <Button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || checkedUnlockedCount === 0 || dateInvalid}
+            disabled={isSaving || checkedUnlockedCount === 0 || dateInvalid || !date}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {t("saveButton", { count: checkedUnlockedCount })}

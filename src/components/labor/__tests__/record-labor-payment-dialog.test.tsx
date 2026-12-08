@@ -224,6 +224,19 @@ describe("RecordLaborPaymentDialog — worker preselected (row trigger)", () => 
     expect(mockCreateInvoice.mock.calls[0][1].issue_date).toBe("2026-11-30");
   });
 
+  it("S3-WEB-23: an emptied date box cannot be saved (TL should-fix of 23:12Z)", async () => {
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "1200" } });
+    const date = screen.getByLabelText("labor.date");
+    const save = screen.getByText("invoices.save").closest("button")!;
+    await waitFor(() => expect(save).not.toBeDisabled());
+
+    fireEvent.change(date, { target: { value: "" } });
+    await waitFor(() => expect(save).toBeDisabled());
+    fireEvent.click(save);
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
+  });
+
   it("rejects a non-positive amount without calling createInvoice", async () => {
     render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
     fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "0" } });

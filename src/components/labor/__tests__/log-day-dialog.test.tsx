@@ -188,6 +188,20 @@ describe("LogDayDialog — date range", () => {
     await waitFor(() => expect(saveButton).toBeEnabled());
   });
 
+  it("S3-WEB-23: an emptied date box cannot be saved (TL should-fix of 23:12Z)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 9, 12) });
+    renderOn("2026-10-08");
+    fireEvent.click(await screen.findByRole("button", { name: "pick Alice" }));
+    const input = screen.getByLabelText("labor.logDayDialog.dateLabel") as HTMLInputElement;
+    const saveButton = screen.getByRole("button", { name: /labor\.logDayDialog\.saveButton/ });
+    await waitFor(() => expect(saveButton).toBeEnabled());
+
+    fireEvent.change(input, { target: { value: "" } });
+    await waitFor(() => expect(saveButton).toBeDisabled());
+    save();
+    expect(bulkLogAttendance).not.toHaveBeenCalled();
+  });
+
   it("refuses a typed future day before sending", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 9, 12) });
     renderOn("2031-12-25");

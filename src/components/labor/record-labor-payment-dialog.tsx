@@ -200,7 +200,8 @@ export function RecordLaborPaymentDialog({
   }, [open, prefillTick]);
 
   async function handleSave() {
-    if (dateInvalid) return;
+    // An emptied box is "" at once: no day, no save (TL should-fix of 23:12Z).
+    if (dateInvalid || !issueDate) return;
     setError(null);
     if (!workerId) {
       setError(t("errorWorkerRequired"));
@@ -386,7 +387,7 @@ export function RecordLaborPaymentDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
             {tLabor("cancel")}
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading || dateInvalid}>
+          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading || dateInvalid || !issueDate}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {tInvoices("save")}
           </Button>

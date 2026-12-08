@@ -10,6 +10,7 @@ import { Plus, Loader2, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/ui/error-state";
 
 import { WorkerList } from "@/components/labor/worker-list";
 import { AddWorkerDialog } from "@/components/labor/add-worker-dialog";
@@ -87,6 +88,7 @@ interface LaborPageClientProps {
 export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   const t = useTranslations("labor");
   const tCommon = useTranslations("common");
+  const tErrors = useTranslations("errors.unavailable");
   const params = useParams();
   const projectId = params.id as string;
   const router = useRouter();
@@ -152,6 +154,11 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isTabLoading, setIsTabLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A failed read shows "Thử lại" in place of what it feeds, never empty lists
+  // or "0,00 €" as if they were the site's figures (J1-002, po.md §7.1).
+  const [workersFailed, setWorkersFailed] = useState(false);
+  const [entriesFailed, setEntriesFailed] = useState(false);
+  const [summaryFailed, setSummaryFailed] = useState(false);
 
   // Workers state
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -284,10 +291,10 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
       const data = await fetchWorkers(projectId, { includeInactive: true });
       setWorkers(data);
       setWorkersLoaded(true);
+      setWorkersFailed(false);
     } catch {
-      setError(t("errors.loadWorkersFailed"));
+      setWorkersFailed(true);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only formats the error text; a new t must not refetch
   }, [projectId]);
 
   // Load entries.
@@ -303,12 +310,12 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         worker_id: entriesWorkerFilter !== "all" ? entriesWorkerFilter : undefined,
       });
       setEntries(data);
+      setEntriesFailed(false);
     } catch {
-      setError(t("errors.loadEntriesFailed"));
+      setEntriesFailed(true);
     } finally {
       setIsTabLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only formats the error text; a new t must not refetch
   }, [projectId, entriesMonth, entriesWorkerFilter]);
 
   const loadActivities = useCallback(async () => {
@@ -354,12 +361,12 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         setSummary(data);
       }
       await todayPromise;
+      setSummaryFailed(false);
     } catch {
-      setError(t("errors.loadSummaryFailed"));
+      setSummaryFailed(true);
     } finally {
       setIsTabLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- t only formats the error text; a new t must not refetch
   }, [projectId, summaryMonth]);
 
   // Initial load — workers + roles + payments summary in parallel. Member
@@ -728,7 +735,19 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         <DayRoster projectId={projectId} initialDate={initialDate} />
       )}
 
-      {showContent && !isMemberPersona && activeTab === "workers" && (
+      {/* Workers and Payments both list the workers: a failed read shows the block, never "no workers". */}
+      {showContent && !isMemberPersona && (activeTab === "workers" || activeTab === "payments") && workersFailed && (
+        <div className="folio-card p-5">
+          <ErrorState
+            title={t("errors.loadWorkersFailed")}
+            retryLabel={tErrors("retry")}
+            onRetry={() => void loadWorkers()}
+            data-testid="labor-workers-load-failed"
+          />
+        </div>
+      )}
+
+      {showContent && !isMemberPersona && activeTab === "workers" && !workersFailed && (
         <WorkerList
           workers={workers}
           canManage={canManageLabor}
@@ -817,7 +836,17 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
               setPendingActivityDelete(null);
             }}
           />
-          {attendanceView === "calendar" ? (
+          {entriesFailed ? (
+            <div className="folio-card p-5">
+              <ErrorState
+                title={t("errors.loadEntriesFailed")}
+                retryLabel={tErrors("retry")}
+                onRetry={() => void loadEntries()}
+                retrying={isTabLoading}
+                data-testid="labor-entries-load-failed"
+              />
+            </div>
+          ) : attendanceView === "calendar" ? (
             <AttendanceCalendar
               entries={entries}
               workers={workers}
@@ -866,7 +895,23 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         </div>
       )}
 
-      {showContent && !isMemberPersona && activeTab === "summary" && (
+      {/* The summary's figures need both reads: either failing shows the block, not zeros. */}
+      {showContent && !isMemberPersona && activeTab === "summary" && (summaryFailed || workersFailed) && (
+        <div className="folio-card p-5">
+          <ErrorState
+            title={t(summaryFailed ? "errors.loadSummaryFailed" : "errors.loadWorkersFailed")}
+            retryLabel={tErrors("retry")}
+            onRetry={() => {
+              if (workersFailed) void loadWorkers();
+              if (summaryFailed) void loadSummary();
+            }}
+            retrying={isTabLoading}
+            data-testid="labor-summary-load-failed"
+          />
+        </div>
+      )}
+
+      {showContent && !isMemberPersona && activeTab === "summary" && !summaryFailed && !workersFailed && (
         <LaborSummary
           projectId={projectId}
           summary={summary}
@@ -880,7 +925,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
         />
       )}
 
-      {showContent && !isMemberPersona && activeTab === "payments" && (
+      {showContent && !isMemberPersona && activeTab === "payments" && !workersFailed && (
         <LaborPaymentsTab
           projectId={projectId}
           canManage={canManageInvoices}

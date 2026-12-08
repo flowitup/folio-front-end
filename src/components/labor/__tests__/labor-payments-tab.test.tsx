@@ -426,3 +426,34 @@ describe("LaborPaymentsTab — \"Trả cả tháng\" entry (S3-WEB-7)", () => {
     expect(screen.queryByTestId("pay-month-entry")).toBeNull();
   });
 });
+
+describe("LaborPaymentsTab — a failed read shows Thử lại, never a month of zeros (J1-002)", () => {
+  it("the first read fails: the block replaces the table; Thử lại reads again and the rows come", async () => {
+    mockFetchLaborMonthlySummary.mockRejectedValueOnce(new Error("HTTP 500"));
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
+
+    const block = await screen.findByTestId("labor-payments-load-failed");
+    expect(block).toHaveAttribute("role", "alert");
+    expect(block).toHaveTextContent("labor.payments.loadFailed");
+    expect(screen.queryByTestId("row-w1")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("labor-payments-load-failed-retry"));
+    expect(await screen.findByTestId("row-w1")).toHaveAttribute("data-owed", "500");
+    expect(mockFetchLaborMonthlySummary).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("labor-payments-load-failed")).toBeNull();
+  });
+
+  it("the month's read fails: Thử lại reads that month again, the month stays", async () => {
+    mockFetchLaborSummary.mockRejectedValueOnce(new Error("HTTP 500"));
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} />);
+
+    await screen.findByTestId("labor-payments-load-failed");
+    expect(screen.queryByTestId("row-w1")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("labor-payments-load-failed-retry"));
+    expect(await screen.findByTestId("row-w1")).toHaveAttribute("data-owed", "500");
+    expect(mockFetchLaborSummary).toHaveBeenLastCalledWith("p1", { from: "2026-07-01", to: "2026-07-31" });
+    // The first read (the default month) did not run again.
+    expect(mockFetchLaborMonthlySummary).toHaveBeenCalledTimes(1);
+  });
+});

@@ -16,7 +16,7 @@
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Loader2 } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ErrorState } from "@/components/ui/error-state";
 import type { Worker, LaborPaymentsSummaryResponse } from "@/types/labor";
 import { useLaborPaymentsData } from "@/components/labor/use-labor-payments-data";
 import { LaborPaymentsWorkerTable } from "@/components/labor/labor-payments-worker-table";
@@ -77,6 +77,7 @@ export function LaborPaymentsTab({
 }: LaborPaymentsTabProps) {
   const t = useTranslations("labor.payments");
   const tLabor = useTranslations("labor");
+  const tErrors = useTranslations("errors.unavailable");
   const locale = useLocale();
 
   const {
@@ -92,6 +93,7 @@ export function LaborPaymentsTab({
     noMonthInvoices,
     noMonthLoading,
     reloadSignal,
+    retry,
     handleAssignWorker,
     handleAssignMonth,
     handleRecordSaved,
@@ -119,6 +121,21 @@ export function LaborPaymentsTab({
     );
   }
 
+  // A failed read shows "Thử lại" in place of the table: never a month of
+  // zeros read as the site's wages (J1-002).
+  if (error) {
+    return (
+      <div className="folio-card p-5">
+        <ErrorState
+          title={error}
+          retryLabel={tErrors("retry")}
+          onRetry={retry}
+          data-testid="labor-payments-load-failed"
+        />
+      </div>
+    );
+  }
+
   if (workers.length === 0) {
     return (
       <div className="folio-card px-5 py-8 text-center text-[13px]" style={{ color: "var(--muted)" }}>
@@ -132,12 +149,6 @@ export function LaborPaymentsTab({
 
   return (
     <div className="space-y-5">
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
       <LaborPaymentsWorkerTable
         projectId={projectId}
         month={month}

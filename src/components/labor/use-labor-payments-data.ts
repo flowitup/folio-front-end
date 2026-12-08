@@ -67,6 +67,10 @@ export function useLaborPaymentsData(
 
   const [reloadSignal, setReloadSignal] = useState(0);
   const bump = () => setReloadSignal((v) => v + 1);
+  // "Thử lại" after a failed read (J1-002): the first read again while no month
+  // is picked yet, else the viewed month's read; the picked month is kept.
+  const [firstReadAttempt, setFirstReadAttempt] = useState(0);
+  const [monthReadAttempt, setMonthReadAttempt] = useState(0);
 
   const loadPaymentsSummary = useCallback(async () => {
     if (isShared) return reloadSharedPaymentsSummary!();
@@ -141,7 +145,7 @@ export function useLaborPaymentsData(
     // re-run the pick — and refetch the monthly rollup — on every later
     // payments update, silently overriding the user's selected month.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, loadPaymentsSummary, loadNoMonthInvoices, t]);
+  }, [projectId, loadPaymentsSummary, loadNoMonthInvoices, t, firstReadAttempt]);
 
   // Refetch owed + unassigned whenever the viewed month changes.
   useEffect(() => {
@@ -158,7 +162,13 @@ export function useLaborPaymentsData(
     return () => {
       cancelled = true;
     };
-  }, [month, loadMonthData, t]);
+  }, [month, loadMonthData, t, monthReadAttempt]);
+
+  const retry = useCallback(() => {
+    setError(null);
+    if (month) setMonthReadAttempt((n) => n + 1);
+    else setFirstReadAttempt((n) => n + 1);
+  }, [month]);
 
   const bucket = useMemo(() => findMonthBucket(paymentsSummary, month), [paymentsSummary, month]);
   const rows = useMemo(
@@ -231,6 +241,7 @@ export function useLaborPaymentsData(
     noMonthInvoices,
     noMonthLoading,
     reloadSignal,
+    retry,
     handleAssignWorker,
     handleAssignMonth,
     handleRecordSaved,

@@ -128,6 +128,16 @@ const L_H = 170;
 const L_BASE = 140;
 const L_PLOT = 105;
 
+/**
+ * Day counts on this card use the grouping of the euro amounts next to them:
+ * fmtEUR is fr-FR in every UI language, so the chart reads "1 039,5 công"
+ * beside "1 061 000 €" (vi-VN grouping printed "1.039,5", J1-020). Same
+ * precision as formatDays everywhere else.
+ */
+export function formatCardDays(days: number): string {
+  return formatDays(days, "fr-FR");
+}
+
 /** Wages earned (light) and paid (dark) per month, with the days above. */
 function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
   const t = useTranslations("dashboard.company");
@@ -148,7 +158,7 @@ function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
         <h2 className="font-display text-[18px] font-semibold tracking-tight">{t("laborChartTitle")}</h2>
         {points && (
           <span className="text-[13px] tabular-nums" style={{ color: "var(--muted)" }}>
-            {t("laborChartDays", { days: formatDays(totalDays, locale) })}
+            {t("laborChartDays", { days: formatCardDays(totalDays) })}
           </span>
         )}
       </div>
@@ -174,14 +184,14 @@ function LaborMonthsChart({ points }: { points: LaborMonthPoint[] | null }) {
             const he = h(p.earned);
             const hp = h(p.paid);
             const top = L_BASE - Math.max(he, hp);
-            const tip = `${monthYearFmt.format(monthKeyToDate(p.key))}|${t("laborEarned")}: ${fmtEUR(p.earned)} · ${t("laborPaid")}: ${fmtEUR(p.paid)}|${t("daysChip", { days: formatDays(p.days, locale) })}`;
+            const tip = `${monthYearFmt.format(monthKeyToDate(p.key))}|${t("laborEarned")}: ${fmtEUR(p.earned)} · ${t("laborPaid")}: ${fmtEUR(p.paid)}|${t("daysChip", { days: formatCardDays(p.days) })}`;
             return (
               <g key={p.key} data-testid={`company-labor-month-${p.key}`}>
                 <rect x={cx - barW - 1} y={L_BASE - he} width={barW} height={he} rx={2} fill="var(--accent)" opacity={0.45} />
                 <rect x={cx + 1} y={L_BASE - hp} width={barW} height={hp} rx={2} fill="var(--accent)" />
                 {p.days > 0 && (
                   <text x={cx} y={Math.max(top - 6, 10)} textAnchor="middle" fontSize={10} fill="var(--ink-2)">
-                    {t("daysChip", { days: formatDays(p.days, locale) })}
+                    {t("daysChip", { days: formatCardDays(p.days) })}
                   </text>
                 )}
                 {p.earned > 0 && (

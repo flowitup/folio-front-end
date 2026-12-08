@@ -253,6 +253,40 @@
       "loadFailed": "Chargement impossible"
     }
   },
+  "explainer": {
+    "trigger": "Comment ce chiffre est calculé",
+    "triggerName": "Comment ce chiffre est calculé : {name}",
+    "title": "Comment ce chiffre est calculé · {name}",
+    "loading": "Chargement du calcul",
+    "errorTitle": "Chargement impossible",
+    "errorBody": "Il manque des chiffres pour afficher ce calcul.",
+    "retry": "Réessayer",
+    "bank": {
+      "figure": "Reste à débloquer",
+      "context": "{site} · au {date}",
+      "contextNoSite": "au {date}",
+      "credit": "Crédit bancaire",
+      "manual": "Déblocage",
+      "bankRefund": "Remboursement d'une dépense par la banque",
+      "clientTicked": "Paiements clients marqués « Remboursé au client par la banque »",
+      "resultRemaining": "Reste à débloquer",
+      "resultOver": "Dépassement de",
+      "timesNone": "aucun pour l'instant",
+      "timesOne": "1 fois · {date}",
+      "timesMany": "{count} fois · dernier le {date}",
+      "times": "{count} fois",
+      "tickedOf": "{marked} sur {count, plural, one {# paiement} other {# paiements}}",
+      "noClientPayments": "aucun paiement client",
+      "reading": "Se lit : crédit {credit} moins déblocages {manual}, moins remboursements de dépenses par la banque {bankRefund}, moins paiements clients marqués {clientTicked}, égale {result}.",
+      "readingOver": "Se lit : crédit {credit} moins déblocages {manual}, moins remboursements de dépenses par la banque {bankRefund}, moins paiements clients marqués {clientTicked}, égale {result}, soit un dépassement de {over}.",
+      "cashAdvance": "Une avance en espèces n'est pas un déblocage : elle n'est pas déduite.",
+      "notDeducted": "Non déduit",
+      "notDeductedClientNone": "{amount} payés par les clients ({count, plural, one {# facture} other {# factures}}{dates, select, none {} other {, {dates}}}), car aucun paiement n'est marqué « Remboursé au client par la banque ». Marquer un paiement baisse ce chiffre d'exactement ce montant ; le démarquer le rétablit.",
+      "notDeductedClientSome": "{amount} payés par les clients ({count, plural, one {# facture} other {# factures}}{dates, select, none {} other {, {dates}}}) non marqués « Remboursé au client par la banque ». Marquer un paiement baisse ce chiffre d'exactement ce montant ; le démarquer le rétablit.",
+      "seeReleases": "{count, plural, one {Voir # déblocage} other {Voir # déblocages}}",
+      "seeClientPayments": "{count, plural, one {Voir # paiement client} other {Voir # paiements client}}"
+    }
+  },
   "projects": {
     "projectLoadError": "Impossible de charger ce projet pour le moment. Vérifiez votre connexion puis réessayez.",
     "settingsNoPermission": "Vous n’avez pas la permission de modifier les paramètres de ce projet.",

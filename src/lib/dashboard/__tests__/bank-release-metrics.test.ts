@@ -149,6 +149,7 @@ describe("customer payments (factures marked paid)", () => {
       ruleA: false,
       clientPayments: null,
       notBankMoney: null,
+      drawnParts: { manual: null, bankRefund: null },
     });
   });
 

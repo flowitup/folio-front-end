@@ -522,6 +522,8 @@ export default function InvoicesPage() {
             invoices={summary.invoices}
             settingsHref={`/${locale}/projects/${projectId}/settings`}
             expensesHref={`/${locale}/projects/${projectId}/invoices`}
+            siteName={project?.name ?? null}
+            onRetry={() => void loadInvoices()}
           />
         </div>
       )}

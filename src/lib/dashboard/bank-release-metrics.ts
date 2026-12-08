@@ -256,12 +256,27 @@ export interface BankCreditMeta {
    * from before the flag.
    */
   notBankMoney: { total: number; count: number } | null;
+  /**
+   * The drawn total by kind, for the explainer "Số này tính thế nào" (S3-WEB-20):
+   * the manual releases that are deducted (`bank_credit_manual_drawn_*`, not
+   * flagged) and the bank refunds (`bank_credit_bank_refund_*`). The ticked
+   * client payments are `clientPayments.bankRefunded*`. A part the API does not
+   * send is null: the explainer then shows its error state, never a gap.
+   */
+  drawnParts?: {
+    manual: { total: number; count: number } | null;
+    bankRefund: { total: number; count: number } | null;
+  };
 }
 
 export type BankCreditMetaSource = Pick<
   InvoiceListResponse,
   | "funds_released_total"
   | "bank_credit_drawn_total"
+  | "bank_credit_manual_drawn_total"
+  | "bank_credit_manual_drawn_count"
+  | "bank_credit_bank_refund_total"
+  | "bank_credit_bank_refund_count"
   | "bank_credit_client_payments_total"
   | "bank_credit_client_payments_count"
   | "bank_credit_client_payments_refunded_total"
@@ -288,5 +303,15 @@ export function readBankCreditMeta(res: BankCreditMetaSource): BankCreditMeta {
       typeof res.bank_credit_manual_not_bank_total === "number"
         ? { total: res.bank_credit_manual_not_bank_total, count: res.bank_credit_manual_not_bank_count ?? 0 }
         : null,
+    drawnParts: {
+      manual:
+        typeof res.bank_credit_manual_drawn_total === "number" && typeof res.bank_credit_manual_drawn_count === "number"
+          ? { total: res.bank_credit_manual_drawn_total, count: res.bank_credit_manual_drawn_count }
+          : null,
+      bankRefund:
+        typeof res.bank_credit_bank_refund_total === "number" && typeof res.bank_credit_bank_refund_count === "number"
+          ? { total: res.bank_credit_bank_refund_total, count: res.bank_credit_bank_refund_count }
+          : null,
+    },
   };
 }

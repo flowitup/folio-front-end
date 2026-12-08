@@ -630,3 +630,69 @@ describe("DashboardPage — retry after a failed load (J1-003)", () => {
     );
   });
 });
+
+describe("DashboardPage — (i) \"Chưa giải ngân\" follows the bank card (S3-WEB-20, po.md §17.2 rule 7)", () => {
+  const TRIGGER = `${enMessages.explainer.trigger}: ${enMessages.explainer.bank.figure}`;
+  const answer = {
+    invoices: [
+      mkInvoice({
+        type: "released_funds",
+        issue_date: "2026-07-02",
+        total_amount: 1500,
+        bank_credit_kind: "manual",
+        bank_credit_drawn: true,
+        not_bank_money: false,
+      }),
+    ],
+    funds_released_total: 1500,
+    company_spent_total: 0,
+    personal_spent_total: 0,
+    company_name: null,
+    bank_credit_drawn_total: 1500,
+    bank_credit_drawn_count: 1,
+    bank_credit_manual_total: 1500,
+    bank_credit_manual_count: 1,
+    bank_credit_manual_drawn_total: 1500,
+    bank_credit_manual_drawn_count: 1,
+    bank_credit_bank_refund_total: 0,
+    bank_credit_bank_refund_count: 0,
+    bank_credit_client_payments_total: 0,
+    bank_credit_client_payments_count: 0,
+    bank_credit_client_payments_refunded_total: 0,
+    bank_credit_client_payments_refunded_count: 0,
+    bank_credit_manual_not_bank_total: 0,
+    bank_credit_manual_not_bank_count: 0,
+  };
+
+  it("an administrator who sees the bank card gets its (i), named after the figure", async () => {
+    mockUseProject.mockReturnValue({ selectedProject: { id: "p-1", name: "Villa", budget: 10000 } });
+    mockFetchInvoicesWithMeta.mockResolvedValue(answer);
+    renderDashboard();
+
+    const card = await screen.findByTestId("bank-release-chart");
+    await waitFor(() => expect(within(card).getByRole("button", { name: TRIGGER })).toBeInTheDocument());
+    fireEvent.click(within(card).getByRole("button", { name: TRIGGER }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByTestId("bank-explainer-result-amount").textContent).toBe(
+      within(card).getByTestId("bank-release-remaining").textContent
+    );
+  });
+
+  it("a site manager without the budget has no bank card, so no (i)", async () => {
+    mockPermissions = ["project:manage_labor", "project:manage_invoices"];
+    mockUseProject.mockReturnValue({
+      selectedProject: {
+        id: "p-1",
+        name: "Villa",
+        budget: null,
+        my_permissions: ["project:manage_labor", "project:manage_invoices"],
+      },
+    });
+    mockFetchInvoicesWithMeta.mockResolvedValue({ ...answer, invoices: [], funds_released_total: 0 });
+    renderDashboard();
+
+    await screen.findByTestId("overview-money-panel");
+    expect(screen.queryByTestId("bank-release-chart")).toBeNull();
+    expect(screen.queryByRole("button", { name: TRIGGER })).toBeNull();
+  });
+});

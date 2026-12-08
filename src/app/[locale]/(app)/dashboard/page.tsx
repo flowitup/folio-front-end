@@ -433,6 +433,8 @@ export default function DashboardPage() {
           loading={showLoading}
           expensesHref={viewExpenseHref}
           customerPaidHref={viewExpenseHref ? expenseListHref(viewExpenseHref, { type: "released_funds" }) : null}
+          siteName={selectedProject?.name ?? null}
+          onRetry={() => setReloadKey((k) => k + 1)}
         />
       )}
 

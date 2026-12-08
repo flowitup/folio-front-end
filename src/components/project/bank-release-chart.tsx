@@ -7,6 +7,7 @@ import { formatDate, formatEURExact, formatMonthName, formatPercent } from "@/li
 import { useDataTip } from "@/components/invoices/data-tip";
 import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
+import { BankRemainingExplainer } from "@/components/explainer/bank-remaining-explainer";
 import {
   computeBankReleaseMetrics,
   computeCustomerPayments,
@@ -55,6 +56,10 @@ interface BankReleaseChartProps {
   expensesHref?: string | null;
   /** The project's client payments in the expense list: the "paid by customers" line opens them. Null: plain text. */
   customerPaidHref?: string | null;
+  /** The site's name, for the line under the explainer's title. */
+  siteName?: string | null;
+  /** Reloads the card's answer: "Thử lại" of the explainer's error state. */
+  onRetry?: () => void;
 }
 
 const PLACEHOLDER = "—";
@@ -71,6 +76,8 @@ export function BankReleaseChart({
   loading = false,
   expensesHref = null,
   customerPaidHref = null,
+  siteName = null,
+  onRetry,
 }: BankReleaseChartProps) {
   const t = useTranslations("projects.bankRelease");
   const tCard = useTranslations("dashboard.bankRelease");
@@ -121,6 +128,9 @@ export function BankReleaseChart({
     segmentDenominator > 0 ? (amount / segmentDenominator) * 100 : 0;
 
   const overDrawn = metrics.remaining < 0;
+  // The figure as shown: the explainer's result line is this same string.
+  const figureText = formatEURExact(Math.abs(metrics.remaining));
+  const releasesListHref = expensesHref ? expenseListHref(expensesHref, { type: "released_funds" }) : null;
   // "Sep 2026 → Sep 2026" reads as a range; one month shows once.
   const firstMonth = series.draws.length > 0 ? monthYear.format(monthDate(series.draws[0].date)) : "";
   const lastMonth =
@@ -134,13 +144,29 @@ export function BankReleaseChart({
     >
       <div className="flex items-center justify-between gap-3">
         <span className="text-[12.5px] font-semibold">{t("title")}</span>
-        {!loading && series.draws.length > 0 ? (
-          <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-            {firstMonth === lastMonth
-              ? t("drawsMetaSingle", { count: series.draws.length, month: firstMonth })
-              : t("drawsMeta", { count: series.draws.length, first: firstMonth, last: lastMonth })}
-          </span>
-        ) : null}
+        <div className="flex items-center gap-3">
+          {!loading && series.draws.length > 0 ? (
+            <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+              {firstMonth === lastMonth
+                ? t("drawsMetaSingle", { count: series.draws.length, month: firstMonth })
+                : t("drawsMeta", { count: series.draws.length, first: firstMonth, last: lastMonth })}
+            </span>
+          ) : null}
+          {/* (i) "Số này tính thế nào" (S3-WEB-20): only where the figure is. */}
+          {metrics.hasCredit || creditPending ? (
+            <BankRemainingExplainer
+              credit={credit}
+              bankCredit={bankCredit}
+              invoices={invoices}
+              figure={figureText}
+              loading={loading}
+              siteName={siteName}
+              releasesHref={releasesListHref}
+              clientPaymentsHref={customerPaidHref ?? releasesListHref}
+              onRetry={onRetry}
+            />
+          ) : null}
+        </div>
       </div>
 
       {metrics.hasCredit || creditPending ? (
@@ -159,7 +185,7 @@ export function BankReleaseChart({
               }}
               data-testid="bank-release-remaining"
             >
-              {fig(formatEURExact(Math.abs(metrics.remaining)))}
+              {fig(figureText)}
             </span>
             <span className="text-[13px]" style={{ color: "var(--muted)" }}>
               {/* Over-drawn, the figure is the overrun: "remaining of" would

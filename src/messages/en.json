@@ -253,6 +253,40 @@
       "loadFailed": "Could not load"
     }
   },
+  "explainer": {
+    "trigger": "How this figure is worked out",
+    "triggerName": "How this figure is worked out: {name}",
+    "title": "How this figure is worked out · {name}",
+    "loading": "Loading the calculation",
+    "errorTitle": "Could not load",
+    "errorBody": "Some figures are missing, so the calculation cannot be shown.",
+    "retry": "Try again",
+    "bank": {
+      "figure": "Not yet drawn",
+      "context": "{site} · to {date}",
+      "contextNoSite": "to {date}",
+      "credit": "Bank credit",
+      "manual": "Release",
+      "bankRefund": "Bank refund of an expense",
+      "clientTicked": "Client payments marked “Refunded to the client by the bank”",
+      "resultRemaining": "Not yet drawn",
+      "resultOver": "Over-drawn by",
+      "timesNone": "none yet",
+      "timesOne": "1 time · {date}",
+      "timesMany": "{count} times · last {date}",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "tickedOf": "{marked} of {count, plural, one {# payment} other {# payments}}",
+      "noClientPayments": "no client payment yet",
+      "reading": "Reads: credit {credit} minus releases {manual}, minus bank refunds of expenses {bankRefund}, minus marked client payments {clientTicked}, equals {result}.",
+      "readingOver": "Reads: credit {credit} minus releases {manual}, minus bank refunds of expenses {bankRefund}, minus marked client payments {clientTicked}, equals {result}, that is over-drawn by {over}.",
+      "cashAdvance": "A cash advance is not a release, so it is not deducted.",
+      "notDeducted": "Not deducted",
+      "notDeductedClientNone": "{amount} paid by clients ({count, plural, one {# invoice} other {# invoices}}{dates, select, none {} other {, {dates}}}), because no payment is marked “Refunded to the client by the bank”. Marking one lowers this figure by exactly that payment; unmarking it brings the figure back.",
+      "notDeductedClientSome": "{amount} paid by clients ({count, plural, one {# invoice} other {# invoices}}{dates, select, none {} other {, {dates}}}) not marked “Refunded to the client by the bank”. Marking one lowers this figure by exactly that payment; unmarking it brings the figure back.",
+      "seeReleases": "{count, plural, one {See # release} other {See # releases}}",
+      "seeClientPayments": "{count, plural, one {See # client payment} other {See # client payments}}"
+    }
+  },
   "projects": {
     "projectLoadError": "This project could not be loaded right now. Check your connection and try again.",
     "settingsNoPermission": "You do not have permission to change this project’s settings.",

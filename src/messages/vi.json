@@ -253,6 +253,40 @@
       "loadFailed": "Không tải được"
     }
   },
+  "explainer": {
+    "trigger": "Số này tính thế nào",
+    "triggerName": "Số này tính thế nào: {name}",
+    "title": "Số này tính thế nào · {name}",
+    "loading": "Đang tải phép tính",
+    "errorTitle": "Không tải được",
+    "errorBody": "Chưa đủ số để hiện phép tính này.",
+    "retry": "Thử lại",
+    "bank": {
+      "figure": "Chưa giải ngân",
+      "context": "{site} · đến {date}",
+      "contextNoSite": "đến {date}",
+      "credit": "Tín dụng ngân hàng",
+      "manual": "Giải ngân",
+      "bankRefund": "Ngân hàng hoàn chi phí",
+      "clientTicked": "Khách trả, đã đánh dấu “Ngân hàng đã hoàn cho khách”",
+      "resultRemaining": "Chưa giải ngân",
+      "resultOver": "Vượt quá",
+      "timesNone": "chưa có lần nào",
+      "timesOne": "1 lần · {date}",
+      "timesMany": "{count} lần · gần nhất {date}",
+      "times": "{count} lần",
+      "tickedOf": "{marked} trên {count} khoản",
+      "noClientPayments": "chưa có khoản khách trả nào",
+      "reading": "Đọc là: tín dụng {credit} trừ giải ngân {manual}, trừ ngân hàng hoàn chi phí {bankRefund}, trừ khách trả đã đánh dấu {clientTicked}, bằng {result}.",
+      "readingOver": "Đọc là: tín dụng {credit} trừ giải ngân {manual}, trừ ngân hàng hoàn chi phí {bankRefund}, trừ khách trả đã đánh dấu {clientTicked}, bằng {result}, tức là vượt quá {over}.",
+      "cashAdvance": "Tiền mặt ứng trước không phải giải ngân nên không bị trừ.",
+      "notDeducted": "Không trừ",
+      "notDeductedClientNone": "{amount} khách đã trả ({count} hóa đơn{dates, select, none {} other {, {dates}}}), vì chưa khoản nào được đánh dấu “Ngân hàng đã hoàn cho khách”. Đánh dấu một khoản thì số này giảm đúng bằng khoản đó; bỏ đánh dấu thì số trở lại.",
+      "notDeductedClientSome": "{amount} khách đã trả ({count} hóa đơn{dates, select, none {} other {, {dates}}}) chưa được đánh dấu “Ngân hàng đã hoàn cho khách”. Đánh dấu một khoản thì số này giảm đúng bằng khoản đó; bỏ đánh dấu thì số trở lại.",
+      "seeReleases": "Xem {count} lần giải ngân",
+      "seeClientPayments": "Xem {count} khoản khách trả"
+    }
+  },
   "projects": {
     "projectLoadError": "Hiện không thể tải công trình này. Hãy kiểm tra kết nối rồi thử lại.",
     "settingsNoPermission": "Bạn không có quyền thay đổi cài đặt của công trình này.",

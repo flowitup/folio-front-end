@@ -42,6 +42,23 @@ export interface InvoiceListResponse {
    * deploy-ordering caveat as the split fields above.
    */
   company_cash_advanced_total?: number;
+  /**
+   * Bank rule A (S3-BE-6 contract, dev/backend.md). "Chưa giải ngân" =
+   * project.budget − bank_credit_drawn_total. Absent on an API from before
+   * the tick; all 0 for a caller without project:view_budget.
+   */
+  bank_credit_drawn_total?: number;
+  bank_credit_drawn_count?: number;
+  bank_credit_manual_total?: number;
+  bank_credit_manual_count?: number;
+  bank_credit_bank_refund_total?: number;
+  bank_credit_bank_refund_count?: number;
+  /** Every client payment, ticked or not: "Khách đã trả (hóa đơn)". */
+  bank_credit_client_payments_total?: number;
+  bank_credit_client_payments_count?: number;
+  /** The ticked client payments: "· ngân hàng đã hoàn {amount}". */
+  bank_credit_client_payments_refunded_total?: number;
+  bank_credit_client_payments_refunded_count?: number;
   /** Name of the construction company associated with this project, if any. */
   company_name: string | null;
   /** True when the list holds only the caller's own payments (a member without expense rights). */

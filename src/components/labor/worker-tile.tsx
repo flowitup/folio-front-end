@@ -122,7 +122,13 @@ export function WorkerTile({
           >
             {personInitials(displayName)}
           </span>
-          <span className="truncate text-sm font-medium">{displayName}</span>
+          {/* The whole name, on two lines when the tile is narrow (390 px): never cut (J2-021). */}
+          <span
+            className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]"
+            data-testid={`worker-tile-name-${worker.id}`}
+          >
+            {displayName}
+          </span>
         </div>
         {locked && (
           <Badge variant="outline" className="text-[10px] shrink-0">

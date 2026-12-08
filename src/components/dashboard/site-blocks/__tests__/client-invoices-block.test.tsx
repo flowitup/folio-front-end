@@ -238,6 +238,10 @@ describe("ClientInvoicesBlock — wave 4 (TL should-fix 23:38Z, stacked bar, PO 
     expect(byText["Đã thanh toán"]).toMatch(/\bpositive\b/);
     expect(byText["Quá hạn"]).toMatch(/\bnegative\b/);
     for (const s of stamps) expect(s.className).not.toMatch(/rounded-full|bg-\[var\(--paper-2\)\]/);
+    // PO W4-5: under the overdue pill, its due date as drawn; no number of days.
+    const late = within(table).getAllByRole("row").find((tr) => tr.textContent?.includes("XDMA-FAC-2026-008"))!;
+    expect(plain(late.textContent)).toContain("hạn 29/11/2026");
+    expect(plain(late.textContent)).not.toMatch(/ngày/);
   });
 
   it("never prints a raw status key: an unknown status gets no pill", async () => {

@@ -3997,7 +3997,6 @@
       "colStatus": "Statut",
       "invoiceLine": "Facture · {date}",
       "due": "échéance {date}",
-      "overdueDays": "{days, plural, one {# jour} other {# jours}} de retard",
       "empty": "Aucun devis ni facture sur ce chantier."
     }
   }

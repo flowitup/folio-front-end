@@ -340,17 +340,19 @@ function StatusStamp({ status, testId = "site-block-client-status" }: { status: 
   );
 }
 
-/** The pill and, under it, the due date or the server's days late. */
+/**
+ * The pill and, under it, the due date of a sent or overdue invoice, as drawn
+ * ("hạn 29/11/2026"). The server's `overdue_days` only says which invoices are
+ * overdue; no number of days is printed and the browser counts none (PO W4-5).
+ */
 function StatusCell({ doc: d, testId }: { doc: ClientDocumentView; testId?: string }) {
   const t = useTranslations("siteBlocks.client");
   const late = (d.overdueDays ?? 0) > 0;
   return (
     <>
       <StatusStamp status={late ? "overdue" : d.status} testId={testId} />
-      {late ? (
-        <span className="block text-step-1 text-[var(--negative-ink)]">{t("overdueDays", { days: d.overdueDays ?? 0 })}</span>
-      ) : d.status === "sent" && d.dueDate ? (
-        <span className="block text-step-1 text-[var(--muted)]">{t("due", { date: formatDate(d.dueDate) })}</span>
+      {(late || d.status === "sent") && d.dueDate ? (
+        <span className="block whitespace-nowrap text-step-1 text-[var(--muted)]">{t("due", { date: formatDate(d.dueDate) })}</span>
       ) : null}
     </>
   );

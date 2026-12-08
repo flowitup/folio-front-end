@@ -3997,7 +3997,6 @@
       "colStatus": "Status",
       "invoiceLine": "Invoice · {date}",
       "due": "due {date}",
-      "overdueDays": "{days, plural, one {# day} other {# days}} overdue",
       "empty": "No quote or invoice on this site yet."
     }
   }

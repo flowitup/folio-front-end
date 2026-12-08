@@ -3997,7 +3997,6 @@
       "colStatus": "Trạng thái",
       "invoiceLine": "Hóa đơn · {date}",
       "due": "hạn {date}",
-      "overdueDays": "quá hạn {days} ngày",
       "empty": "Công trình chưa có báo giá hay hóa đơn."
     }
   }

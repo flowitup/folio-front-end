@@ -401,7 +401,7 @@ export function OverviewMoneyPanel({
           {/* The caption gets its own line on a phone instead of running into
               the two axis amounts ("0 €5 % du crédit…"). */}
           <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[11px]" style={{ opacity: 0.62 }}>
-            <span className="order-2 sm:order-1">{formatEURWhole(0)}</span>
+            <span className="order-2 sm:order-1">{fig(formatEURWhole(0))}</span>
             <span className="order-1 w-full sm:order-2 sm:w-auto">
               <span className="num">
                 {loading

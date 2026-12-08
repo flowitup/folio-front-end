@@ -153,6 +153,8 @@ export default function DashboardPage() {
   const [invoicesStatus, setInvoicesStatus] = useState<"loading" | "ok" | "error">("loading");
   const [tasksFailed, setTasksFailed] = useState(false);
   const [tasksLoading, setTasksLoading] = useState(true);
+  // Bumped by "Retry" on the load-error block: runs the project fetches again.
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Reference "now" for month labels / agenda-week math is resolved once on
   // mount instead of at render time: this component is SSR-prerendered, and
@@ -216,11 +218,16 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, reloadKey]);
 
   const error = projectId && (invoicesStatus === "error" || tasksFailed) ? t("loadError") : null;
+  // The project list is still loading and no project is known yet: nothing
+  // below has been fetched, so every panel shows its loading state instead of
+  // final-looking zeros and empty-state copy ("0 €", "no bank credit", "nothing
+  // this week") that are not facts yet.
+  const projectPending = Boolean(projectsLoading) && !selectedProject;
   // No expense data to show: while loading, and after a failed load.
-  const moneyUnavailable = Boolean(projectId) && invoicesStatus !== "ok";
+  const moneyUnavailable = projectPending || (Boolean(projectId) && invoicesStatus !== "ok");
 
   // Overview is reachable with no selected project. Mask any previously
   // fetched data instead of resetting it from an effect (which would cause a
@@ -368,8 +375,13 @@ export default function DashboardPage() {
         </div>
       )}
       {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+        <Alert variant="destructive" data-testid="overview-load-error">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{error}</span>
+            <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)}>
+              {tProjects("retry")}
+            </Button>
+          </AlertDescription>
         </Alert>
       )}
 
@@ -431,7 +443,7 @@ export default function DashboardPage() {
           <OverviewAgenda
             groups={agendaGroups}
             planningHref={planningHref}
-            loading={Boolean(projectId) && tasksLoading}
+            loading={projectPending || (Boolean(projectId) && tasksLoading)}
           />
         </div>
       </div>

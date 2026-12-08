@@ -44,7 +44,10 @@ interface BankReleaseChartProps {
   invoices: Invoice[];
   /** Link to project settings for the empty state. Null hides the link. */
   settingsHref?: string | null;
-  /** True while the invoices fetch hasn't settled — figures aren't real yet. */
+  /** True while the invoices fetch hasn't settled — figures aren't real yet.
+   * With `credit` still undefined (the project itself has not loaded), the
+   * card keeps its credit layout with placeholders rather than claiming that
+   * no credit was recorded. */
   loading?: boolean;
   /** The project's expense list: each draw opens its release there. */
   expensesHref?: string | null;
@@ -90,6 +93,9 @@ export function BankReleaseChart({
     [locale]
   );
   const fig = (value: string) => (loading ? PLACEHOLDER : value);
+  // Whether a credit was set is not known before the project arrives: show the
+  // credit layout with placeholders, not the "no bank credit recorded" box.
+  const creditPending = loading && credit === undefined;
 
   // Segment widths clamp so the drawn slices never overflow the pill even if
   // more was drawn than the recorded credit (a state settings validation is
@@ -121,7 +127,7 @@ export function BankReleaseChart({
         ) : null}
       </div>
 
-      {metrics.hasCredit ? (
+      {metrics.hasCredit || creditPending ? (
         <>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             {overDrawn && !loading ? (

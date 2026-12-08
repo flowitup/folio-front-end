@@ -578,3 +578,53 @@ describe("DashboardPage — while loading", () => {
     expect(screen.queryByText(/no expenses/i)).toBeNull();
   });
 });
+
+describe("DashboardPage — while the project list loads (D3-002)", () => {
+  beforeEach(() => {
+    mockUseProject.mockReturnValue({ selectedProject: null, projects: [], isLoading: true });
+  });
+
+  it("shows placeholders, not final-looking zeros or empty-state copy", () => {
+    renderDashboard();
+
+    expect(mockFetchInvoicesWithMeta).not.toHaveBeenCalled();
+    // Every panel is in its loading state…
+    expect(screen.getByTestId("overview-money-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("overview-agenda-loading")).toBeInTheDocument();
+    // …so no amount at all ("0 €" read as the project's real spend)…
+    expect(document.body.textContent).not.toContain("€");
+    // …and none of the empty states, which are only true once the data says so.
+    expect(screen.queryByText(enMessages.projects.bankRelease.noCredit)).toBeNull();
+    expect(screen.queryByText(enMessages.projects.bankRelease.noReleases)).toBeNull();
+    expect(screen.queryByText("Nothing on the agenda this week.")).toBeNull();
+    expect(screen.queryByText(/no expenses/i)).toBeNull();
+  });
+});
+
+describe("DashboardPage — retry after a failed load (J1-003)", () => {
+  it("offers a retry that loads the expenses and tasks again", async () => {
+    mockUseProject.mockReturnValue({ selectedProject: { id: "p-1", name: "Villa", budget: 10000 } });
+    mockFetchInvoicesWithMeta.mockRejectedValueOnce(new Error("HTTP 500")).mockResolvedValue({
+      invoices: [mkInvoice({ type: "labor", issue_date: "2026-07-05", total_amount: 500, paid_by_personal: false })],
+      funds_released_total: 0,
+      company_spent_total: 500,
+      personal_spent_total: 0,
+      company_name: null,
+    });
+    renderDashboard();
+
+    const alert = await screen.findByTestId("overview-load-error");
+    expect(alert).toHaveTextContent(enMessages.dashboard.loadError);
+    fireEvent.click(within(alert).getByRole("button", { name: enMessages.projects.retry }));
+
+    await waitFor(() => expect(screen.queryByTestId("overview-load-error")).toBeNull());
+    expect(mockFetchInvoicesWithMeta).toHaveBeenCalledTimes(2);
+    expect(mockFetchTasks).toHaveBeenCalledTimes(2);
+    const moneyPanel = within(screen.getByTestId("overview-money-panel"));
+    await waitFor(() =>
+      expect(
+        moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent?.replace(/[  ]/g, " ")
+      ).toBe(eur(9500))
+    );
+  });
+});

@@ -67,6 +67,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
     selectedProjectId,
     selectedProject,
     selectProject,
+    isLoading: projectsLoading,
     refetch: refetchProjects,
   } = useProject();
   const { user } = useAuth();
@@ -91,48 +92,48 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
     (!selectedProject?.company_id ||
       isCompanyAdmin(user?.companies, selectedProject.company_id, user?.permissions));
 
-  const allProjectNav: { key: string; href: string; icon: typeof Home; label?: string }[] = [
+  type NavItem = { key: string; href: string; icon: typeof Home; label?: string };
+  const projectSections = (projectId: string): NavItem[] => [
+    { key: "planning", href: `/projects/${projectId}/planning`, icon: KanbanSquare },
+    { key: "labor", href: `/projects/${projectId}/labor`, icon: HardHat },
+    { key: "invoices", href: `/projects/${projectId}/invoices`, icon: Receipt },
+    // The project's quotes & invoices link into /billing, so the entry
+    // follows the same company-admin gate as the Billing group below.
+    ...(projectBillingVisible
+      ? [
+          {
+            key: "quotesInvoices",
+            href: `/projects/${projectId}/billing`,
+            icon: ReceiptEuro,
+          },
+        ]
+      : []),
+    { key: "chiffrage", href: `/projects/${projectId}/chiffrage`, icon: Calculator },
+    { key: "notes", href: `/projects/${projectId}/notes`, icon: StickyNote },
+    ...(canSeeDocuments
+      ? [{ key: "documents", href: `/projects/${projectId}/documents`, icon: Files }]
+      : []),
+    { key: "analyses", href: `/projects/${projectId}/analyses`, icon: FileSearch },
+    { key: "photos", href: `/projects/${projectId}/photos`, icon: Images },
+    // Credit, invoice prefix, members…: one click from anywhere for
+    // those who may edit the project (the settings page's own gate).
+    ...(canSeeDocuments
+      ? [
+          {
+            key: "projectSettings",
+            href: `/projects/${projectId}/settings`,
+            icon: SlidersHorizontal,
+            label: tTopbar("projectSettingsTitle"),
+          },
+        ]
+      : []),
+  ];
+  const allProjectNav: NavItem[] = [
     { key: "dashboard", href: "/dashboard", icon: Home },
     { key: "projects", href: "/projects", icon: FolderOpen },
     { key: "bibliotheque", href: "/bibliotheque", icon: Library },
     { key: "inventory", href: "/inventory", icon: Wrench },
-    ...(selectedProjectId
-      ? [
-          { key: "planning", href: `/projects/${selectedProjectId}/planning`, icon: KanbanSquare },
-          { key: "labor", href: `/projects/${selectedProjectId}/labor`, icon: HardHat },
-          { key: "invoices", href: `/projects/${selectedProjectId}/invoices`, icon: Receipt },
-          // The project's quotes & invoices link into /billing, so the entry
-          // follows the same company-admin gate as the Billing group below.
-          ...(projectBillingVisible
-            ? [
-                {
-                  key: "quotesInvoices",
-                  href: `/projects/${selectedProjectId}/billing`,
-                  icon: ReceiptEuro,
-                },
-              ]
-            : []),
-          { key: "chiffrage", href: `/projects/${selectedProjectId}/chiffrage`, icon: Calculator },
-          { key: "notes", href: `/projects/${selectedProjectId}/notes`, icon: StickyNote },
-          ...(canSeeDocuments
-            ? [{ key: "documents", href: `/projects/${selectedProjectId}/documents`, icon: Files }]
-            : []),
-          { key: "analyses", href: `/projects/${selectedProjectId}/analyses`, icon: FileSearch },
-          { key: "photos", href: `/projects/${selectedProjectId}/photos`, icon: Images },
-          // Credit, invoice prefix, members…: one click from anywhere for
-          // those who may edit the project (the settings page's own gate).
-          ...(canSeeDocuments
-            ? [
-                {
-                  key: "projectSettings",
-                  href: `/projects/${selectedProjectId}/settings`,
-                  icon: SlidersHorizontal,
-                  label: tTopbar("projectSettingsTitle"),
-                },
-              ]
-            : []),
-        ]
-      : []),
+    ...(selectedProjectId ? projectSections(selectedProjectId) : []),
   ];
 
   const NAV_SECTION: Record<string, string> = {
@@ -144,6 +145,13 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
     if (area) return !hiddenAreas.has(area);
     return !hiddenOnProject.has(item.key);
   });
+  // While the project list loads and no project is known yet, the project
+  // sections are reserved with placeholder rows (as many as the same gates
+  // give) so the menu does not jump from 6 to 16 items when the project arrives.
+  const pendingProjectRows =
+    projectsLoading && !selectedProjectId
+      ? projectSections("").filter((item) => !hiddenOnProject.has(item.key)).length
+      : 0;
 
   const settingsItem = { key: "settings", href: "/settings", icon: Settings };
 
@@ -200,7 +208,15 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
         <div className="ink-divider mb-3" />
       </div>
 
-      {/* Project switcher pill */}
+      {/* Project switcher pill (a placeholder of the same size while the list loads) */}
+      {projectsLoading && projects.length === 0 && navItems.length > 0 && (
+        <div className="mb-3 px-4" aria-hidden="true" data-testid="sidebar-project-switcher-loading">
+          <div className="card-paper-surface flex w-full items-center gap-3 px-3 py-2.5" style={{ borderRadius: 12 }}>
+            <div className="h-8 w-8 flex-shrink-0 rounded-md" style={{ background: "var(--paper-2)" }} />
+            <div className="h-[12px] flex-1 animate-pulse rounded" style={{ background: "var(--paper-2)" }} />
+          </div>
+        </div>
+      )}
       {projects.length > 0 && (
         <div className="mb-3 px-4">
           {/* Opening the switcher re-reads the list: a project assigned or created elsewhere
@@ -310,6 +326,22 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
             </Link>
           );
         })}
+
+        {navItems.length > 0 && pendingProjectRows > 0 && (
+          <div aria-busy="true" data-testid="sidebar-project-nav-loading">
+            {Array.from({ length: pendingProjectRows }, (_, i) => (
+              <div key={i} className="nav-link" aria-hidden="true" style={{ cursor: "default" }}>
+                <span className="nav-icon flex w-5 items-center justify-center">
+                  <span className="h-4 w-4 rounded" style={{ background: "var(--paper-2)" }} />
+                </span>
+                <span
+                  className="h-[12px] flex-1 animate-pulse rounded"
+                  style={{ background: "var(--paper-2)", maxWidth: 120 }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Billing group — after project-scoped nav, before Settings.
             Only rendered for users who can access billing (company admins / superadmin). */}

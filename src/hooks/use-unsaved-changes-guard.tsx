@@ -10,9 +10,16 @@
  * - Code that navigates by itself (a form's back arrow, the site switcher)
  *   calls `requestLeave(go)`, which asks when a guarded form is on screen.
  * - Closing or reloading the tab: the browser's own prompt (beforeunload).
- * - Not covered yet: the browser's own Back and Forward buttons. Next's
- *   router handles popstate before any form can hold it (Chromium runs the
- *   window's popstate listeners in the order they were added).
+ * - The browser's Back and Forward (and a jump from its history menu): the
+ *   Navigation API's `navigate` event fires before the browser moves; a
+ *   same-document traversal is cancelled there and asked, so Next's router
+ *   never sees it. "Rời đi" traverses to the same entry. Only traversals are
+ *   touched: a push or a replace (Next's own moves) is never cancelled.
+ *   Limits: without `window.navigation` Back leaves as it did before; the
+ *   browser lets a page cancel its Back button only once per user action on
+ *   the page (its rule against trapping), so a second Back without answering
+ *   may leave; a Back to another document (the form opened by a full page load)
+ *   cannot be cancelled, and the browser's own prompt (beforeunload) asks.
  * No question when nothing changed, or right after a save (`markSaved`).
  *
  *   const dirty = useDirtySnapshot(JSON.stringify({ name, items }));
@@ -25,6 +32,19 @@ import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type Ask = (go: () => void) => boolean;
+
+// The part of the Navigation API used here (no type package for it).
+interface NavigateEventLike extends Event {
+  readonly navigationType: "push" | "replace" | "reload" | "traverse";
+  readonly destination: { readonly key: string; readonly url: string };
+}
+interface NavigationLike extends EventTarget {
+  traverseTo(key: string): { committed?: Promise<unknown>; finished?: Promise<unknown> } | undefined;
+}
+
+function browserNavigation(): NavigationLike | undefined {
+  return (window as Window & { navigation?: NavigationLike }).navigation;
+}
 
 /** After "Rời đi", how long the move has to take the form off screen before the guard is back. */
 export const LEAVE_RELEASE_MS = 1500;
@@ -128,11 +148,32 @@ export function useUnsavedChangesGuard(isDirty: boolean): {
       });
     };
 
+    // Back / Forward / a jump from the browser's history menu: cancelled before
+    // the browser moves (no popstate, the form stays), then asked. "Rời đi"
+    // traverses to the entry the user chose. Pushes and replaces pass.
+    const navigation = browserNavigation();
+    const onNavigate = (event: Event) => {
+      const nav = event as NavigateEventLike;
+      if (leaving.current || nav.navigationType !== "traverse" || !nav.cancelable) return;
+      const to = new URL(nav.destination.url, window.location.href);
+      if (to.pathname === window.location.pathname && to.search === window.location.search) return;
+      event.preventDefault();
+      const key = nav.destination.key;
+      setPending(() => () => {
+        const result = navigation?.traverseTo(key);
+        // A traversal that cannot finish (the entry is gone) rejects: the page stays.
+        result?.committed?.catch(() => {});
+        result?.finished?.catch(() => {});
+      });
+    };
+
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClick, true);
+    navigation?.addEventListener("navigate", onNavigate);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
+      navigation?.removeEventListener("navigate", onNavigate);
     };
   }, [isDirty]);
 

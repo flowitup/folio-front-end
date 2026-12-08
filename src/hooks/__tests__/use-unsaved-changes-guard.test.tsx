@@ -222,3 +222,111 @@ describe("useUnsavedChangesGuard: back arrow, switcher, tab close", () => {
     expect(dirty.defaultPrevented).toBe(true);
   });
 });
+
+/*
+ * The browser Back, through the Navigation API's `navigate` event. These tests
+ * cover the wiring only, on a fake `window.navigation` (jsdom has none): which
+ * events are cancelled and what "Ở lại" and "Rời đi" do. Whether a real Back
+ * is cancelable is the browser's call; that proof is the Chromium check in
+ * dev/fold.md (wave 4), not these tests.
+ */
+describe("useUnsavedChangesGuard: the browser Back (Navigation API)", () => {
+  const PREVIOUS = "http://localhost:3000/vi/billing/devis";
+  let traverseTo: ReturnType<typeof vi.fn>;
+  let navigation: EventTarget;
+
+  beforeEach(() => {
+    traverseTo = vi.fn(() => ({ committed: Promise.resolve(), finished: Promise.resolve() }));
+    navigation = Object.assign(new EventTarget(), { traverseTo });
+    Object.defineProperty(window, "navigation", { value: navigation, configurable: true });
+  });
+
+  afterEach(() => {
+    // TypeScript's DOM types declare `window.navigation` (not optional), so
+    // no `delete` operator: remove the fake the same way, through Reflect.
+    Reflect.deleteProperty(window, "navigation");
+  });
+
+  function navigate(
+    navigationType: "push" | "replace" | "reload" | "traverse",
+    { cancelable = true, url = PREVIOUS, key = "entry-before-form" } = {}
+  ) {
+    const event = Object.assign(new Event("navigate", { cancelable }), {
+      navigationType,
+      destination: { key, url },
+    });
+    act(() => {
+      navigation.dispatchEvent(event);
+    });
+    return event;
+  }
+
+  it("a typed form cancels the Back and asks; “Ở lại” keeps the page and moves nothing", async () => {
+    renderForm();
+    type("Nguyễn Văn A");
+    const back = navigate("traverse");
+    expect(back.defaultPrevented).toBe(true);
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Rời trang này?")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ở lại" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(traverseTo).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Tên")).toHaveValue("Nguyễn Văn A");
+  });
+
+  it("“Rời đi” traverses to the entry the user chose, once, and that move is not cancelled", async () => {
+    renderForm();
+    type("Nguyễn Văn A");
+    navigate("traverse", { key: "two-steps-back" });
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Rời đi" }));
+    expect(traverseTo).toHaveBeenCalledTimes(1);
+    expect(traverseTo).toHaveBeenCalledWith("two-steps-back");
+    // The traversal that follows "Rời đi" reaches the browser.
+    expect(navigate("traverse", { key: "two-steps-back" }).defaultPrevented).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("an untouched form, or one just saved, lets Back through", () => {
+    renderForm();
+    expect(navigate("traverse").defaultPrevented).toBe(false);
+    type("Nguyễn Văn A");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(navigate("traverse").defaultPrevented).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("a Back the browser does not let the page cancel passes, with no question", () => {
+    renderForm();
+    type("Nguyễn Văn A");
+    expect(navigate("traverse", { cancelable: false }).defaultPrevented).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("pushes, replaces and reloads are never cancelled here (links and arrows ask on their own path)", () => {
+    renderForm();
+    type("Nguyễn Văn A");
+    for (const kind of ["push", "replace", "reload"] as const) {
+      expect(navigate(kind).defaultPrevented).toBe(false);
+    }
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("a traversal that stays on the form's page (a #fragment) is not asked", () => {
+    renderForm();
+    type("Nguyễn Văn A");
+    const sameUrl = `${window.location.origin}/vi/billing/devis/new#items`;
+    expect(navigate("traverse", { url: sameUrl }).defaultPrevented).toBe(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("useUnsavedChangesGuard: a browser without the Navigation API", () => {
+  it("mounts and guards links as before; nothing listens for Back", async () => {
+    expect((window as Window & { navigation?: unknown }).navigation).toBeUndefined();
+    renderForm();
+    type("Nguyễn Văn A");
+    clickLink("Công trình");
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

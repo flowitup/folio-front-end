@@ -360,7 +360,8 @@ export function BillingDocumentList({
             className="sm:w-64"
           />
           <Select value={statusFilter} onValueChange={handleStatusChange}>
-            <SelectTrigger className="sm:w-44">
+            {/* A combobox takes no name from its shown value: name it after the column it filters. */}
+            <SelectTrigger className="sm:w-44" aria-label={t("list.columns.status")}>
               <SelectValue placeholder={t("list.allStatuses")} />
             </SelectTrigger>
             <SelectContent>

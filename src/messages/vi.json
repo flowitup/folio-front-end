@@ -255,6 +255,14 @@
       "error": "Không tải được",
       "retry": "Thử lại"
     },
+    "companyRefunds": {
+      "heading": "Chờ hoàn tiền",
+      "company": "Chờ công ty hoàn",
+      "bank": "Chờ ngân hàng hoàn",
+      "rowSub": "{count} khoản · {sites} công trình",
+      "note": "Mỗi dòng mở danh sách của nó · đến {date}",
+      "loading": "Đang tải tiền chờ hoàn"
+    },
     "bankRelease": {
       "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",

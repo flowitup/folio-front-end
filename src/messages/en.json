@@ -255,6 +255,14 @@
       "error": "Could not load",
       "retry": "Try again"
     },
+    "companyRefunds": {
+      "heading": "Awaiting refund",
+      "company": "Awaiting company refund",
+      "bank": "Awaiting bank refund",
+      "rowSub": "{count, plural, one {# expense} other {# expenses}} · {sites, plural, one {# site} other {# sites}}",
+      "note": "Each row opens its own list · as of {date}",
+      "loading": "Loading refunds awaited"
+    },
     "bankRelease": {
       "headlineNoDraws": "remaining of <c>{credit}</c> credit · nothing drawn yet",
       "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}",

@@ -255,6 +255,14 @@
       "error": "Chargement impossible",
       "retry": "Réessayer"
     },
+    "companyRefunds": {
+      "heading": "En attente de remboursement",
+      "company": "À rembourser par l’entreprise",
+      "bank": "À rembourser par la banque",
+      "rowSub": "{count, plural, one {# dépense} other {# dépenses}} · {sites, plural, one {# chantier} other {# chantiers}}",
+      "note": "Chaque ligne ouvre sa liste · au {date}",
+      "loading": "Chargement des remboursements attendus"
+    },
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
       "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",

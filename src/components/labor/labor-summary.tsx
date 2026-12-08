@@ -851,7 +851,7 @@ export function LaborSummary({
                                 <PaymentNote
                                   note={subNote}
                                   testId={`summary-payment-note-${ym}-${w.worker_id}`}
-                                  className="max-w-[480px]"
+                                  className="sticky left-4 !max-w-none !w-[min(480px,calc(100vw-6rem))]"
                                 />
                               </td>
                             </tr>,
@@ -1022,7 +1022,7 @@ export function LaborSummary({
                           <PaymentNote
                             note={rowNote}
                             testId={`summary-payment-note-${month}-${row.worker_id}`}
-                            className="max-w-[480px]"
+                            className="sticky left-10 !max-w-none !w-[min(480px,calc(100vw-7rem))]"
                           />
                         </td>
                       </tr>

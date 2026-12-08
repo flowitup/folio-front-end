@@ -76,6 +76,29 @@ describe("DayRoster status words, S4-W-1 [18A]", () => {
     expect(within(rowOf("Thợ B")).getByText("Đang chờ")).toBeInTheDocument();
   });
 
+  it("today's \"Chưa chấm\" badge is neutral; a past day's \"Vắng mặt\" stays red (po.md §5.3)", async () => {
+    render(<DayRoster projectId="proj-1" initialDate="2026-12-08" />);
+    await screen.findByText("Thợ C");
+
+    const notLogged = within(rowOf("Thợ C")).getByText("Chưa chấm");
+    const todayStyle = notLogged.getAttribute("style") ?? "";
+    expect(todayStyle).toContain("var(--ink-2)");
+    expect(todayStyle).toContain("var(--line-2)");
+    expect(todayStyle).not.toContain("negative");
+    // Not drawn like "Đang chờ" (filled grey, muted text).
+    const pendingStyle = within(rowOf("Thợ B")).getByText("Đang chờ").getAttribute("style") ?? "";
+    expect(todayStyle).not.toBe(pendingStyle);
+    expect(todayStyle).not.toContain("--surface-2");
+    // Tokens only: no colour literal in the new style.
+    expect(todayStyle).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ngày trước" }));
+    const absent = await screen.findByText("Vắng mặt");
+    const pastStyle = absent.getAttribute("style") ?? "";
+    expect(pastStyle).toContain("var(--negative-tint");
+    expect(pastStyle).toContain("var(--negative)");
+  });
+
   it("the two words are the owner's: new key for today, old value kept for a past day", () => {
     expect(at(viMessages, "labor.roster.statusNotLogged")).toBe("Chưa chấm");
     expect(at(viMessages, "labor.roster.statusAbsent")).toBe("Vắng mặt");

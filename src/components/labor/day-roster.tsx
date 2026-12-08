@@ -199,7 +199,13 @@ export function DayRoster({ projectId, initialDate }: Props) {
                         ? { background: "var(--accent)", color: "var(--ink)" }
                         : row.status === "pending"
                           ? { background: "var(--surface-2, #eee)", color: "var(--muted)" }
-                          : { background: "var(--negative-tint, #fee)", color: "var(--negative)" }
+                          : isToday
+                            ? // Today's "Chưa chấm" is not a fault (po.md §5.3): the
+                              // neutral stamp's edge and ink, no fill, so it reads
+                              // neither as "Vắng mặt" nor as the filled "Đang chờ".
+                              // An inset edge keeps the badge's size.
+                              { color: "var(--ink-2)", boxShadow: "inset 0 0 0 1px var(--line-2)" }
+                            : { background: "var(--negative-tint, #fee)", color: "var(--negative)" }
                     }
                   >
                     {statusLabel(row.status, isToday)}

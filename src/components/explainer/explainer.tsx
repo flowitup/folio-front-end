@@ -183,9 +183,16 @@ function EquationRow({ equation, testId }: { equation: ExplainerEquation; testId
     { term: equation.result, op: "=" as const, result: true },
   ];
   return (
-    <div className="mt-3.5 flex flex-col items-stretch sm:flex-row" data-testid={`${testId}-equation`}>
+    <div className="mt-3.5 flex flex-col items-stretch lg:flex-row" data-testid={`${testId}-equation`}>
       {boxes.map(({ term, op, result }) => (
-        <div key={term.key} className="flex flex-col items-stretch sm:min-w-0 sm:flex-1 sm:flex-row">
+        <div
+          key={term.key}
+          className={cn(
+            "flex flex-col items-stretch lg:flex-row",
+            // The result never shrinks below its own amount: a figure is never cut.
+            result ? "lg:min-w-max lg:flex-[1.3_1_0%]" : "lg:min-w-0 lg:flex-1"
+          )}
+        >
           {op ? (
             <span
               aria-hidden="true"
@@ -201,7 +208,10 @@ function EquationRow({ equation, testId }: { equation: ExplainerEquation; testId
             )}
             data-testid={result ? `${testId}-result` : `${testId}-part-${term.key}`}
           >
-            <div className="num whitespace-nowrap text-step-5 font-semibold" data-testid={result ? `${testId}-result-amount` : undefined}>
+            <div
+              className={cn("num whitespace-nowrap font-semibold", result ? "text-step-5" : "text-step-4")}
+              data-testid={result ? `${testId}-result-amount` : undefined}
+            >
               {term.amount}
             </div>
             <div

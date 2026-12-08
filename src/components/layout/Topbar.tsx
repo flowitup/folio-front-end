@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { userContact, userDisplayName, userInitial } from "@/lib/auth/user-display";
+import { requestLeave } from "@/hooks/use-unsaved-changes-guard";
 
 // Page meta keys reference message keys in `topbar.*` (title/subtitle) and
 // `projects/planning/labor/invoices.newProject|newTask|logDay|newInvoice` for actions.
@@ -159,11 +160,16 @@ export function Topbar() {
   const initials = userInitial(user);
 
   const handleSwitchProject = (projectId: string) => {
-    selectProject(projectId);
     const switchPath = projectSwitchPath(pathWithoutLocale, projectId);
-    if (switchPath) {
-      router.push(`/${locale}${switchPath}`);
+    if (!switchPath) {
+      selectProject(projectId);
+      return;
     }
+    // B11: a form with unsaved input on screen asks first (S3-WEB-13).
+    requestLeave(() => {
+      selectProject(projectId);
+      router.push(`/${locale}${switchPath}`);
+    });
   };
 
   // Each topbar action button hands off to the page that owns the create flow,

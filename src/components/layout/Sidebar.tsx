@@ -42,6 +42,7 @@ import { SidebarBillingGroup } from "@/components/layout/sidebar-billing-group";
 import { ProjectSwitcherList } from "@/components/layout/project-switcher-list";
 import { isMediaPath, mediaEntryTab, mediaTabHref, visibleMediaTabs } from "@/lib/navigation/media-tabs";
 import { hiddenCompanyAreas, hiddenProjectSections } from "@/lib/companies/hidden-sections";
+import { requestLeave } from "@/hooks/use-unsaved-changes-guard";
 
 const COVER_GRADIENTS = [
   "linear-gradient(135deg, #d8b896 0%, #b8845f 60%, #8a5836 100%)",
@@ -206,11 +207,16 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
   // (an analysis or expense page goes to that list) — otherwise just update
   // context and stay where we are.
   const handleSwitchProject = (projectId: string) => {
-    selectProject(projectId);
     const switchPath = projectSwitchPath(pathWithoutLocale, projectId);
-    if (switchPath) {
-      router.push(switchPath);
+    if (!switchPath) {
+      selectProject(projectId);
+      return;
     }
+    // B11: a form with unsaved input on screen asks first (S3-WEB-13).
+    requestLeave(() => {
+      selectProject(projectId);
+      router.push(switchPath);
+    });
   };
 
   // Removed from their only company (or not in one yet): every section below
@@ -372,12 +378,12 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
                 )}
               />
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => router.push("/projects")}>
+              <DropdownMenuItem onSelect={() => requestLeave(() => router.push("/projects"))}>
                 <FolderOpen size={14} />
                 {tProjects("title")}
               </DropdownMenuItem>
               {canShowNewProject && (
-                <DropdownMenuItem onSelect={() => router.push("/projects?new=1")}>
+                <DropdownMenuItem onSelect={() => requestLeave(() => router.push("/projects?new=1"))}>
                   <Plus size={14} />
                   {tProjects("newProject")}
                 </DropdownMenuItem>

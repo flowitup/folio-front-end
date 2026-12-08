@@ -570,15 +570,19 @@ describe("RefundableInvoicesPage — layouts", () => {
     expect(last.querySelector(".stamp")).toBeNull();
   });
 
-  it("keeps the headers and the status pill on one line from 1400 px, wrapping below (J3-010)", async () => {
+  it("fits at 1440 and 1280: headers wrap at every width, the status pill holds one line from 1280 px (S4-H-1)", async () => {
     mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
     render(<RefundableInvoicesPage />);
 
     await waitFor(() => table().getByText("Tower Block"));
     const head = table().getByTestId("refundable-table-head");
-    expect(head.className).toContain("min-[1400px]:[&>th]:whitespace-nowrap");
-    // Eleven columns do not fit unwrapped at 1280: no unconditional nowrap.
-    expect(head.className.split(/\s+/)).not.toContain("whitespace-nowrap");
+    // Unwrapped headers made the table 1 178 px wide in a 1 052 px page at
+    // 1440 (sideways scroll, status and actions cut off): no nowrap on the
+    // headers, at any width.
+    expect(head.className).not.toContain("whitespace-nowrap");
+    for (const th of Array.from(head.querySelectorAll("th"))) {
+      expect(th.className).not.toContain("whitespace-nowrap");
+    }
     const status = table().getByTestId("refundable-row-status");
     expect(status.querySelector(".stamp")?.textContent).toBe("Refundable");
     // From 1280 px the pill holds one line (L0-06 b); below, it wraps as before.
@@ -610,6 +614,30 @@ describe("RefundableInvoicesPage — layouts", () => {
     const classes = invoice.className.split(/\s+/);
     expect(classes).toContain("xl:max-[1400px]:[&_button]:max-w-[100px]");
     expect(classes.filter((c) => c.includes("max-w-"))).toEqual(["xl:max-[1400px]:[&_button]:max-w-[100px]"]);
+  });
+
+  it("keeps 12 px between columns, never 16, so eleven columns fit in 988 px at 1280 (S4-H-1)", async () => {
+    mockFetch.mockResolvedValue({ items: [makeExpense()], total: 1, summary: null });
+    render(<RefundableInvoicesPage />);
+
+    await waitFor(() => table().getByText("Tower Block"));
+    const cells = Array.from(
+      screen.getByTestId("refundable-table").querySelectorAll<HTMLElement>("th, td")
+    );
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      const classes = cell.className.split(/\s+/);
+      expect(classes).not.toContain("pr-4");
+    }
+    // Every column but the last keeps its 12 px gap.
+    const headers = Array.from(screen.getByTestId("refundable-table").querySelectorAll("th"));
+    for (const th of headers.slice(0, -1)) expect(th.className.split(/\s+/)).toContain("pr-3");
+    // From 1400 px the payer keeps two lines, not four: a floor on an inner
+    // block (a min-width on the cell itself does not size the column).
+    const payer = table().getByTestId("refundable-row-paid-by");
+    expect(payer.querySelector("span")!.className.split(/\s+/)).toContain("min-[1400px]:min-w-[84px]");
+    // The sideways scroll stays only as a safety net for a word longer than the page.
+    expect(screen.getByTestId("refundable-table").className.split(/\s+/)).toContain("overflow-x-auto");
   });
 });
 

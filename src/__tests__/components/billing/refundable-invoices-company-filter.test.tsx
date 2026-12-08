@@ -105,10 +105,11 @@ describe("Refundable expenses — company filter", () => {
       "Alpha",
       "Beta",
     ]);
-    // From 1400 px a company name stays on one line ("Xây Dựng / Minh An", J3-010);
-    // from 1280 px it keeps room for two lines, not three (L0-06 b).
+    // A company name wraps at every width so the table fits at 1440 and
+    // 1280 (S4-H-1); from 1280 px it keeps room for two lines, not three
+    // (L0-06 b).
     for (const cell of screen.getAllByTestId("refundable-row-company")) {
-      expect(cell.className).toContain("min-[1400px]:whitespace-nowrap");
+      expect(cell.className).not.toContain("whitespace-nowrap");
       expect(cell.className.split(/\s+/)).toContain("xl:min-w-[76px]");
     }
     expect(fetchRefundableExpenses).toHaveBeenCalledWith({ companyId: undefined });

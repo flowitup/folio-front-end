@@ -3945,5 +3945,32 @@
       "untilToday": "Chọn ngày đến {max} (hôm nay).",
       "between": "Chọn ngày từ {min} đến {max}."
     }
+  },
+  "siteBlocks": {
+    "heading": "Bảng số liệu của công trình",
+    "loadError": "Không tải được",
+    "offline": "Không tải được vì mất mạng",
+    "retry": "Thử lại",
+    "wages": {
+      "title": "Lương theo tháng",
+      "subtitle": "Đơn vị: euro · {from} – {to} · mỗi thợ, mỗi tháng tính riêng",
+      "open": "Mở Nhân công",
+      "loading": "Đang tải lương theo tháng",
+      "legendPaid": "Đã trả",
+      "legendEarned": "Phát sinh (chấm công × đơn giá)",
+      "legendOverpaid": "Trả dư",
+      "row": "Phát sinh {earned} · đã trả {paid}",
+      "rowOverpaid": "trả dư {amount}, không trừ sang tháng khác",
+      "rowUntil": "đến {date}",
+      "paidInFull": "Đã trả đủ",
+      "owed": "Còn nợ {amount}",
+      "closed": "đã chốt",
+      "total": "Cộng {count} tháng · còn nợ",
+      "totalLine": "Phát sinh {earned} · đã trả {paid}.",
+      "why": "Còn nợ không bằng phát sinh trừ đã trả: {amount} trả dư của {months} không trừ vào tháng khác.",
+      "noneClosed": "Chưa tháng nào chốt. Tháng đã chốt sẽ có dấu <lock></lock>.",
+      "someClosed": "Tháng có dấu <lock></lock> đã chốt.",
+      "empty": "Chưa có lương nào trên công trình này."
+    }
   }
 }

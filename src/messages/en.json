@@ -3945,5 +3945,32 @@
       "untilToday": "Choose a date up to {max} (today).",
       "between": "Choose a date from {min} to {max}."
     }
+  },
+  "siteBlocks": {
+    "heading": "Site figures",
+    "loadError": "Could not load",
+    "offline": "Could not load: no network",
+    "retry": "Try again",
+    "wages": {
+      "title": "Wages by month",
+      "subtitle": "Unit: euro · {from} – {to} · each worker, each month on its own",
+      "open": "Open Labour",
+      "loading": "Loading wages by month",
+      "legendPaid": "Paid",
+      "legendEarned": "Earned (attendance × rate)",
+      "legendOverpaid": "Overpaid",
+      "row": "Earned {earned} · paid {paid}",
+      "rowOverpaid": "overpaid {amount}, not carried to another month",
+      "rowUntil": "to {date}",
+      "paidInFull": "Paid in full",
+      "owed": "Still owed {amount}",
+      "closed": "closed",
+      "total": "Total over {count, plural, one {# month} other {# months}} · still owed",
+      "totalLine": "Earned {earned} · paid {paid}.",
+      "why": "Still owed is not earned minus paid: the {amount} overpaid in {months} is not carried to another month.",
+      "noneClosed": "No month is closed yet. A closed month will carry the mark <lock></lock>.",
+      "someClosed": "Months marked <lock></lock> are closed.",
+      "empty": "No wages on this site yet."
+    }
   }
 }

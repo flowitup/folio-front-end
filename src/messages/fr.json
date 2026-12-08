@@ -3945,5 +3945,32 @@
       "untilToday": "Choisissez une date jusqu’au {max} (aujourd’hui).",
       "between": "Choisissez une date du {min} au {max}."
     }
+  },
+  "siteBlocks": {
+    "heading": "Chiffres du chantier",
+    "loadError": "Chargement impossible",
+    "offline": "Chargement impossible : pas de réseau",
+    "retry": "Réessayer",
+    "wages": {
+      "title": "Salaires par mois",
+      "subtitle": "Unité : euro · {from} – {to} · chaque ouvrier, chaque mois à part",
+      "open": "Ouvrir Main-d'œuvre",
+      "loading": "Chargement des salaires par mois",
+      "legendPaid": "Payé",
+      "legendEarned": "Dû (pointage × tarif)",
+      "legendOverpaid": "Trop-payé",
+      "row": "Dû {earned} · payé {paid}",
+      "rowOverpaid": "trop-payé {amount}, non reporté sur un autre mois",
+      "rowUntil": "au {date}",
+      "paidInFull": "Payé en entier",
+      "owed": "Reste dû {amount}",
+      "closed": "clôturé",
+      "total": "Total sur {count} mois · reste dû",
+      "totalLine": "Dû {earned} · payé {paid}.",
+      "why": "Le reste dû n'est pas le dû moins le payé : le trop-payé de {amount} en {months} n'est pas reporté sur un autre mois.",
+      "noneClosed": "Aucun mois clôturé. Un mois clôturé portera la marque <lock></lock>.",
+      "someClosed": "Les mois marqués <lock></lock> sont clôturés.",
+      "empty": "Aucun salaire sur ce chantier pour l'instant."
+    }
   }
 }

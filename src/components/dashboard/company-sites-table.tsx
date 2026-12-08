@@ -1,0 +1,268 @@
+"use client";
+
+/**
+ * Table "Các công trình" of "Tổng quan công ty" (S3-WEB-17), drawn in
+ * sprint-4/design/company-overview/ (wide layout, 1280 and up).
+ *
+ * C1: every money column has a fixed minimum width and its amounts never
+ * wrap, so "−153 878,77 €" keeps one line; the reason pill of "Cần chú ý"
+ * wraps at spaces (up to three lines in its own width) before any money
+ * column gives way, and a site name breaks only at its spaces, never at a
+ * hyphen. Rows come from `sites[]`, ordered by `companySites` (attention
+ * first). The total row prints the tiles' server totals (the four signed
+ * purse strings of the Q1 tile, without its "+"), never a sum made here,
+ * and only when every site is loaded.
+ */
+
+import { Fragment } from "react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatDate, formatEURExact, formatPercent } from "@/lib/utils/formatters";
+import type { CompanyTilesModel, FundSide } from "@/lib/dashboard/company-overview";
+import { nameWords, type CompanySiteRow, type CompanySitesModel, type SiteReason } from "@/lib/dashboard/company-sites-table";
+
+export interface CompanySitesTableProps {
+  /** null while the answer is loading. */
+  sites: CompanySitesModel | null;
+  /** The tiles of the same answer: the total row prints their totals. */
+  tiles: CompanyTilesModel | null;
+  /** `as_of` of the answer, "YYYY-MM-DD". */
+  asOf: string;
+  siteHref: (siteId: string) => string;
+  onRetry?: () => void;
+}
+
+/** Fixed minimum widths of the money columns (C1); the name column takes the rest. */
+const MONEY_COLS = [
+  { key: "colLabor", width: "w-[8.5rem]" },
+  { key: "colClientOwed", width: "w-[9rem]" },
+  { key: "colCompanyRefund", width: "w-[8.5rem]" },
+  { key: "colBankRefund", width: "w-[8.5rem]" },
+  { key: "colCompanyPurse", width: "w-[10rem]" },
+] as const;
+const PILL_COL = "w-[13rem]";
+const CELL = "py-2.5 pl-2.5 align-top text-right tabular-nums";
+const AMOUNT = "block whitespace-nowrap";
+const SUB = "block whitespace-nowrap text-xs font-normal text-muted-foreground";
+
+function Name({ name, href }: { name: string; href: string }) {
+  return (
+    <Link href={href} className="font-medium underline decoration-[var(--line-strong)] underline-offset-[3px]">
+      {nameWords(name).map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 ? " " : null}
+          <span className="whitespace-nowrap">{word}</span>
+        </Fragment>
+      ))}
+    </Link>
+  );
+}
+
+export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: CompanySitesTableProps) {
+  const t = useTranslations("companyTable.table");
+  const tState = useTranslations("dashboard.companyFunds");
+  const date = formatDate(asOf);
+  const eur = (text: string) => formatEURExact(text);
+
+  const header = (
+    <>
+      <h3 id="company-sites-title" className="text-sm font-semibold">
+        {t("title")}
+      </h3>
+      <p className="mt-0.5 text-xs text-muted-foreground">{t("sub", { date })}</p>
+    </>
+  );
+
+  if (sites === null) {
+    return (
+      <section className="rounded-xl border bg-card px-4 py-3.5" aria-busy="true" aria-labelledby="company-sites-title">
+        {header}
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="mt-4 h-10 w-full" />
+        ))}
+      </section>
+    );
+  }
+
+  if (sites.status === "error") {
+    return (
+      <section className="rounded-xl border bg-card px-4 py-3.5" aria-labelledby="company-sites-title">
+        {header}
+        <div role="alert" className="mt-2 flex items-center gap-3 text-sm">
+          <span>{tState("error")}</span>
+          {onRetry ? (
+            <button type="button" onClick={onRetry} className="min-h-11 font-medium underline underline-offset-2">
+              {tState("retry")}
+            </button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  if (sites.rows.length === 0 && sites.failed === 0) {
+    return (
+      <section className="rounded-xl border bg-card px-4 py-3.5" aria-labelledby="company-sites-title">
+        {header}
+        <p className="mt-3 text-sm text-muted-foreground">{t("empty")}</p>
+      </section>
+    );
+  }
+
+  const reasonText = (reason: SiteReason) =>
+    reason.kind === "over"
+      ? t("reasonOver")
+      : reason.kind === "near"
+        ? t("reasonNear", { pct: formatPercent(reason.pct) })
+        : t("reasonOverdue", { count: reason.count, amount: eur(reason.amount.text) });
+
+  const owedCell = (row: CompanySiteRow) => {
+    const { all, overdueCount, overdueDays } = row.clientOwed;
+    if (overdueCount > 0) {
+      return (
+        <>
+          <b className={`${AMOUNT} font-semibold`} style={{ color: "var(--negative-ink)" }}>
+            {eur(all.text)}
+          </b>
+          {overdueDays !== null ? <span className={SUB}>{t("overdueDays", { days: overdueDays })}</span> : null}
+        </>
+      );
+    }
+    if (all.cents > 0) {
+      return (
+        <>
+          <span className={AMOUNT}>{eur(all.text)}</span>
+          <span className={SUB}>{t("notDue")}</span>
+        </>
+      );
+    }
+    return <span className={`${AMOUNT} text-muted-foreground`}>{eur(all.text)}</span>;
+  };
+
+  const refundCell = (refund: CompanySiteRow["refunds"]["company"]) => (
+    <>
+      <span className={`${AMOUNT} ${refund.count === 0 ? "text-muted-foreground" : ""}`}>{eur(refund.text)}</span>
+      {refund.count > 0 ? <span className={SUB}>{t("items", { count: refund.count })}</span> : null}
+    </>
+  );
+
+  const fundLines = (side: { above: FundSide | null; below: FundSide | null }) => (
+    <>
+      {side.above ? <span className={AMOUNT}>{t("above", { amount: eur(side.above.amount.text) })}</span> : null}
+      {side.below ? <span className={AMOUNT}>{t("below", { amount: eur(side.below.amount.text) })}</span> : null}
+    </>
+  );
+
+  const totals = tiles?.status === "ready" && sites.failed === 0 ? tiles.tiles : null;
+
+  return (
+    <section className="rounded-xl border bg-card px-4 py-3.5" aria-labelledby="company-sites-title" data-testid="company-sites">
+      {header}
+      {sites.failed > 0 ? (
+        <p role="status" className="mt-2 text-sm text-muted-foreground">
+          {t("failedRows", { count: sites.failed })}
+        </p>
+      ) : null}
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full border-collapse text-[13px]" aria-labelledby="company-sites-title">
+          <thead>
+            <tr className="border-b text-xs text-muted-foreground">
+              <th scope="col" className="pb-2 text-left align-bottom font-medium">
+                {t("colSite")}
+              </th>
+              {MONEY_COLS.map((col) => (
+                <th key={col.key} scope="col" className={`${col.width} pb-2 pl-2.5 text-right align-bottom font-medium`} data-money-col>
+                  {t(col.key)}
+                </th>
+              ))}
+              <th scope="col" className={`${PILL_COL} pb-2 pl-4 text-left align-bottom font-medium`}>
+                {t("colAttention")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {sites.rows.map((row) => {
+              const fill = row.budget ? Math.max(0, Math.min(100, row.budget.usedPct)) : 0;
+              return (
+                <tr key={row.id} className="border-b" data-site={row.id}>
+                  <th scope="row" className="py-2.5 pr-3.5 text-left align-top font-normal">
+                    <Name name={row.name} href={siteHref(row.id)} />
+                    {row.budget ? (
+                      <>
+                        <div className="relative mb-1 mt-2 h-1.5 rounded-full bg-muted" aria-hidden="true">
+                          <i className="absolute inset-y-0 left-0 rounded-full bg-foreground" style={{ width: `${fill}%` }} />
+                          <em className="absolute -inset-y-[3px] left-[90%] w-px bg-[var(--line-strong)]" />
+                        </div>
+                        <span className="block text-xs text-muted-foreground">
+                          {t("budgetLine", { pct: formatPercent(row.budget.usedPct), remaining: eur(row.budget.remaining.text) })}
+                        </span>
+                      </>
+                    ) : null}
+                  </th>
+                  <td className={CELL}>
+                    <span className={AMOUNT}>{eur(row.labor.text)}</span>
+                  </td>
+                  <td className={CELL}>{owedCell(row)}</td>
+                  <td className={CELL}>{refundCell(row.refunds.company)}</td>
+                  <td className={CELL}>{refundCell(row.refunds.bank)}</td>
+                  <td className={CELL} data-purse>
+                    <span className={AMOUNT}>{eur(row.purses.company.text)}</span>
+                    <span className={SUB}>{t("personalPurse", { amount: eur(row.purses.personal.text) })}</span>
+                  </td>
+                  <td className="py-2.5 pl-4 align-top text-left" data-reasons>
+                    {row.reasons.length > 0 ? (
+                      <ul className="flex flex-col items-start gap-1">
+                        {row.reasons.map((reason) => (
+                          <li
+                            key={reason.kind}
+                            className="rounded-xl px-2 py-1 text-xs font-semibold leading-snug [overflow-wrap:normal]"
+                            style={{ background: "var(--negative-tint)", color: "var(--negative-ink)" }}
+                          >
+                            {reasonText(reason)}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="text-muted-foreground">{t("fine")}</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+          {totals ? (
+            <tfoot>
+              <tr className="font-semibold" data-total>
+                <th scope="row" className="py-2.5 text-left align-top font-semibold">
+                  {t("totalSites", { count: sites.rows.length })}
+                </th>
+                <td className={CELL}>
+                  <span className={AMOUNT}>{eur(totals.labor.total.text)}</span>
+                </td>
+                <td className={CELL}>
+                  <span className={AMOUNT}>{eur(totals.clientOwed.total.text)}</span>
+                  <span className={SUB}>{t("totalOverdue", { amount: eur(totals.clientOwed.overdue.text) })}</span>
+                </td>
+                <td className={CELL}>
+                  <span className={AMOUNT}>{eur(totals.refunds.company.text)}</span>
+                  <span className={SUB}>{t("items", { count: totals.refunds.company.count })}</span>
+                </td>
+                <td className={CELL}>
+                  <span className={AMOUNT}>{eur(totals.refunds.bank.text)}</span>
+                  <span className={SUB}>{t("items", { count: totals.refunds.bank.count })}</span>
+                </td>
+                <td className={CELL} data-purse-total>
+                  {fundLines(totals.funds.company)}
+                  <span className="mt-1.5 block text-xs font-semibold">{t("personalHeading")}</span>
+                  <span className="block text-xs font-normal">{fundLines(totals.funds.personal)}</span>
+                </td>
+                <td />
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+      </div>
+    </section>
+  );
+}

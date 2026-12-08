@@ -1,0 +1,116 @@
+/**
+ * Rows of the table "Các công trình" on "Tổng quan công ty" (S3-WEB-17), from
+ * `sites[]` of GET /companies/<id>/overview. Every amount is the server's
+ * string with its cents; nothing is added here. Order (sprint-4 brief,
+ * design/company-overview §Row order): sites that need attention first (over
+ * budget, at least 90 % of it used, an overdue client invoice), then the
+ * larger "Lương chưa trả", then the name.
+ */
+import { NEAR_BUDGET_PCT, overviewCents, type OverviewAmount } from "./company-overview";
+
+export type SiteReason =
+  | { kind: "over" }
+  | { kind: "near"; pct: number }
+  | { kind: "overdue"; count: number; amount: OverviewAmount };
+
+export interface CompanySiteRow {
+  id: string;
+  name: string;
+  /** null for a site without a budget: no meter, no budget line. */
+  budget: { remaining: OverviewAmount; usedPct: number } | null;
+  labor: OverviewAmount;
+  clientOwed: { all: OverviewAmount; overdue: OverviewAmount; overdueCount: number; overdueDays: number | null };
+  refunds: { company: OverviewAmount & { count: number }; bank: OverviewAmount & { count: number } };
+  purses: { company: OverviewAmount; personal: OverviewAmount };
+  reasons: SiteReason[];
+}
+
+export type CompanySitesModel =
+  | { status: "ready"; rows: CompanySiteRow[]; failed: number }
+  | { status: "error" };
+
+class Unreadable extends Error {}
+
+function amount(value: unknown): OverviewAmount {
+  const cents = overviewCents(value);
+  if (cents === null) throw new Unreadable();
+  return { text: value as string, cents };
+}
+
+function count(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new Unreadable();
+  return value;
+}
+
+function counted(value: unknown): OverviewAmount & { count: number } {
+  const v = (value ?? {}) as Record<string, unknown>;
+  return { ...amount(v.total), count: count(v.count) };
+}
+
+function row(site: unknown): CompanySiteRow {
+  const s = (site ?? {}) as Record<string, Record<string, unknown> & unknown>;
+  if (typeof s.id !== "string" || typeof s.name !== "string") throw new Unreadable();
+  const b = s.budget as Record<string, unknown> | null | undefined;
+  const budget =
+    b && b.total !== null && b.total !== undefined
+      ? (() => {
+          if (typeof b.used_pct !== "number") throw new Unreadable();
+          return { remaining: amount(b.remaining), usedPct: b.used_pct };
+        })()
+      : null;
+  const owed = (s.client_owed ?? {}) as Record<string, Record<string, unknown>>;
+  const overdue = counted(owed.overdue);
+  const days = owed.overdue?.max_days;
+  if (days !== null && days !== undefined && typeof days !== "number") throw new Unreadable();
+  const refunds = (s.refunds ?? {}) as Record<string, unknown>;
+  const purses = (s.purses ?? {}) as Record<string, unknown>;
+  const labor = amount((s.labor_unpaid as Record<string, unknown> | undefined)?.total);
+
+  const reasons: SiteReason[] = [];
+  if (budget && budget.remaining.cents < 0) reasons.push({ kind: "over" });
+  else if (budget && budget.usedPct >= NEAR_BUDGET_PCT) reasons.push({ kind: "near", pct: budget.usedPct });
+  if (overdue.count > 0) reasons.push({ kind: "overdue", count: overdue.count, amount: { text: overdue.text, cents: overdue.cents } });
+
+  return {
+    id: s.id,
+    name: s.name,
+    budget,
+    labor,
+    clientOwed: {
+      all: amount(owed.all?.total),
+      overdue: { text: overdue.text, cents: overdue.cents },
+      overdueCount: overdue.count,
+      overdueDays: typeof days === "number" ? days : null,
+    },
+    refunds: { company: counted(refunds.company_owes), bank: counted(refunds.bank_owes) },
+    purses: { company: amount(purses.company), personal: amount(purses.personal) },
+    reasons,
+  };
+}
+
+/** Attention first, then the larger "Lương chưa trả", then the name. */
+export function compareSiteRows(a: CompanySiteRow, b: CompanySiteRow): number {
+  const attention = Number(b.reasons.length > 0) - Number(a.reasons.length > 0);
+  if (attention !== 0) return attention;
+  if (a.labor.cents !== b.labor.cents) return b.labor.cents - a.labor.cents;
+  return a.name.localeCompare(b.name);
+}
+
+export function companySites(answer: unknown): CompanySitesModel {
+  if (!answer || typeof answer !== "object") return { status: "error" };
+  const a = answer as Record<string, unknown>;
+  if (!Array.isArray(a.sites)) return { status: "error" };
+  const failed = Array.isArray(a.failed_sites) ? a.failed_sites.length : 0;
+  try {
+    const rows = a.sites.map(row).sort(compareSiteRows);
+    return { status: "ready", rows, failed };
+  } catch (e) {
+    if (e instanceof Unreadable) return { status: "error" };
+    throw e;
+  }
+}
+
+/** A name that breaks only at its spaces, never at a hyphen ("Ivry-sur-Seine" stays whole). */
+export function nameWords(name: string): string[] {
+  return name.split(" ").filter(Boolean);
+}

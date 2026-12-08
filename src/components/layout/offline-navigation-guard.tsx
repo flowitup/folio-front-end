@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LoaderCircle, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { requestLeave } from "@/hooks/use-unsaved-changes-guard";
 
 /**
  * The page a click on an app link would open, or null when the click is not a
@@ -37,6 +38,10 @@ export function internalTargetOf(event: MouseEvent, here: URL): string | null {
  * "Thử lại" opens the link once the browser is online again, "Đóng" returns to
  * the page on screen, which stays as it was. Clicks are read before React's
  * own handlers (capture on window), only while `navigator.onLine` is false.
+ * The click never reached the unsaved-input guard (B11, it listens on
+ * document), so "Thử lại" goes through that guard's own door, `requestLeave`:
+ * a form holding typed input asks "Rời trang này?" first, as the link would
+ * have online; with none, the move happens at once.
  */
 export function OfflineNavigationGuard() {
   const t = useTranslations("offlinePage");
@@ -74,7 +79,7 @@ export function OfflineNavigationGuard() {
     }
     const next = target;
     setTarget(null);
-    router.push(next);
+    requestLeave(() => router.push(next));
   }
 
   return (

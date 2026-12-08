@@ -2,10 +2,12 @@
  * J1-019 (po.md §7.1): offline, a click on an app link opens the Folio page "Mất mạng" with
  * "Thử lại", not the browser's error page. Online nothing changes; nothing is queued.
  */
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import vi_ from "@/messages/vi.json";
+import { useDirtySnapshot, useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -19,9 +21,26 @@ const DOCUMENTS = "/vi/projects/p1/documents";
 let online = true;
 const linkClick = vi.fn((e: React.MouseEvent) => e.preventDefault());
 
-function renderPage() {
+// A form page with the unsaved-input guard of B11 (S3-WEB-13), as a quote form uses it.
+function GuardedForm() {
+  const [name, setName] = useState("");
+  const unsaved = useDirtySnapshot(JSON.stringify([name]));
+  const guard = useUnsavedChangesGuard(unsaved.isDirty);
+  return (
+    <div {...unsaved.trackProps}>
+      <label>
+        Tên
+        <input value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      {guard.dialog}
+    </div>
+  );
+}
+
+function renderPage({ withForm = false }: { withForm?: boolean } = {}) {
   return render(
     <NextIntlClientProvider locale="vi" messages={vi_}>
+      {withForm ? <GuardedForm /> : null}
       <a href="#main-content">skip</a>
       <a href={INVOICES} onClick={linkClick}>
         Chi phí
@@ -97,6 +116,35 @@ describe("OfflineNavigationGuard (J1-019)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("'Thử lại' on a form with typed input asks 'Rời trang này?' first (B11); the link opens only on 'Rời đi'", async () => {
+    online = false;
+    renderPage({ withForm: true });
+    const input = screen.getByLabelText("Tên");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "Nguyễn Văn A" } });
+
+    fireEvent.click(screen.getByText("Chi phí"));
+    online = true;
+    fireEvent.click(screen.getByTestId("offline-page-retry"));
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask).toHaveTextContent("Rời trang này?");
+    expect(screen.queryByTestId("offline-page")).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(within(ask).getByRole("button", { name: "Ở lại" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Tên")).toHaveValue("Nguyễn Văn A");
+
+    online = false;
+    fireEvent.click(screen.getByText("Chi phí"));
+    online = true;
+    fireEvent.click(screen.getByTestId("offline-page-retry"));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Rời đi" }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(INVOICES);
   });
 
   it("'Đóng' and Escape return to the page on screen, which is not left", () => {

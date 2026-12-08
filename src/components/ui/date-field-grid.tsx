@@ -92,8 +92,11 @@ export function DateFieldGrid({
     ...(maxDate ? [{ after: maxDate }] : []),
   ];
 
+  // A set width on desktop (7 cells of 40 px): the popover is "w-auto" and a
+  // "w-full" table inside it measured 1 000 000 px wide in Chrome. Under
+  // 640 px the popover has its own width and the grid fills it.
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-[280px] flex-col gap-2 max-sm:w-full">
       <DayPicker
         mode="single"
         selected={value ? dayKeyToLocalDate(value) : undefined}

@@ -273,7 +273,7 @@ function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
     <table data-testid="site-block-client-docs" className="w-full border-collapse text-step-2">
       <thead>
         <tr className="text-left text-step-1 text-[var(--muted)]">
-          <th scope="col" className="py-[calc(6px/var(--zoom-here))] font-medium">
+          <th scope="col" className="py-[calc(6px/var(--zoom-here))] pr-[calc(12px/var(--zoom-here))] font-medium">
             {t("colDocument")}
           </th>
           <th scope="col" className="py-[calc(6px/var(--zoom-here))] text-right font-medium">
@@ -290,7 +290,7 @@ function ClientDocuments({ documents }: { documents: ClientDocumentView[] }) {
           const status = late ? "overdue" : d.status;
           return (
             <tr key={d.id} className="border-t border-[var(--line)] align-top">
-              <td className="py-[calc(8px/var(--zoom-here))]">
+              <td className="py-[calc(8px/var(--zoom-here))] pr-[calc(12px/var(--zoom-here))]">
                 <span className="block font-medium text-[var(--ink)]">{d.number}</span>
                 <span className="block text-step-1 text-[var(--muted)]">
                   {t("invoiceLine", { date: formatDate(d.issueDate) })}

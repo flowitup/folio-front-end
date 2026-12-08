@@ -232,8 +232,9 @@ export function Topbar() {
                 style={{ background: "var(--surface-2)", color: "var(--ink)", borderColor: "var(--line)" }}
               >
                 <span
-                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
-                  style={{ background: "var(--accent)" }}
+                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+                  // Ink on the accent fill: 6.5:1 (white was 2.7:1), as .btn-accent.
+                  style={{ background: "var(--accent)", color: "var(--ink)" }}
                 >
                   {(projectName ?? "P").charAt(0).toUpperCase()}
                 </span>
@@ -254,8 +255,12 @@ export function Topbar() {
                   className="flex items-center gap-2"
                 >
                   <span
-                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white"
-                    style={{ background: p.id === selectedProjectId ? "var(--accent)" : "var(--muted)" }}
+                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+                    style={
+                      p.id === selectedProjectId
+                        ? { background: "var(--accent)", color: "var(--ink)" }
+                        : { background: "var(--muted)", color: "white" }
+                    }
                   >
                     {projectDisplayName(p).charAt(0).toUpperCase()}
                   </span>
@@ -302,7 +307,7 @@ export function Topbar() {
                 type="button"
                 className="avatar ml-1"
                 title={userDisplayName(user)}
-                style={{ background: "var(--accent)", color: "white", cursor: "pointer" }}
+                style={{ background: "var(--accent)", color: "var(--ink)", cursor: "pointer" }}
               >
                 {initials}
               </button>

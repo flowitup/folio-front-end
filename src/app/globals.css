@@ -405,7 +405,9 @@ body {
   .stamp.accent {
     background: var(--accent-tint);
     border-color: #f1c8a3;
-    color: var(--accent-ink);
+    /* A shade darker than --accent-ink: 5.0:1 on the tint (4.3:1 failed AA
+       for the 11px label). */
+    color: #97501a;
   }
   .stamp.positive {
     background: var(--positive-tint);
@@ -415,7 +417,8 @@ body {
   .stamp.warning {
     background: var(--warning-tint);
     border-color: #e8d199;
-    color: #8e6418;
+    /* 4.9:1 on the tint (#8e6418 was 4.4:1, under AA for the 11px label). */
+    color: #875c10;
   }
   .stamp.negative {
     background: var(--negative-tint);

@@ -31,6 +31,17 @@ vi.mock("@/lib/api/task-api", () => ({
   fetchTasks: (...args: unknown[]) => mockFetchTasks(...args),
 }));
 
+// The site blocks (S3-WEB-18) fetch for themselves and link through
+// next-intl's navigation: here only the mount line is under test, the
+// rights it hands over.
+const mockSiteBlocks = vi.fn();
+vi.mock("@/components/dashboard/site-blocks", () => ({
+  SiteBlocks: (props: Record<string, unknown>) => {
+    mockSiteBlocks(props);
+    return <div data-testid="site-blocks-mount" />;
+  },
+}));
+
 const mockUseProject = vi.fn();
 vi.mock("@/context/ProjectContext", () => ({
   useProject: () => mockUseProject(),
@@ -705,5 +716,51 @@ describe("DashboardPage — (i) \"Chưa giải ngân\" follows the bank card (S3
     await screen.findByTestId("overview-money-panel");
     expect(screen.queryByTestId("bank-release-chart")).toBeNull();
     expect(screen.queryByRole("button", { name: TRIGGER })).toBeNull();
+  });
+});
+
+describe("DashboardPage — the site blocks are mounted (S3-WEB-18)", () => {
+  const site: Partial<Project> = { id: "p-1", name: "Villa", budget: 4000, company_id: "c-1" };
+  const lastProps = () => mockSiteBlocks.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+
+  it("an administrator of the site's company gets the blocks for the selected site, every right on", async () => {
+    mockUser = { permissions: MANAGER_PERMS, companies: [{ id: "c-1", role: "admin" }] };
+    mockUseProject.mockReturnValue({ selectedProject: site });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toEqual({
+      projectId: "p-1",
+      canViewBudget: true,
+      canViewLabor: true,
+      canViewClientInvoices: true,
+    });
+  });
+
+  it("a member without wage rights gets no block 1 and no client invoices", async () => {
+    mockUser = { permissions: [], companies: [{ id: "c-1", role: "member" }] };
+    mockUseProject.mockReturnValue({ selectedProject: { ...site, my_permissions: [] } });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toMatchObject({ canViewBudget: false, canViewLabor: false, canViewClientInvoices: false });
+  });
+
+  it("a pay reader sees the wages in full (block 1) but is not an administrator (no blocks 2 and 3)", async () => {
+    mockUser = { permissions: [], companies: [{ id: "c-1", role: "member" }] };
+    mockUseProject.mockReturnValue({ selectedProject: { ...site, my_permissions: ["project:view_pay"] } });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toMatchObject({ canViewLabor: true, canViewClientInvoices: false });
+  });
+
+  it("an administrator of another company is not handed this site's client invoices", async () => {
+    mockUser = { permissions: MANAGER_PERMS, companies: [{ id: "c-2", role: "admin" }] };
+    mockUseProject.mockReturnValue({ selectedProject: site });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toMatchObject({ canViewClientInvoices: false });
   });
 });

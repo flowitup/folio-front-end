@@ -32,6 +32,7 @@ import { OverviewAgenda } from "@/components/dashboard/overview-agenda";
 import { OverviewNeedsAction } from "@/components/dashboard/overview-needs-action";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
 import { SiteRemainingExplainer } from "@/components/explainer/site-remaining-explainer";
+import { SiteBlocks } from "@/components/dashboard/site-blocks";
 import { pursesFromSpentByPurseAndType, type SiteRemainingInput } from "@/lib/dashboard/site-remaining-explainer";
 import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
@@ -324,6 +325,17 @@ export default function DashboardPage() {
     can("project:view_pay", user?.permissions, selectedProject?.my_permissions) ||
     can("project:manage_invoices", user?.permissions, selectedProject?.my_permissions);
   const showMemberNote = Boolean(projectId) && !seesProjectMoney;
+  // "Bảng số liệu của công trình" (S3-WEB-18, po.md §17.2 rule 7). Block 1
+  // "Lương theo tháng": whoever reads the site's wages in full, the server's
+  // unrestricted labor scope (`labor_scope_for`: manage_labor or view_pay); a
+  // member's own-pay scope gets no block. Blocks 2 and 3: an administrator of
+  // the company that runs the site. The server still refuses what it refuses.
+  const canViewLabor =
+    can("project:manage_labor", user?.permissions, selectedProject?.my_permissions) ||
+    can("project:view_pay", user?.permissions, selectedProject?.my_permissions);
+  const canViewClientInvoices =
+    Boolean(selectedProject?.company_id) &&
+    isCompanyAdmin(user?.companies, selectedProject?.company_id, user?.permissions);
 
   const viewExpenseHref = projectId ? `/${locale}/projects/${projectId}/invoices` : null;
   const planningHref = projectId ? `/${locale}/projects/${projectId}/planning` : null;
@@ -511,6 +523,15 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      {projectId && (
+        <SiteBlocks
+          projectId={projectId}
+          canViewBudget={canViewBudget}
+          canViewLabor={canViewLabor}
+          canViewClientInvoices={canViewClientInvoices}
+        />
+      )}
     </div>
   );
 }

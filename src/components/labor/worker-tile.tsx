@@ -11,10 +11,11 @@
  *   - checked: filled background + primary border + reveals shift
  *     dropdown
  *
- * Uses the same personColor + personInitials helpers as the calendar
- * cell chips, so a given worker's color is identical across the
- * dialog tile, the calendar chip, and the worker list — recognition
- * reinforced everywhere.
+ * Uses the same workerColor helper as the calendar cell chips (role
+ * colour first, then the person's hash colour), so a given worker's
+ * color is identical across the dialog tile, the calendar chip, and the
+ * worker list — recognition reinforced everywhere. The colour is a dot
+ * beside the whole name (no initials avatar: J1-014, J2-021).
  *
  * Pure presentational. Parent (LogDayDialog, cook 3c) owns the
  * checked/shift_type/expanded state and supplies callbacks.
@@ -36,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { personColor, personInitials } from "@/lib/utils/person-color";
+import { workerColor } from "@/lib/utils/person-color";
 import type { ConflictGroup, ShiftType, Worker } from "@/types/labor";
 import { MAX_DAILY_AMOUNT } from "@/lib/numeric-bounds";
 import { MoneyInput } from "./money-input";
@@ -85,7 +86,6 @@ export function WorkerTile({
 }: WorkerTileProps) {
   const t = useTranslations("labor");
   const tTile = useTranslations("labor.logDayDialog.tile");
-  const colorKey = worker.person_id ?? worker.id;
   const displayName = worker.person_name ?? worker.name;
   const shiftLabels: Record<ShiftType, string> = {
     full: t("shiftFull"),
@@ -115,13 +115,15 @@ export function WorkerTile({
         aria-disabled={locked}
       >
         <div className="flex items-center gap-2 min-w-0">
+          {/* The worker's colour as a dot, the same colour as their calendar chip
+              (role colour first). No initials in white on a bright fill: they were
+              10 px at 2.5 to 3.5:1 (J1-014); the whole name is beside it. */}
           <span
-            className="text-[10px] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-medium text-white"
-            style={{ backgroundColor: personColor(colorKey) }}
+            className="inline-block size-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: workerColor(worker) }}
             aria-hidden="true"
-          >
-            {personInitials(displayName)}
-          </span>
+            data-testid={`worker-tile-dot-${worker.id}`}
+          />
           {/* The whole name, on two lines when the tile is narrow (390 px): never cut (J2-021). */}
           <span
             className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]"

@@ -3,12 +3,14 @@
  * (two per row at 390 px) wraps the name onto a second line instead of
  * cutting it as "Nguyễn Vă…". jsdom does not lay out, so the test checks the
  * classes that decide it: no truncation, wrapping allowed.
+ * J1-014: the tile's colour is a dot (no 10 px white initials on a bright fill).
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import viMessages from "@/messages/vi.json";
 import { WorkerTile } from "../worker-tile";
+import { personColor } from "@/lib/utils/person-color";
 import type { Worker } from "@/types/labor";
 
 const WORKER = {
@@ -46,3 +48,27 @@ describe("WorkerTile name (J2-021)", () => {
     expect(screen.getByRole("button", { name: /Đỗ Thanh Tùng Lâm/ })).toBeDefined();
   });
 });
+
+describe("WorkerTile colour (J1-014)", () => {
+  it("shows the worker's colour as a dot, with no initials text in white on a bright fill", () => {
+    const { container } = renderTile(WORKER);
+    const dot = screen.getByTestId("worker-tile-dot-w-1");
+    expect(dot.getAttribute("aria-hidden")).toBe("true");
+    expect(dot.textContent).toBe("");
+    // No initials anywhere on the tile (they were "NH" in 10 px white).
+    expect(container.textContent).not.toContain("NH");
+    expect(container.querySelector(".text-white")).toBeNull();
+    // Without a role: the person's hash colour, as the calendar chip.
+    expect(dot.style.backgroundColor).toBe(hexToRgb(personColor("w-1")));
+  });
+
+  it("uses the role's colour first, the same as the calendar chip", () => {
+    renderTile({ ...WORKER, role_color: "#5a7a4a" } as Worker);
+    expect(screen.getByTestId("worker-tile-dot-w-1").style.backgroundColor).toBe("rgb(90, 122, 74)");
+  });
+});
+
+function hexToRgb(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}

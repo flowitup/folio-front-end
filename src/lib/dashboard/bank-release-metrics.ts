@@ -65,6 +65,19 @@ export function computeBankReleaseMetrics(
 }
 
 /**
+ * The bank card's own figures: the credit against the API's drawn total
+ * (rule A, never below zero, on the cent). The card and its explainer
+ * ("Số này tính thế nào") both read the number from here, so the explainer's
+ * check compares its parts with the number the card shows.
+ */
+export function bankCardMetrics(
+  credit: number | null | undefined,
+  bankCredit: Pick<BankCreditMeta, "drawnTotal">
+): BankReleaseMetrics {
+  return computeBankReleaseMetrics(credit, Math.max(0, Math.round(bankCredit.drawnTotal * 100) / 100));
+}
+
+/**
  * A `released_funds` row created when a sales invoice (facture) is marked
  * paid: the customer's money. The backend tags it with the facture it came
  * from ("Khách đã trả (tự động)").

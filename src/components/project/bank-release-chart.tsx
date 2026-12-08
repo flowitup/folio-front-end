@@ -9,7 +9,7 @@ import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
 import { BankRemainingExplainer } from "@/components/explainer/bank-remaining-explainer";
 import {
-  computeBankReleaseMetrics,
+  bankCardMetrics,
   computeCustomerPayments,
   buildDrawSeries,
   type BankCreditMeta,
@@ -98,8 +98,8 @@ export function BankReleaseChart({
   const notBank = bankCredit.notBankMoney;
   // Drawn = the API's bank_credit_drawn_total (rule A): manual releases, bank
   // refunds and the client payments ticked "Ngân hàng đã hoàn cho khách".
-  const bankReleased = Math.max(0, Math.round(bankCredit.drawnTotal * 100) / 100);
-  const metrics = computeBankReleaseMetrics(credit, bankReleased);
+  // Same function as the explainer, so both read one number.
+  const metrics = bankCardMetrics(credit, bankCredit);
   // Under rule A a segment names its kind; before it, every release was one kind.
   const drawLabel = (draw: BankDraw) =>
     `${bankCredit.ruleA ? `${t(`drawKind.${draw.kind}`)} · ` : ""}${draw.number} · ${formatDate(draw.date)}`;

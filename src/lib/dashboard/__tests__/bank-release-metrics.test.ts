@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { Invoice } from "@/types/invoice";
 import {
+  bankCardMetrics,
   computeBankReleaseMetrics,
   computeCustomerPayments,
   buildDrawSeries,
@@ -501,5 +502,20 @@ describe("flag \"Không phải tiền NH\" — golden cases (po.md §14.8)", () 
     delete old.not_bank_money_at;
     expect(isNotBankMoney(old)).toBe(false);
     expect(readBankCreditMeta({ bank_credit_drawn_total: 1500, funds_released_total: 1500 }).notBankMoney).toBeNull();
+  });
+});
+
+describe("bankCardMetrics (the card's number, one derivation for card and explainer)", () => {
+  it("is the credit against the API's drawn total, on the cent", () => {
+    expect(bankCardMetrics(185000, { drawnTotal: 1500 }).remaining).toBe(183500);
+    expect(bankCardMetrics(50000, { drawnTotal: 2000.1 }).remaining).toBe(47999.9);
+  });
+  it("never counts a negative drawn total", () => {
+    const m = bankCardMetrics(1000, { drawnTotal: -5 });
+    expect(m.released).toBe(0);
+    expect(m.remaining).toBe(1000);
+  });
+  it("equals computeBankReleaseMetrics on the rounded drawn total", () => {
+    expect(bankCardMetrics(185000, { drawnTotal: 187000 })).toEqual(computeBankReleaseMetrics(185000, 187000));
   });
 });

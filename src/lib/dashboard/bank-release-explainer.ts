@@ -13,7 +13,7 @@
  */
 import type { Invoice } from "@/types/invoice";
 import {
-  computeBankReleaseMetrics,
+  bankCardMetrics,
   type BankCreditMeta,
 } from "@/lib/dashboard/bank-release-metrics";
 
@@ -77,9 +77,8 @@ export function buildBankExplainer(
     return { status: "error", reason: "missing" };
   }
 
-  // The figure exactly as the card computes it (bank-release-chart.tsx).
-  const drawn = Math.max(0, Math.round(bankCredit.drawnTotal * 100) / 100);
-  const metrics = computeBankReleaseMetrics(credit, drawn);
+  // The figure exactly as the card computes it: the same function.
+  const metrics = bankCardMetrics(credit, bankCredit);
   const resultCents = cents(metrics.remaining);
 
   const creditCents = cents(credit);

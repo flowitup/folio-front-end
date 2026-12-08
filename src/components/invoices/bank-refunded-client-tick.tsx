@@ -72,7 +72,7 @@ export function BankRefundedClientTick({ invoice, canTick, onUpdated }: BankRefu
 
   return (
     <div
-      className="rounded-[10px] border px-4 py-3"
+      className="rounded-md border px-4 py-3"
       style={{ borderColor: "var(--line)" }}
       data-testid="bank-refunded-client-tick"
     >
@@ -89,17 +89,17 @@ export function BankRefundedClientTick({ invoice, canTick, onUpdated }: BankRefu
           data-testid="bank-refunded-client-checkbox"
         />
         <div className="min-w-0 flex-1">
-          <label htmlFor={inputId} className="flex items-center gap-2 text-[14px] font-medium">
+          <label htmlFor={inputId} className="flex items-center gap-2 text-step-3 font-medium">
             {t("label")}
             {saving ? (
               <Loader2 size={14} className="animate-spin" style={{ color: "var(--muted)" }} aria-hidden />
             ) : null}
           </label>
-          <p id={helpId} className="mt-0.5 text-[12px]" style={{ color: "var(--muted)" }}>
+          <p id={helpId} className="mt-0.5 text-step-1" style={{ color: "var(--muted)" }}>
             {t("help")}
           </p>
           {caption ? (
-            <p className="mt-1 text-[12px]" style={{ color: "var(--ink-2)" }} data-testid="bank-refunded-client-caption">
+            <p className="mt-1 text-step-1" style={{ color: "var(--ink-2)" }} data-testid="bank-refunded-client-caption">
               {caption}
             </p>
           ) : null}
@@ -108,11 +108,11 @@ export function BankRefundedClientTick({ invoice, canTick, onUpdated }: BankRefu
       {failure ? (
         <div
           role="alert"
-          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[8px] px-3 py-2"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md px-3 py-2"
           style={{ background: "var(--paper-2)" }}
           data-testid="bank-refunded-client-error"
         >
-          <span className="text-[13px] font-medium">{failure === "offline" ? t("offline") : t("saveFailed")}</span>
+          <span className="text-step-2 font-medium">{failure === "offline" ? t("offline") : t("saveFailed")}</span>
           <Button
             type="button"
             variant="outline"

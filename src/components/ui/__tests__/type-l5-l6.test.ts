@@ -48,12 +48,23 @@ describe("L5 text sizes", () => {
   });
 
   it("floors the small sizes still written in code, without shrinking responsive ones", () => {
-    expect(css).toMatch(
-      /:is\(\[class\*="text-\[9"\], \[class\*="text-\[10"\], \[class\*="text-\[11"\]\):not\(\[class\*=":text-\["\]\) \{\s*font-size: 12px;/
+    const outside = css.match(
+      /\n:is\(\[class\*="text-\[9"\], \[class\*="text-\[10"\], \[class\*="text-\[11"\]\):not\((:is\([^)]*\))\) \{\s*font-size: 12px;/
     );
-    expect(css).toMatch(
-      /\.app-zoom :is\([^)]*\[class\*="text-\[12"\], \[class\*="text-\[13px"\]\):not\(\[class\*=":text-\["\]\) \{\s*font-size: calc\(12px \/ var\(--app-zoom\)\);/
+    const inside = css.match(
+      /\.app-zoom :is\([^)]*\[class\*="text-\[12"\], \[class\*="text-\[13px"\]\):not\((:is\([^)]*\))\) \{\s*font-size: calc\(12px \/ var\(--app-zoom\)\);/
     );
+    expect(outside).not.toBeNull();
+    expect(inside).not.toBeNull();
+    for (const skip of [outside![1], inside![1]]) {
+      // A breakpoint or state size keeps the element out of the floor …
+      for (const size of [":text-[1", ":text-[9", ":text-sm", ":text-base", ":text-lg", ":text-step"]) {
+        expect(skip).toContain(`[class*="${size}"]`);
+      }
+      // … but a state colour such as hover:text-[var(--ink)] does not.
+      expect(skip).not.toContain('[class*=":text-["]');
+      expect(skip).not.toContain(":text-[var");
+    }
   });
 
   it("labels, stamps and table headers are sentence case with no letter-spacing", () => {

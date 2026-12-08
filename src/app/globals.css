@@ -325,12 +325,14 @@ table.ledger th::first-letter,
    floor are drawn at 12 px on screen until each screen moves to the type
    steps: text-[9px] … text-[11.5px] everywhere, and inside the 0.9 content
    also text-[12px] … text-[13px] (11.7 px on screen). An element that also
-   sets a size for a breakpoint or a state (md:text-[15px]) is left alone, so
-   the floor never makes text smaller. Inline style sizes are not covered. */
-:is([class*="text-[9"], [class*="text-[10"], [class*="text-[11"]):not([class*=":text-["]) {
+   sets a size for a breakpoint or a state (md:text-[15px], lg:text-sm) is
+   left alone, so the floor never makes text smaller; a state colour
+   (hover:text-[var(--ink)]) does not count. Inline style sizes are not
+   covered. */
+:is([class*="text-[9"], [class*="text-[10"], [class*="text-[11"]):not(:is([class*=":text-[1"], [class*=":text-[2"], [class*=":text-[3"], [class*=":text-[4"], [class*=":text-[5"], [class*=":text-[6"], [class*=":text-[7"], [class*=":text-[8"], [class*=":text-[9"], [class*=":text-[calc"], [class*=":text-xs"], [class*=":text-sm"], [class*=":text-base"], [class*=":text-lg"], [class*=":text-xl"], [class*=":text-2xl"], [class*=":text-3xl"], [class*=":text-step"])) {
   font-size: 12px;
 }
-.app-zoom :is([class*="text-[9"], [class*="text-[10"], [class*="text-[11"], [class*="text-[12"], [class*="text-[13px"]):not([class*=":text-["]) {
+.app-zoom :is([class*="text-[9"], [class*="text-[10"], [class*="text-[11"], [class*="text-[12"], [class*="text-[13px"]):not(:is([class*=":text-[1"], [class*=":text-[2"], [class*=":text-[3"], [class*=":text-[4"], [class*=":text-[5"], [class*=":text-[6"], [class*=":text-[7"], [class*=":text-[8"], [class*=":text-[9"], [class*=":text-[calc"], [class*=":text-xs"], [class*=":text-sm"], [class*=":text-base"], [class*=":text-lg"], [class*=":text-xl"], [class*=":text-2xl"], [class*=":text-3xl"], [class*=":text-step"])) {
   font-size: calc(12px / var(--app-zoom));
 }
 

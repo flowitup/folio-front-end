@@ -81,12 +81,13 @@ export default async function AppLayout({
                   up, 52px tall, plus 8px air. Below lg nothing is zoomed, so the
                   spacer equals main's padding and an h-full page still fits. */}
               <div aria-hidden data-testid="mobile-end-spacer" className="h-[calc(132px+env(safe-area-inset-bottom,0px))] lg:hidden" />
+              {/* Desktop: the chat button (52px, 24px from the corner) covers the
+                  last 76px of the screen. Inside the zoom box this spacer follows
+                  a long page's end (a sibling of the h-full box sits under the
+                  first screen only): 76px plus 16px of air, in screen pixels, so
+                  divided by the zoom it is drawn at. */}
+              <div aria-hidden data-testid="desktop-end-spacer" className="hidden h-[calc(92px/var(--app-zoom))] lg:block" />
             </div>
-
-            {/* Desktop: the floating chat button (52px, 24px from the corner) covers the
-                last 76px of the screen; this unzoomed spacer lets the end of a long page
-                (the last row's delete button) scroll clear of it. */}
-            <div aria-hidden className="hidden h-[88px] lg:block" />
           </main>
         </div>
         <MobileBottomNav />

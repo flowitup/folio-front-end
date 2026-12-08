@@ -61,3 +61,41 @@ describe("app layout end spacer below lg", () => {
     expect(main?.className).not.toMatch(/(^|\s)pb-16(\s|$)/);
   });
 });
+
+/** The FAB's desktop offset (`lg:bottom-N`, a 4px Tailwind step) and size. */
+function fabDesktopGeometry() {
+  const src = readFileSync(path.resolve(__dirname, "../../../../components/chat/chat-fab.tsx"), "utf8");
+  const bottom = Number(/ lg:bottom-(\d+)(\s|")/.exec(src)?.[1]) * 4;
+  const height = Number(/ h-\[(\d+)px\]/.exec(src)?.[1]);
+  return { bottom, height };
+}
+
+describe("app layout end spacer on desktop (L0-01 a)", () => {
+  it("sits inside the zoom box after the page, so it follows a long page's end", async () => {
+    render(await AppLayout({ children: <p data-testid="page">page</p> }));
+    const zoom = document.querySelector("#main-content > .app-zoom");
+    const spacer = screen.getByTestId("desktop-end-spacer");
+    expect(zoom).not.toBeNull();
+    expect(spacer.parentElement).toBe(zoom);
+    expect(zoom?.lastElementChild).toBe(spacer);
+    // The page comes first: nothing of it is drawn after the spacer.
+    expect(screen.getByTestId("page").compareDocumentPosition(spacer)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    // No spacer outside the zoom box: one there sits under the first screen
+    // only, whatever the page's length.
+    expect(Array.from(document.getElementById("main-content")?.children ?? [])).toEqual([zoom]);
+  });
+
+  it("clears the chat button and 16px around it, in screen pixels through the zoom, from lg only", async () => {
+    render(await AppLayout({ children: <p>page</p> }));
+    const { bottom, height } = fabDesktopGeometry();
+    expect(bottom).toBe(24);
+    expect(height).toBe(52);
+    const clear = `${bottom + height + 16}px`;
+
+    const spacer = screen.getByTestId("desktop-end-spacer");
+    expect(spacer).toHaveClass(`h-[calc(${clear}/var(--app-zoom))]`, "hidden", "lg:block");
+    expect(spacer).toHaveAttribute("aria-hidden");
+  });
+});

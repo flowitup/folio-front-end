@@ -14,6 +14,7 @@ import { ChatProvider } from "@/context/ChatContext";
 import { ChatFab } from "@/components/chat/chat-fab";
 import { ChatDrawer } from "@/components/chat/chat-drawer";
 import { ZoomContent } from "@/components/layout/zoom-content";
+import { OfflineNavigationGuard } from "@/components/layout/offline-navigation-guard";
 
 export default async function AppLayout({
   children,
@@ -98,6 +99,8 @@ export default async function AppLayout({
             fixed offsets stay true. */}
         <ChatFab />
         <ChatDrawer />
+        {/* Offline, a click on an app link opens the "Mất mạng" page instead of the browser's error (J1-019). */}
+        <OfflineNavigationGuard />
       </div>
       </ChatProvider>
     </ProjectProvider>

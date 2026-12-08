@@ -31,6 +31,7 @@ vi.mock("@/context/ChatContext", () => ({
 }));
 vi.mock("@/components/chat/chat-fab", () => ({ ChatFab: () => null }));
 vi.mock("@/components/chat/chat-drawer", () => ({ ChatDrawer: () => null }));
+vi.mock("@/components/layout/offline-navigation-guard", () => ({ OfflineNavigationGuard: () => null }));
 
 import AppLayout from "../layout";
 

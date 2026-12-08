@@ -102,7 +102,8 @@ const REFUNDABLE_COMPANY_ON_DARK = "#f1c8a3";
 const REFUNDABLE_BANK_ON_DARK = "#9dc9e8";
 // Same bank hue darkened for the light purse card, where the on-ink tint would
 // wash out. Mirrors what `.stamp.accent` does for the company channel.
-const REFUNDABLE_BANK_INK = "#3d7ea6";
+// #2f6a8f: 5.87:1 on white, 5.21:1 on paper (#3d7ea6 was 4.44:1; L0-14 c).
+const REFUNDABLE_BANK_INK = "#2f6a8f";
 
 /** Most month bars in the spend timeline (5 years); older months are left out. */
 const MAX_MONTH_BARS = 60;
@@ -437,6 +438,9 @@ export function ExpensePursesSummary({
                 >
                   {t(`types.${type}`)}
                 </span>
+                {/* Keeps the type and the amount two words in the row's text,
+                    which its name must contain (L0-14 f); flex draws no space. */}
+                {" "}
                 <span
                   className="block h-[7px] flex-1 overflow-hidden rounded-full"
                   style={{ background: "var(--paper-2)" }}
@@ -544,6 +548,8 @@ export function ExpensePursesSummary({
                 <Building2 size={12} aria-hidden />
                 {t("summary.refundableByCompany")}
               </span>
+              {/* Label and amount stay two words in the row's text (L0-14 f). */}
+              {" "}
               <span className="num" style={{ color: REFUNDABLE_COMPANY_ON_DARK }}>
                 {formatEURWhole(refundableTotal)}
               </span>
@@ -563,6 +569,7 @@ export function ExpensePursesSummary({
                 <Landmark size={12} aria-hidden />
                 {t("summary.refundableByBank")}
               </span>
+              {" "}
               <span className="num" style={{ color: REFUNDABLE_BANK_ON_DARK }}>
                 {formatEURWhole(bankOutstandingTotal)}
               </span>

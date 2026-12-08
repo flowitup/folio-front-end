@@ -211,7 +211,8 @@ export function ExpenseTypeBreakdown({
                       : tick === 100
                         ? "translateX(-100%)"
                         : "translateX(-50%)",
-                  color: "var(--muted-2)",
+                  // --muted, 5.06:1 on paper (--muted-2 was 3.7:1; L0-14 d).
+                  color: "var(--muted)",
                 }}
               >
                 {tickFmt.format((scale * tick) / 100)}
@@ -317,7 +318,7 @@ export function ExpenseTypeBreakdown({
                 </span>
                 <span
                   className="num text-[11px]"
-                  style={{ color: "var(--muted-2)" }}
+                  style={{ color: "var(--muted)" }}
                   data-testid={`type-share-${row.type}`}
                 >
                   {sharePct}%

@@ -167,6 +167,16 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
     typeof (selectedProject as { progress?: number })?.progress === "number"
       ? (selectedProject as { progress?: number }).progress!
       : 0;
+  const selectedName = selectedProject ? projectDisplayName(selectedProject) : "";
+  const selectedPhaseLine =
+    selectedProject && (selectedPhase || selectedProgress > 0)
+      ? `${selectedPhase || "—"}${selectedProgress > 0 ? ` · ${formatShare(locale, selectedProgress * 100)}` : ""}`
+      : "";
+  // The switcher's name holds the text it shows (the project, then its phase
+  // line) before the action, so speech input can say what is on screen (L0-14 f).
+  const switcherLabel = selectedProject
+    ? [selectedName, selectedPhaseLine, tProjects("selectProject")].filter(Boolean).join(", ")
+    : tProjects("selectProject");
 
   // Switching the active project. If we're currently on a project-scoped
   // route (planning/labor/invoices), keep the same section but swap the id
@@ -233,7 +243,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={tProjects("selectProject")}
+                aria-label={switcherLabel}
                 className="card-paper-surface flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:border-[#c9bfa9] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
                 style={{ borderRadius: 12, cursor: "pointer" }}
               >
@@ -244,15 +254,20 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
                 <div className="min-w-0 flex-1">
                   <div
                     className="line-clamp-2 text-[13px] font-medium leading-snug"
-                    title={selectedProject ? projectDisplayName(selectedProject) : undefined}
+                    title={selectedProject ? selectedName : undefined}
                   >
-                    {selectedProject ? projectDisplayName(selectedProject) : tProjects("selectProject")}
+                    {selectedProject ? selectedName : tProjects("selectProject")}
                   </div>
-                  {selectedProject && (selectedPhase || selectedProgress > 0) && (
-                    <div className="num text-[11px]" style={{ color: "var(--muted)" }}>
-                      {selectedPhase || "—"}
-                      {selectedProgress > 0 ? ` · ${formatShare(locale, selectedProgress * 100)}` : ""}
-                    </div>
+                  {/* The space keeps the name and the phase line two words for
+                      tools that read the text without layout; between blocks it
+                      draws nothing. */}
+                  {selectedPhaseLine && (
+                    <>
+                      {" "}
+                      <div className="num text-[11px]" style={{ color: "var(--muted)" }}>
+                        {selectedPhaseLine}
+                      </div>
+                    </>
                   )}
                 </div>
                 <ChevronDown size={14} className="flex-shrink-0" style={{ color: "var(--muted)" }} />

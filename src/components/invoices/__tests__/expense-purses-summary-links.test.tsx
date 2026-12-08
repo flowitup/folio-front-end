@@ -115,3 +115,82 @@ describe("ExpensePursesSummary drill-downs", () => {
     expect(dial.textContent).not.toContain("-");
   });
 });
+
+/** Words as axe's label-content-name-mismatch compares them: letters and digits only. */
+function words(s: string): string[] {
+  return s
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** True when `text`'s words appear, in order and side by side, in `name`. */
+function nameHoldsText(name: string, text: string): boolean {
+  const n = words(name);
+  const t = words(text);
+  for (let i = 0; i + t.length <= n.length; i++) {
+    if (t.every((w, j) => n[i + j] === w)) return true;
+  }
+  return false;
+}
+
+describe("ExpensePursesSummary link names (L0-14 f)", () => {
+  it("each type row and refund row is named with the text it shows, read without layout", () => {
+    renderSummary();
+    const rows = [
+      ...screen.getAllByTestId(/^purse-type-row-/),
+      screen.getByTestId("refundable-by-company"),
+      screen.getByTestId("refundable-by-bank"),
+    ];
+    expect(rows.length).toBeGreaterThan(2);
+    for (const row of rows) {
+      const name = row.getAttribute("aria-label") ?? "";
+      // textContent ignores layout, as axe does: the label and the amount must
+      // not run together into one word ("labor300").
+      expect(nameHoldsText(name, row.textContent ?? ""), `${name} vs ${row.textContent}`).toBe(true);
+    }
+  });
+});
+
+/** WCAG contrast ratio of two #rrggbb colours. */
+function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("ExpensePursesSummary bank stamp contrast (L0-14 c)", () => {
+  it("prints the bank stamp in an ink that reaches 4.5:1 on white and on paper", () => {
+    render(
+      <ExpensePursesSummary
+        invoices={[
+          ...INVOICES,
+          inv({ id: "r", total_amount: 40, paid_by_personal: true, refundable_status: "refundable" }),
+        ]}
+        meta={META}
+        listHref="/en/projects/p1/invoices"
+        refundableHref="/en/billing/refundable-invoices?project=p1"
+        referenceDate={new Date(2026, 9, 16)}
+      />
+    );
+    const stamp = screen.getByTestId("personal-purse-refundable-bank");
+    // jsdom reports the inline colour as rgb(); back to hex for the ratio.
+    const hex =
+      "#" +
+      (stamp.style.color.match(/\d+/g) ?? [])
+        .map((n) => Number(n).toString(16).padStart(2, "0"))
+        .join("");
+    expect(hex).toBe("#2f6a8f");
+    expect(contrast(hex, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex, "#f5f1ea")).toBeGreaterThanOrEqual(4.5);
+  });
+});

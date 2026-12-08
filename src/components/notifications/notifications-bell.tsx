@@ -184,7 +184,9 @@ export function NotificationsBell() {
         <button
           type="button"
           className="btn btn-quiet relative"
-          aria-label={t("aria.bell")}
+          // The name holds the badge the button shows ("Thông báo: 3"), so
+          // speech input can say what is on screen (L0-14 f).
+          aria-label={badge ? `${t("aria.bell")}: ${badge}` : t("aria.bell")}
         >
           <Bell size={16} />
           {badge && (

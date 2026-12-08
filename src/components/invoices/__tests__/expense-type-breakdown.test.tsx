@@ -310,3 +310,15 @@ describe("ExpenseTypeBreakdown — whole-euro totals add up (expenses-invoices-2
     expect(txt("type-breakdown-total")).toContain("375€");
   });
 });
+
+describe("ExpenseTypeBreakdown — label contrast (L0-14 d)", () => {
+  it("draws axis ticks and share labels in --muted (5.06:1 on paper), never --muted-2 (3.7:1)", () => {
+    const { container } = render(<ExpenseTypeBreakdown company={COMPANY} personal={PERSONAL} />);
+    const texts = Array.from(container.querySelectorAll<HTMLElement>("[style]")).filter(
+      (el) => el.style.color && el.textContent?.trim()
+    );
+    expect(texts.length).toBeGreaterThan(3);
+    for (const el of texts) expect(el.style.color, el.textContent ?? "").not.toBe("var(--muted-2)");
+    expect(screen.getByTestId("type-share-labor").style.color).toBe("var(--muted)");
+  });
+});

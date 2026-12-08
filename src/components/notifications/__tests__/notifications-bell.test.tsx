@@ -174,6 +174,24 @@ describe("NotificationsBell — badge display", () => {
     expect(screen.getByText("2")).toBeDefined();
   });
 
+  it("names the bell with the badge it shows, so speech input can say it (L0-14 f)", async () => {
+    const items = [makeNotification("n1"), makeNotification("n2")];
+    mockFetch.mockResolvedValue({ items, attendance: [] });
+    render(<NotificationsBell />);
+    await flushTick();
+
+    const bell = screen.getByRole("button", { name: "notifications.aria.bell: 2" });
+    expect(bell.textContent?.trim()).toBe("2");
+  });
+
+  it("keeps the plain name when there is no badge", async () => {
+    mockFetch.mockResolvedValue({ items: [], attendance: [] });
+    render(<NotificationsBell />);
+    await flushTick();
+
+    expect(screen.getByRole("button", { name: "notifications.aria.bell" })).toBeDefined();
+  });
+
   it('shows "9" badge for exactly 9 notifications (boundary)', async () => {
     const items = Array.from({ length: 9 }, (_, i) => makeNotification(`n${i}`));
     mockFetch.mockResolvedValue({ items, attendance: [] });
@@ -216,7 +234,7 @@ describe("NotificationsBell — validate / reject attendance", () => {
     render(<NotificationsBell />);
     await flushTick();
     expect(screen.getByText("1")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "notifications.aria.bell" }));
+    fireEvent.click(screen.getByRole("button", { name: /^notifications\.aria\.bell/ }));
     await flushTick();
   }
 
@@ -282,7 +300,7 @@ describe("NotificationsBell — worker change requests", () => {
     render(<NotificationsBell />);
     await flushTick();
     expect(screen.getByText("1")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "notifications.aria.bell" }));
+    fireEvent.click(screen.getByRole("button", { name: /^notifications\.aria\.bell/ }));
     await flushTick();
   }
 
@@ -560,7 +578,7 @@ describe("NotificationsBell — activity feed", () => {
     mockFetch.mockResolvedValue({ items: [], attendance: [], events: [event("e1", false)] });
     render(<NotificationsBell />);
     await flushTick();
-    fireEvent.click(screen.getByRole("button", { name: "notifications.aria.bell" }));
+    fireEvent.click(screen.getByRole("button", { name: /^notifications\.aria\.bell/ }));
     await flushTick();
     await act(async () => {
       fireEvent.click(screen.getByText("Event e1"));
@@ -574,7 +592,7 @@ describe("NotificationsBell — activity feed", () => {
     mockFetch.mockResolvedValue({ items: [], attendance: [], events: [event("e1", false)] });
     render(<NotificationsBell />);
     await flushTick();
-    fireEvent.click(screen.getByRole("button", { name: "notifications.aria.bell" }));
+    fireEvent.click(screen.getByRole("button", { name: /^notifications\.aria\.bell/ }));
     await flushTick();
     await act(async () => {
       fireEvent.click(screen.getByText("Event e1"));
@@ -591,7 +609,7 @@ describe("NotificationsBell — activity feed", () => {
     });
     render(<NotificationsBell />);
     await flushTick();
-    fireEvent.click(screen.getByRole("button", { name: "notifications.aria.bell" }));
+    fireEvent.click(screen.getByRole("button", { name: /^notifications\.aria\.bell/ }));
     await flushTick();
     await act(async () => {
       fireEvent.click(screen.getByText("notifications.activity.markAllRead"));

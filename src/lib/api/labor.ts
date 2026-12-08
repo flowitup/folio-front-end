@@ -34,6 +34,10 @@ import type {
   LaborPaymentNoteListResponse,
   LaborMonthClosure,
   LaborMonthClosureListResponse,
+  OwedWorkersResponse,
+  PayMonthPayload,
+  PayMonthResponse,
+  PayMonthConflict,
 } from "@/types/labor";
 import { api, ApiError } from "@/lib/api/http";
 import { env } from "@/lib/config/env";
@@ -465,3 +469,36 @@ export async function fetchWorkerLaborExport(
     exportQuery(range, format, locale);
   return fetchExportFile(url, range, format);
 }
+
+// ─── "Trả cả tháng" (C2, S3-BE-2) ────────────────────────────────────────────
+
+/**
+ * Who is still owed for one month on this site (S3-BE-1, `?month=YYYY-MM`):
+ * the lines the "Trả cả tháng" confirmation is built from. Amounts are the
+ * server's strings; the confirmation sends them back unchanged.
+ */
+export async function fetchOwedWorkersForMonth(projectId: string, month: string): Promise<OwedWorkersResponse> {
+  return api.get<OwedWorkersResponse>(
+    buildUrl(`/projects/${encodeURIComponent(projectId)}/labor-owed-workers`, { month })
+  );
+}
+
+/**
+ * Pay the ticked workers of one month in one transaction (S3-BE-2,
+ * tl-be2-decision.md §4). 201 written; 200 `replayed` for the same key again.
+ * A 409 is read with `payMonthConflictOf`. Nothing is written by any other
+ * answer.
+ */
+export async function payMonth(projectId: string, payload: PayMonthPayload): Promise<PayMonthResponse> {
+  return api.post<PayMonthResponse>(`/projects/${encodeURIComponent(projectId)}/labor-payments/bulk`, payload);
+}
+
+/** The body of a 409 `stale_preview`, `nothing_to_pay` or `idempotency_key_reused`; null for any other error. */
+export function payMonthConflictOf(err: unknown): PayMonthConflict | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  const body = err.data as Partial<PayMonthConflict> | undefined;
+  const code = body?.error;
+  if (code !== "stale_preview" && code !== "nothing_to_pay" && code !== "idempotency_key_reused") return null;
+  return { ...body, error: code } as PayMonthConflict;
+}
+

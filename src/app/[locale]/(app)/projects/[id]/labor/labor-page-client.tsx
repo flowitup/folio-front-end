@@ -886,6 +886,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
           canManage={canManageInvoices}
           workers={workers}
           companyId={companyId}
+          projectName={projects.find((p) => p.id === projectId)?.name ?? ""}
           paymentsSummary={paymentsSummary}
           onReloadPaymentsSummary={loadPaymentsSummary}
         />

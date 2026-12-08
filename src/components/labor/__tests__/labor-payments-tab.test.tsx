@@ -133,6 +133,13 @@ vi.mock("../record-labor-payment-dialog", () => ({
     ) : null,
 }));
 
+// "Trả cả tháng" (S3-WEB-7) has its own test file; here only where it is mounted.
+vi.mock("../pay-month-dialog", () => ({
+  PayMonth: ({ month, siteName }: { month: string; siteName: string }) => (
+    <div data-testid="pay-month-entry" data-month={month} data-site={siteName} />
+  ),
+}));
+
 import { fetchLaborSummary, fetchLaborMonthlySummary, fetchLaborPaymentsSummary } from "@/lib/api/labor";
 import { fetchInvoicesWithMeta, updateInvoice } from "@/lib/api/invoice-api";
 
@@ -402,5 +409,20 @@ describe("LaborPaymentsTab — company/personal split caption under grand-total 
     await screen.findByTestId("row-w1");
 
     expect(screen.queryByTestId("payments-month-paid-split")).toBeNull();
+  });
+});
+
+describe("LaborPaymentsTab — \"Trả cả tháng\" entry (S3-WEB-7)", () => {
+  it("is mounted beside the record button for the viewed month, with the site's name", async () => {
+    render(<LaborPaymentsTab projectId="p1" canManage workers={WORKERS} projectName="Nhà 5 – Vitry" />);
+    const entry = await screen.findByTestId("pay-month-entry");
+    expect(entry).toHaveAttribute("data-month", "2026-07");
+    expect(entry).toHaveAttribute("data-site", "Nhà 5 – Vitry");
+  });
+
+  it("is not mounted for who may not record a payment", async () => {
+    render(<LaborPaymentsTab projectId="p1" canManage={false} workers={WORKERS} />);
+    await screen.findByTestId("row-w1");
+    expect(screen.queryByTestId("pay-month-entry")).toBeNull();
   });
 });

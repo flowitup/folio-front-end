@@ -12,6 +12,8 @@ import {
   expectedLines,
   tickedAfterRedraw,
   newIdempotencyKey,
+  amountOfCents,
+  samePayMonthContent,
 } from "@/lib/labor/pay-month";
 
 const w = (worker_id: string, owed: string, name = worker_id): OwedWorker => ({
@@ -96,5 +98,38 @@ describe("newIdempotencyKey", () => {
     const b = newIdempotencyKey();
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(a).not.toBe(b);
+  });
+});
+
+describe("amountOfCents and samePayMonthContent", () => {
+  it("writes integer cents back as the API's decimal string", () => {
+    expect(amountOfCents(871750)).toBe("8717.50");
+    expect(amountOfCents(5)).toBe("0.05");
+    expect(amountOfCents(0)).toBe("0.00");
+    expect(amountOfCents(120000)).toBe("1200.00");
+    expect(amountOfCents(-340)).toBe("-3.40");
+  });
+
+  const base = {
+    service_month: "2026-11-01",
+    issue_date: "2026-12-08",
+    payment_method_id: null,
+    expected: [
+      { worker_id: "w1", amount: "1200.00", description: "Sơn — tháng 11 năm 2026" },
+      { worker_id: "w2", amount: "517.50", description: "Lan — tháng 11 năm 2026" },
+    ],
+  };
+
+  it("keeps the key only for the same content", () => {
+    expect(samePayMonthContent(base, { ...base, expected: base.expected.map((l) => ({ ...l })) })).toBe(true);
+    expect(samePayMonthContent(base, { ...base, expected: base.expected.slice(1) })).toBe(false);
+    expect(samePayMonthContent(base, { ...base, issue_date: "2026-12-09" })).toBe(false);
+    expect(samePayMonthContent(base, { ...base, payment_method_id: "pm-1" })).toBe(false);
+    expect(
+      samePayMonthContent(base, {
+        ...base,
+        expected: [{ ...base.expected[0], amount: "1200.01" }, base.expected[1]],
+      }),
+    ).toBe(false);
   });
 });

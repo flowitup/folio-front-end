@@ -8,6 +8,7 @@
  * data orchestration (CLAUDE.md's 200-line modularization guidance).
  */
 
+import type { ReactNode } from "react";
 import { MonthPickerPopover } from "@/components/ui/month-picker";
 import { useLocale, useTranslations } from "next-intl";
 import { Calendar, ChevronDown, Loader2, Plus } from "lucide-react";
@@ -37,6 +38,8 @@ export interface LaborPaymentsWorkerTableProps {
   monthSplit?: { company: number; personal: number };
   reloadSignal: number;
   onOpenRecordDialog: () => void;
+  /** Drawn before "Ghi nhận thanh toán" for who may record a payment: "Trả cả tháng" (C2). */
+  payMonthAction?: ReactNode;
   onRecordPaymentForWorker: (workerId: string) => void;
   /** Viewed month's notes keyed by worker id. */
   notes?: Record<string, string>;
@@ -55,6 +58,7 @@ export function LaborPaymentsWorkerTable({
   monthSplit,
   reloadSignal,
   onOpenRecordDialog,
+  payMonthAction,
   onRecordPaymentForWorker,
   notes,
   onEditNoteForWorker,
@@ -80,6 +84,7 @@ export function LaborPaymentsWorkerTable({
               <ChevronDown size={14} aria-hidden="true" style={{ color: "var(--muted)", marginLeft: 2 }} />
             </button>
           </MonthPickerPopover>
+          {canManage && payMonthAction}
           {canManage && (
             <Button type="button" size="sm" onClick={onOpenRecordDialog}>
               <Plus className="h-4 w-4" />

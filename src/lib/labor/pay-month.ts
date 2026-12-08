@@ -9,7 +9,7 @@
  * - One idempotency key per opening of the confirmation; the same key on a
  *   retry, and after a `stale_preview` redraw.
  */
-import type { OwedWorker, PayMonthLine } from "@/types/labor";
+import type { OwedWorker, PayMonthLine, PayMonthPayload } from "@/types/labor";
 
 /**
  * Integer cents of a server amount ("1200.00", "8717.5", "-3.40"), read as
@@ -90,4 +90,40 @@ export function newIdempotencyKey(): string {
   b[8] = (b[8] & 0x3f) | 0x80;
   const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/** Integer cents written back as the API's decimal string: 871750 → "8717.50", 5 → "0.05". */
+export function amountOfCents(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(Math.trunc(cents));
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+}
+
+/** The part of a bulk body the idempotency key stands for: everything but the key. */
+export type PayMonthContent = Omit<PayMonthPayload, "idempotency_key">;
+
+/**
+ * True when two bodies would write the same set (same month, date, method and
+ * lines, in the same order). The confirmation keeps its key only for the same
+ * content: after a failed send, a changed tick, date or method gets a new key,
+ * because the server answers 409 `idempotency_key_reused` to the same key with
+ * other content.
+ */
+export function samePayMonthContent(a: PayMonthContent, b: PayMonthContent): boolean {
+  if (
+    a.service_month !== b.service_month ||
+    a.issue_date !== b.issue_date ||
+    a.payment_method_id !== b.payment_method_id ||
+    a.expected.length !== b.expected.length
+  ) {
+    return false;
+  }
+  return a.expected.every((line, i) => {
+    const other = b.expected[i];
+    return (
+      line.worker_id === other.worker_id &&
+      line.amount === other.amount &&
+      (line.description ?? "") === (other.description ?? "")
+    );
+  });
 }

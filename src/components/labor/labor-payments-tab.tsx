@@ -22,6 +22,7 @@ import { useLaborPaymentsData } from "@/components/labor/use-labor-payments-data
 import { LaborPaymentsWorkerTable } from "@/components/labor/labor-payments-worker-table";
 import { UnassignedLaborInvoices } from "@/components/labor/unassigned-labor-invoices";
 import { RecordLaborPaymentDialog } from "@/components/labor/record-labor-payment-dialog";
+import { PayMonth } from "@/components/labor/pay-month-dialog";
 import { LaborPaymentNoteDialog } from "@/components/labor/labor-payment-note-dialog";
 import { useLaborPaymentNotes } from "@/components/labor/use-labor-payment-notes";
 import { formatMonthName } from "@/lib/utils/formatters";
@@ -36,6 +37,8 @@ export interface LaborPaymentsTabProps {
   /** The project's company id — enables the optional payment-method picker
    *  in the record dialog (methods are company-scoped). Null/omitted hides it. */
   companyId?: string | null;
+  /** The site's name, for the "Trả cả tháng" title. */
+  projectName?: string;
   /** Share the payments-summary fetch with a parent (labor/page.tsx lifts
    *  it so the Summary tab's Paid column and this tab don't each fetch it
    *  independently). Omit both to keep this tab fully self-contained. */
@@ -68,6 +71,7 @@ export function LaborPaymentsTab({
   canManage,
   workers,
   companyId,
+  projectName = "",
   paymentsSummary,
   onReloadPaymentsSummary,
 }: LaborPaymentsTabProps) {
@@ -146,6 +150,18 @@ export function LaborPaymentsTab({
         monthSplit={{ company: bucket?.company_paid ?? 0, personal: bucket?.personal_paid ?? 0 }}
         reloadSignal={reloadSignal}
         onOpenRecordDialog={() => setRecordDialog({ open: true, worker: null })}
+        payMonthAction={
+          canManage && month ? (
+            <PayMonth
+              projectId={projectId}
+              month={month}
+              siteName={projectName}
+              companyId={companyId}
+              reloadSignal={reloadSignal}
+              onPaid={() => void handleRecordSaved()}
+            />
+          ) : null
+        }
         onRecordPaymentForWorker={(workerId) => {
           // A worker missing from the list (e.g. deactivated, on an older
           // list) is still owed this row's money: build it from the row so

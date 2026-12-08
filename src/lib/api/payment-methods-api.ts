@@ -33,6 +33,11 @@ export type PaymentMethod = {
   isCompanyPayment: boolean;
   /** True when invoices paid with this method are counted as personal spend. Mutually exclusive with isCompanyPayment. */
   isPersonalPayment: boolean;
+  /**
+   * The company's "Mặc định khi trả lương" (po.md §2.2, S3-BE-2): preselected
+   * in the wage payment dialogs only. False when the server does not send it.
+   */
+  isDefault?: boolean;
 };
 
 // Raw snake_case shape from the BE
@@ -45,6 +50,7 @@ interface PaymentMethodRaw {
   usage_count: number;
   is_company_payment: boolean;
   is_personal_payment: boolean;
+  is_default?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,6 +90,7 @@ function mapPaymentMethod(raw: PaymentMethodRaw): PaymentMethod {
     usageCount: raw.usage_count,
     isCompanyPayment: raw.is_company_payment ?? false,
     isPersonalPayment: raw.is_personal_payment ?? false,
+    isDefault: raw.is_default === true,
   };
 }
 

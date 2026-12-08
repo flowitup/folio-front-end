@@ -16,23 +16,52 @@
   --paper-2: #efe9de;
   --ink: #1a1a1a;
   --ink-2: #2c2a26;
-  /* Text tokens meet WCAG AA: --muted 4.9:1 on paper (was #8a8479, 3.3:1),
-     --muted-2 3.3:1 for chart ticks and secondary glyphs (was #b8b1a4, 1.9:1). */
-  --muted: #6b665d;
+  /* Colour values follow design-spec §1.1 (light column; the web has no dark
+     mode). Today's names keep their place; the keys marked "new" there are
+     added below. Text tokens meet WCAG AA: --muted 5.8:1 on paper, 6.5:1 on
+     card. --muted-2 3.3:1 is for chart ticks and glyphs, never for text. */
+  --muted: #625d54;
   --muted-2: #8a8479;
   --line: #e3dccd;
   --line-2: #d6cdbb;
+  /* Edge of a control on a card (outline buttons, inputs): 3.5:1 on card,
+     3.2:1 on paper. */
+  --line-strong: #8f877a;
   --card-paper: #ffffff;
+  /* The orange fill is 2.7:1 on white: decoration and fills only. Text on it
+     is --on-accent (ink, 6.5:1), never white. */
   --accent: #e8843c;
-  /* Accent as text: 4.6:1 on paper (the fill #e8843c is 2.4:1, decoration only). */
-  --accent-ink: #a35a1f;
+  --on-accent: #1a1a1a;
+  /* Orange text and links: 5.4:1 on paper, 5.0:1 on its tint. */
+  --accent-ink: #97501a;
   --accent-tint: #fbe7d4;
+  /* Fills (dots, bars, small marks). Text on a tint uses the matching *-ink. */
   --positive: #5a7a4a;
   --positive-tint: #e6ecdc;
+  --positive-ink: #3f6131;
   --warning: #c98e2b;
   --warning-tint: #f5e9cf;
+  --warning-ink: #875c10;
   --negative: #b3543d;
   --negative-tint: #f3dccf;
+  --negative-ink: #9e3f2a;
+
+  /* The dark money band (hero) and its parts. */
+  --hero: #1a1a1a;
+  --hero-tile: #2c2a26;
+  --hero-track: #3a3631;
+  --hero-ink: #f5f1ea;
+  --hero-muted: #b5ada0;
+  --hero-line: #45403a;
+
+  /* Chart series (mockup --s1 to --s3) and grid. Blue lives only in charts. */
+  --series-1: #dd7630;
+  --series-2: #3b6ea5;
+  --series-3: #8c8478;
+  --chart-grid: #ece6da;
+
+  /* Behind dialogs and sheets. */
+  --scrim: rgba(26, 26, 26, 0.42);
 
   /* chat (Messenger look) */
   --chat-blue: #0084ff;
@@ -49,7 +78,7 @@
   --radius-pill: 999px;
 
   /* shadows (very soft) */
-  --shadow-card: 0 1px 0 rgba(26, 26, 26, 0.02), 0 8px 24px -16px rgba(26, 26, 26, 0.08);
+  --shadow-card: 0 1px 0 rgba(26, 26, 26, 0.03), 0 10px 28px -18px rgba(26, 26, 26, 0.18);
   --shadow-task: 0 4px 12px -6px rgba(0, 0, 0, 0.12);
   --shadow-focus: 0 0 0 3px rgba(26, 26, 26, 0.35);
 
@@ -129,6 +158,24 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* design-spec §1.1 keys, as utilities (text-positive-ink, border-line-strong…) */
+  --color-line-strong: var(--line-strong);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-positive-ink: var(--positive-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-negative-ink: var(--negative-ink);
+  --color-hero: var(--hero);
+  --color-hero-tile: var(--hero-tile);
+  --color-hero-track: var(--hero-track);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-chart-grid: var(--chart-grid);
+  --color-scrim: var(--scrim);
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: var(--radius);
@@ -422,25 +469,26 @@ body {
   .stamp.accent {
     background: var(--accent-tint);
     border-color: #f1c8a3;
-    /* A shade darker than --accent-ink: 5.0:1 on the tint (4.3:1 failed AA
-       for the 11px label). */
-    color: #97501a;
+    /* 5.0:1 on the tint. */
+    color: var(--accent-ink);
   }
   .stamp.positive {
     background: var(--positive-tint);
     border-color: #d2deb8;
-    color: #4a6a3a;
+    /* 5.9:1 on the tint. */
+    color: var(--positive-ink);
   }
   .stamp.warning {
     background: var(--warning-tint);
     border-color: #e8d199;
-    /* 4.9:1 on the tint (#8e6418 was 4.4:1, under AA for the 11px label). */
-    color: #875c10;
+    /* 4.9:1 on the tint. */
+    color: var(--warning-ink);
   }
   .stamp.negative {
     background: var(--negative-tint);
     border-color: #e6c0ad;
-    color: #8a3924;
+    /* 5.0:1 on the tint. */
+    color: var(--negative-ink);
   }
 
   /* Phase ribbon */

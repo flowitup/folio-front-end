@@ -67,6 +67,14 @@ describe("SiteRemainingExplainer (Còn lại để chi, Vitry)", () => {
     expect(screen.queryByTestId("site-explainer-equation")).toBeNull();
   });
 
+  it("the (i) is 32 px, hit at 40 px, and at 44 px under 640 px (32 + 2 × 4, 32 + 2 × 6)", () => {
+    renderIt(vitry);
+    const cls = screen.getByRole("button", { name: "Số này tính thế nào: Còn lại để chi" }).className;
+    expect(cls).toContain("size-[calc(32px/var(--zoom-here))]");
+    expect(cls).toContain("before:-inset-[calc(4px/var(--zoom-here))]");
+    expect(cls).toContain("max-sm:before:-inset-[calc(6px/var(--zoom-here))]");
+  });
+
   it("no budget: no (i) at all (rule 8)", () => {
     renderIt({ ...vitry, budget: { ...vitry.budget, usesBudget: false } });
     expect(screen.queryByRole("button", { name: /Số này tính thế nào/ })).toBeNull();

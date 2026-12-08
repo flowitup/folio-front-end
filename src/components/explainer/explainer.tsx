@@ -139,9 +139,9 @@ export function Explainer({
             "inline-flex shrink-0 items-center justify-center rounded-[calc(8px/var(--zoom-here))] text-[var(--accent-ink)] outline-none transition-colors hover:bg-[var(--accent-tint)] focus-visible:ring-2 focus-visible:ring-[var(--accent-ink)] data-[state=open]:ring-2 data-[state=open]:ring-[var(--ink)]",
             variant === "labelled"
               ? "h-[calc(32px/var(--zoom-here))] gap-[calc(6px/var(--zoom-here))] px-[calc(10px/var(--zoom-here))] text-step-2 font-medium whitespace-nowrap"
-              : // 32 px drawn, 40 px to hit (D3 `web-explainers`): the ring of
-                // 4 px around it belongs to the button.
-                "relative size-[calc(32px/var(--zoom-here))] rounded-full before:absolute before:-inset-[calc(4px/var(--zoom-here))] before:rounded-full before:content-['']",
+              : // 32 px drawn, 40 px to hit (D3 `web-explainers`), 44 px under
+                // 640 px: the ring of 4 px (6 px) around it belongs to the button.
+                "relative size-[calc(32px/var(--zoom-here))] rounded-full before:absolute before:-inset-[calc(4px/var(--zoom-here))] max-sm:before:-inset-[calc(6px/var(--zoom-here))] before:rounded-full before:content-['']",
             className
           )}
         >

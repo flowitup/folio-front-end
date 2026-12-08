@@ -122,3 +122,40 @@ describe("OverviewTypeMinis links and values", () => {
     expect(container.querySelector("[data-href]")).toBeNull();
   });
 });
+
+describe("OverviewTypeMinis value labels over the trend line (L0-07 a)", () => {
+  it("paints each value label after the trend line and its dots, with a card-coloured halo", () => {
+    const b = buckets([2900, 0, 0]);
+    // Close values: the line runs between neighbouring labels.
+    b[0].monthly[3] = { key: "2026-07", total: 1000, count: 1, credited: 0, creditCount: 0 };
+    b[0].monthly[4] = { key: "2026-08", total: 1100, count: 1, credited: 0, creditCount: 0 };
+    b[0].monthly[5] = { key: "2026-09", total: 800, count: 1, credited: 0, creditCount: 0 };
+    renderMinis("vi", b);
+
+    const label = screen.getByTestId("overview-type-value-labor-2026-08");
+    const svg = label.closest("svg")!;
+    const line = svg.querySelector("polyline")!;
+    const dots = svg.querySelectorAll("circle");
+    expect(dots.length).toBeGreaterThan(0);
+    for (const node of [line, ...Array.from(dots)]) {
+      expect(node.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(label.getAttribute("stroke")).toBe("var(--card-paper)");
+    expect(label.getAttribute("stroke-width")).toBe("3");
+    expect(label.getAttribute("paint-order")).toBe("stroke");
+    expect(label.getAttribute("fill")).toBe("var(--muted)");
+  });
+
+  it("keeps the month hit areas painted last, over the labels", () => {
+    const b = buckets([1200, 0, 0]);
+    b[0].monthly[5] = { key: "2026-09", total: 1200, count: 2, credited: 0, creditCount: 0 };
+    render(
+      <NextIntlClientProvider locale="en" messages={MESSAGES.en}>
+        <OverviewTypeMinis buckets={b} viewExpenseHref="/en/projects/p1/invoices" />
+      </NextIntlClientProvider>
+    );
+    const label = screen.getByTestId("overview-type-value-labor-2026-09");
+    const hit = screen.getByTestId("overview-type-bar-labor-2026-09");
+    expect(label.compareDocumentPosition(hit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

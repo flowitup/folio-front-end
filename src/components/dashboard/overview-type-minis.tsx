@@ -205,24 +205,6 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
                     {monthTick(p.key)}
                   </text>
                 ))}
-                {/* The month values, readable without hovering where they fit. */}
-                {bucket.monthly.map((p, i) => {
-                  const y = valueY.get(i);
-                  return y !== undefined ? (
-                    <text
-                      key={`${p.key}-val`}
-                      x={midX(i)}
-                      y={y.toFixed(1)}
-                      textAnchor="middle"
-                      fontSize={VALUE_FONT}
-                      fill="var(--muted)"
-                      aria-hidden="true"
-                      data-testid={`overview-type-value-${bucket.type}-${p.key}`}
-                    >
-                      {valueLabels[i]!.text}
-                    </text>
-                  ) : null;
-                })}
                 <polyline
                   points={trendPoints}
                   fill="none"
@@ -235,6 +217,30 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
                 {heights.map((h, i) => (
                   <circle key={`${bucket.monthly[i].key}-dot`} cx={midX(i)} cy={(BASELINE_Y - h).toFixed(1)} r={2.75} fill="var(--ink)" stroke="var(--card-paper)" strokeWidth={1.5} />
                 ))}
+                {/* The month values, readable without hovering where they fit.
+                    Painted over the trend line with a 3px halo in the card
+                    colour, so the line never runs through a figure (L0-07 a). */}
+                {bucket.monthly.map((p, i) => {
+                  const y = valueY.get(i);
+                  return y !== undefined ? (
+                    <text
+                      key={`${p.key}-val`}
+                      x={midX(i)}
+                      y={y.toFixed(1)}
+                      textAnchor="middle"
+                      fontSize={VALUE_FONT}
+                      fill="var(--muted)"
+                      stroke="var(--card-paper)"
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      paintOrder="stroke"
+                      aria-hidden="true"
+                      data-testid={`overview-type-value-${bucket.type}-${p.key}`}
+                    >
+                      {valueLabels[i]!.text}
+                    </text>
+                  ) : null;
+                })}
                 {/* Invisible per-month hit areas (painted last = on top) so the
                     target is the full column, not just the thin bar. Each opens
                     that type's expenses of that month. */}

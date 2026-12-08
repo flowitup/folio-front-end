@@ -194,6 +194,9 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   if (!keyRef.current) keyRef.current = newIdempotencyKey();
   // The body last sent: "Thử lại" sends exactly it again, under the same key.
   const lastSent = useRef<PayMonthPayload | null>(null);
+  // A send of this opening got no answer or an error answer: the server may have written that
+  // set. Kept for the whole opening, even after a later 409 for another body.
+  const unsure = useRef(false);
   const pendingRef = useRef(false);
 
   const [lines, setLines] = useState<OwedWorker[] | null>(null);
@@ -264,9 +267,11 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   function handleOpenChange(next: boolean) {
     // Nothing closes the confirmation while the post runs: its answer must be shown.
     if (!next && pendingRef.current) return;
-    // Closed after a send that got no answer (or a failure): the server may have written the
-    // set, so the page reads the month again; otherwise "Ghi nhận thanh toán" could pay twice.
-    if (!next && lastSent.current) {
+    // Closed after a send that got no answer (or an error answer), even if a later send of this
+    // opening got a 409: the server may have written that set, so the page reads the month
+    // again; otherwise "Ghi nhận thanh toán" could pay the same wages twice.
+    if (!next && unsure.current) {
+      unsure.current = false;
       lastSent.current = null;
       onPaid();
     }
@@ -287,6 +292,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
     try {
       const res = await payMonth(projectId, body);
       lastSent.current = null;
+      unsure.current = false;
       pendingRef.current = false;
       // 201 and 200 `replayed` read the same, once: what the server wrote.
       toast.success(t("doneToast", { ...words, count: res.count, amount: formatMoney(res.total) }));
@@ -297,6 +303,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
       const conflict = payMonthConflictOf(err);
       if (conflict?.error === "nothing_to_pay") {
         lastSent.current = null;
+        unsure.current = false;
         toast.info(t("nothingOwed", words));
         onPaid();
         close();
@@ -318,7 +325,8 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
         setNotice("stale");
         void load("redraw", shown);
       } else {
-        // No row was written by this call; "Thử lại" sends the same body under the same key.
+        // "Thử lại" sends the same body under the same key, so it can never pay twice.
+        unsure.current = true;
         setNotice(isOffline(err) ? "offline" : "failed");
       }
     } finally {

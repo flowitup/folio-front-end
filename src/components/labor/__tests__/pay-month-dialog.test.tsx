@@ -348,6 +348,24 @@ describe("PayMonth key and answers", () => {
     expect(payMock).toHaveBeenCalledTimes(1);
   });
 
+  it("a send without an answer, then a changed tick answered by stale_preview, then 'Hủy': the tab still reads the month again", async () => {
+    // The first set may have been written; the 409 for the second body must not hide that.
+    const binh = worker("w-binh", "Trần Văn Bình", "300.00");
+    payMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(conflict("stale_preview", [binh]));
+    renderPayMonth();
+    const dialog = await openDialog();
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    await within(dialog).findByTestId("pay-month-offline");
+    fireEvent.click(within(dialog).getAllByRole("checkbox")[1]);
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    expect(await within(dialog).findByTestId("pay-month-stale")).toBeInTheDocument();
+    expect(sent(1).idempotency_key).not.toBe(sent(0).idempotency_key);
+    expect(onPaid).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "labor.cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("pay-month-dialog")).toBeNull());
+    expect(onPaid).toHaveBeenCalledTimes(1);
+  });
+
   it("closed with 'Hủy' before any send, the tab is not read again", async () => {
     renderPayMonth();
     const dialog = await openDialog();

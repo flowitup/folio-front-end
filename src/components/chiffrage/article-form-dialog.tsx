@@ -134,7 +134,9 @@ export function ArticleFormDialog({
                 onCreateRoom={onCreateRoom}
               />
             </div>
-            {onCreatePhase ? (
+            {/* Only a poste that has stages shows the picker (po.md §15.3 check 4): a poste
+                without stages looks as before; its first stage comes from the Layers dialog. */}
+            {onCreatePhase && (phaseOptions.length > 0 || article?.phase_id) ? (
               <div className="space-y-2">
                 <Label id="article-phase-label" htmlFor="article-phase">
                   {t("phase")}

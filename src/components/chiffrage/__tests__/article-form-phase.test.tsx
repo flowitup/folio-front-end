@@ -1,7 +1,8 @@
 /**
  * The stage (giai đoạn) picker of the item form: a new item starts in the
- * stage the list is filtered on, and posts without stages send no phase_id
- * (older backends refused the unknown field).
+ * stage the list is filtered on, and a poste without stages shows no picker
+ * (po.md §15.3 check 4) and sends no phase_id (older backends refused the
+ * unknown field).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -52,9 +53,9 @@ describe("ArticleFormDialog stage", () => {
     expect(onSubmit.mock.calls[0][0].phase_id).toBe("g1");
   });
 
-  it("sends no phase_id for a poste without stages", async () => {
+  it("shows no stage picker and sends no phase_id for a poste without stages", async () => {
     const { onSubmit, user } = renderDialog();
-    expect(screen.getByTestId("phase-select-trigger").textContent).toContain("noPhase");
+    expect(screen.queryByTestId("phase-select-trigger")).toBeNull();
     await user.type(screen.getByLabelText("articleName"), "Plinthe");
     await user.click(screen.getByRole("button", { name: "create" }));
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("phase_id");

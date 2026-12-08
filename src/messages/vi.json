@@ -3971,6 +3971,31 @@
       "noneClosed": "Chưa tháng nào chốt. Tháng đã chốt sẽ có dấu <lock></lock>.",
       "someClosed": "Tháng có dấu <lock></lock> đã chốt.",
       "empty": "Chưa có lương nào trên công trình này."
+    },
+    "client": {
+      "title": "Khách hàng & hóa đơn",
+      "subtitle": "{client} · đơn vị: euro, có thuế (TTC) · đến {date}",
+      "subtitleNoClient": "Đơn vị: euro, có thuế (TTC) · đến {date}",
+      "open": "Mở Báo giá & hóa đơn",
+      "loading": "Đang tải hóa đơn của công trình",
+      "accepted": "Báo giá đã chấp nhận: {count} ({list})",
+      "acceptedItem": "{number} · {amount}",
+      "acceptedNone": "Báo giá đã chấp nhận: chưa có",
+      "paid": "Khách đã trả · {count} hóa đơn",
+      "sent": "Đã gửi, chờ trả · {count} hóa đơn",
+      "sentDue": "Đã gửi, chờ trả · {count} hóa đơn · hạn {date}",
+      "draft": "Nháp · {count} hóa đơn",
+      "notInvoiced": "Chưa lập hóa đơn",
+      "overdue": "Quá hạn",
+      "overdueCount": "Quá hạn · {count} hóa đơn",
+      "rule": "“Chưa lập hóa đơn” = báo giá đã chấp nhận {accepted} − hóa đơn đã lập {invoiced} (nháp, đã gửi, đã trả; không tính hóa đơn đã hủy). Không bao giờ dưới {zero}.",
+      "colDocument": "Chứng từ",
+      "colAmount": "Số tiền",
+      "colStatus": "Trạng thái",
+      "invoiceLine": "Hóa đơn · {date}",
+      "due": "hạn {date}",
+      "overdueDays": "quá hạn {days} ngày",
+      "empty": "Công trình chưa có báo giá hay hóa đơn."
     }
   }
 }

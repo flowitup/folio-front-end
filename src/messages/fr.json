@@ -3971,6 +3971,31 @@
       "noneClosed": "Aucun mois clôturé. Un mois clôturé portera la marque <lock></lock>.",
       "someClosed": "Les mois marqués <lock></lock> sont clôturés.",
       "empty": "Aucun salaire sur ce chantier pour l'instant."
+    },
+    "client": {
+      "title": "Client et factures",
+      "subtitle": "{client} · unité : euro, TTC · au {date}",
+      "subtitleNoClient": "Unité : euro, TTC · au {date}",
+      "open": "Ouvrir Devis et factures",
+      "loading": "Chargement des factures du chantier",
+      "accepted": "Devis acceptés : {count} ({list})",
+      "acceptedItem": "{number} · {amount}",
+      "acceptedNone": "Devis acceptés : aucun",
+      "paid": "Payé par le client · {count, plural, one {# facture} other {# factures}}",
+      "sent": "Envoyé, en attente · {count, plural, one {# facture} other {# factures}}",
+      "sentDue": "Envoyé, en attente · {count, plural, one {# facture} other {# factures}} · échéance {date}",
+      "draft": "Brouillon · {count, plural, one {# facture} other {# factures}}",
+      "notInvoiced": "Pas encore facturé",
+      "overdue": "En retard",
+      "overdueCount": "En retard · {count, plural, one {# facture} other {# factures}}",
+      "rule": "« Pas encore facturé » = devis acceptés {accepted} − factures émises {invoiced} (brouillons, envoyées, payées ; hors factures annulées). Jamais sous {zero}.",
+      "colDocument": "Document",
+      "colAmount": "Montant",
+      "colStatus": "Statut",
+      "invoiceLine": "Facture · {date}",
+      "due": "échéance {date}",
+      "overdueDays": "{days, plural, one {# jour} other {# jours}} de retard",
+      "empty": "Aucun devis ni facture sur ce chantier."
     }
   }
 }

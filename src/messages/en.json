@@ -3971,6 +3971,31 @@
       "noneClosed": "No month is closed yet. A closed month will carry the mark <lock></lock>.",
       "someClosed": "Months marked <lock></lock> are closed.",
       "empty": "No wages on this site yet."
+    },
+    "client": {
+      "title": "Client and invoices",
+      "subtitle": "{client} · unit: euro, incl. VAT · as of {date}",
+      "subtitleNoClient": "Unit: euro, incl. VAT · as of {date}",
+      "open": "Open Quotes and invoices",
+      "loading": "Loading the site's invoices",
+      "accepted": "Accepted quotes: {count} ({list})",
+      "acceptedItem": "{number} · {amount}",
+      "acceptedNone": "Accepted quotes: none yet",
+      "paid": "Paid by the client · {count, plural, one {# invoice} other {# invoices}}",
+      "sent": "Sent, awaiting payment · {count, plural, one {# invoice} other {# invoices}}",
+      "sentDue": "Sent, awaiting payment · {count, plural, one {# invoice} other {# invoices}} · due {date}",
+      "draft": "Draft · {count, plural, one {# invoice} other {# invoices}}",
+      "notInvoiced": "Not yet invoiced",
+      "overdue": "Overdue",
+      "overdueCount": "Overdue · {count, plural, one {# invoice} other {# invoices}}",
+      "rule": "“Not yet invoiced” = accepted quotes {accepted} − invoices issued {invoiced} (drafts, sent, paid; cancelled invoices left out). Never below {zero}.",
+      "colDocument": "Document",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "invoiceLine": "Invoice · {date}",
+      "due": "due {date}",
+      "overdueDays": "{days, plural, one {# day} other {# days}} overdue",
+      "empty": "No quote or invoice on this site yet."
     }
   }
 }

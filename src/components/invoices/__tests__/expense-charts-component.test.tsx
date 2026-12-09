@@ -184,4 +184,59 @@ describe("ExpenseCharts", () => {
     show({ invoices: [], newExpenseHref: null });
     expect(within(screen.getByTestId("expense-charts-empty")).queryByRole("link")).toBeNull();
   });
+
+  // Owner 09/12: "Chi theo tháng" by year, twelve months; the other blocks follow.
+  describe("on one year", () => {
+    const WITH_2025: Invoice[] = [
+      ...INVOICES,
+      expense({ type: "materials_services", issue_date: "2025-12-15", recipient_name: "Gedimat", total_amount: 9000 }),
+    ];
+
+    it("draws twelve columns, January to December, an empty month as 0,00 € with no count line", () => {
+      show({ invoices: WITH_2025, period: "2026" });
+      const months = screen.getByTestId("expense-chart-months");
+      for (let m = 1; m <= 12; m++) {
+        expect(within(months).getByTestId(`expense-chart-month-2026-${String(m).padStart(2, "0")}`)).toBeInTheDocument();
+      }
+      expect(within(months).queryByTestId("expense-chart-month-2025-12")).toBeNull();
+      expect(plain(within(months).getByTestId("expense-chart-month-2026-03-amount"))).toBe("0,00 €");
+      expect(within(months).queryByTestId("expense-chart-month-2026-03-ledger")).toBeNull();
+      expect(plain(within(months).getByTestId("expense-chart-month-2026-11-amount"))).toBe("9 000,00 €");
+      expect(within(months).getByTestId("expense-chart-month-2026-11-ledger")).toBeInTheDocument();
+    });
+
+    it("a column still opens Sổ chi on its month; a type, a cell and a payee open it on the year", () => {
+      show({ invoices: WITH_2025, period: "2026" });
+      fireEvent.click(screen.getByTestId("expense-chart-month-2026-11"));
+      expect(push).toHaveBeenLastCalledWith("/vi/projects/p1/invoices?month=2026-11", expect.anything());
+      fireEvent.click(screen.getByTestId("expense-chart-type-labor"));
+      expect(push).toHaveBeenLastCalledWith("/vi/projects/p1/invoices?type=labor&year=2026", expect.anything());
+      expect(screen.getByTestId("expense-chart-cell-materials_services-unassigned")).toHaveAttribute(
+        "href",
+        "/vi/projects/p1/invoices?type=materials_services&year=2026&purse=none"
+      );
+      fireEvent.click(screen.getAllByTestId("expense-chart-supplier")[0]);
+      expect(push).toHaveBeenLastCalledWith("/vi/projects/p1/invoices?year=2026&q=Point+P", expect.anything());
+    });
+
+    it("types, table and payees count the year only; the two refund figures say they stay whole-site", () => {
+      show({ invoices: WITH_2025, period: "2026" });
+      // Gedimat's 9 000,00 € is of 2025: not in the year's blocks.
+      expect(plain(screen.getByTestId("expense-chart-type-materials_services"))).toContain("4 500,00 €");
+      expect(plain(screen.getByTestId("expense-chart-cell-sum-sum"))).toContain("10 505,00 €");
+      expect(plain(screen.getByTestId("expense-chart-suppliers"))).not.toContain("Gedimat");
+      expect(plain(screen.getByTestId("expense-chart-refunds-scope"))).toContain("cả công trình");
+    });
+
+    it("the whole site keeps the server's table, every month to today and no whole-site note", () => {
+      show({ invoices: WITH_2025 });
+      const months = screen.getByTestId("expense-chart-months");
+      // 12/2025 → 12/2026: thirteen columns, the empty ones included.
+      expect(within(months).getByTestId("expense-chart-month-2025-12")).toBeInTheDocument();
+      expect(within(months).getByTestId("expense-chart-month-2026-06")).toBeInTheDocument();
+      expect(plain(screen.getByTestId("expense-chart-cell-sum-sum"))).toContain("10 505,00 €");
+      expect(screen.queryByTestId("expense-chart-refunds-scope")).toBeNull();
+      expect(screen.getByTestId("expense-chart-type-labor")).toBeInTheDocument();
+    });
+  });
 });

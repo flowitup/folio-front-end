@@ -291,4 +291,79 @@ describe("Chi phí — Biểu đồ | Sổ chi", () => {
     expect(within(table).queryByText("VIT-2026-0040")).toBeNull();
     expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "true");
   });
+
+  // Owner 09/12: the period of "Biểu đồ" and the site's three other figures.
+  it("offers the period beside the tabs: from the first entry (chosen), then one option per year with an expense", async () => {
+    open("");
+    await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
+    const period = screen.getByTestId("expense-charts-period");
+    const options = within(period).getAllByRole("button");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "invoices.charts.period.all",
+      'invoices.charts.period.year {"year":"2026"}',
+    ]);
+    expect(options[0]).toHaveAttribute("aria-pressed", "true");
+    expect(options[1]).toHaveAttribute("aria-pressed", "false");
+    // From the month of the first expense (May 2026), not a fixed text.
+    expect(screen.getByTestId("expense-charts-range").textContent).toMatch(/^05\/2026/);
+    expect(screen.queryByTestId("expense-chart-month-2026-01")).toBeNull();
+    expect(screen.getByTestId("expense-chart-month-2026-05")).toBeInTheDocument();
+  });
+
+  it("choosing a year draws its twelve months; the strip and the purses stay whole-site; a column opens its month", async () => {
+    const push = vi.fn();
+    vi.mocked(useRouter).mockReturnValue(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      { push, replace, refresh: vi.fn() } as any,
+    );
+    open("");
+    await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
+    const stripBefore = screen.getByTestId("expense-strip").textContent;
+    const pursesBefore = screen.getByTestId("expense-purse-block").textContent;
+    fireEvent.click(screen.getByTestId("expense-charts-period-2026"));
+    expect(screen.getByTestId("expense-charts-period-2026")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("expense-charts-range").textContent).toBe("01/2026 → 12/2026");
+    for (let m = 1; m <= 12; m++) {
+      expect(screen.getByTestId(`expense-chart-month-2026-${String(m).padStart(2, "0")}`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("expense-strip").textContent).toBe(stripBefore);
+    expect(screen.getByTestId("expense-purse-block").textContent).toBe(pursesBefore);
+    fireEvent.click(screen.getByTestId("expense-chart-month-2026-06"));
+    expect(push).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?view=ledger&month=2026-06", expect.anything());
+    // The period is the page's own state: nothing is written to the address.
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("?year=2026, what a type bar of a year's charts opens, lands on Sổ chi filtered to that year", async () => {
+    mockFetch.mockResolvedValue({
+      invoices: [CEDEO, KHANH, makeInvoice({ id: "old", invoice_number: "VIT-2025-0003", type: "labor", issue_date: "2025-12-02" })],
+      total: 3,
+      funds_released_total: 0,
+      company_spent_total: 0,
+      personal_spent_total: 0,
+      company_name: "ACME SARL",
+    });
+    open("type=labor&year=2026");
+    expect(await screen.findByTestId("expense-details-toggle", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("expense-filter-year").textContent).toBe('invoices.charts.period.year {"year":"2026"}');
+    // One labor expense of 2026; the one of 2025 is not listed.
+    expect(screen.getByTestId("expense-filter-counts").textContent).toContain('"expenses":1,"rows":1');
+    expect(screen.getByTestId("expense-chip-count-labor").textContent).toBe("1");
+  });
+
+  it("shows the site figures under the purses for the budget reader only", async () => {
+    const first = open("");
+    await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
+    const purses = screen.getByTestId("expense-purse-block");
+    const figures = await screen.findByTestId("expense-site-figures");
+    const charts = screen.getByTestId("expense-charts");
+    expect(purses.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(figures.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    first.unmount();
+    open("", ["project:manage_invoices"]);
+    await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 });
+    expect(screen.queryByTestId("expense-site-figures")).toBeNull();
+    expect(screen.queryByTestId("expense-charts-period")).toBeNull();
+  });
 });

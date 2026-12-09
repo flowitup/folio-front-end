@@ -8,7 +8,9 @@
  * - `purse` — company | personal | none, by the same rules as the purse cards
  *   (see `isCompanyPaidExpense` / `isPersonalExpense`);
  * - `q`     — words for the list's search box (a supplier's name from the
- *   "Biểu đồ" view).
+ *   "Biểu đồ" view);
+ * - `year`  — "YYYY", every month of that year (the "Biểu đồ" view on one
+ *   year: a type, a purse or a payee of that year only).
  *
  * `expenseListHref` writes them, `readExpenseListFilters` reads them back and
  * `matchesExpenseFilters` applies month and purse to a row (type is the tab).
@@ -22,6 +24,8 @@ export type PurseFilter = "company" | "personal" | "none";
 export interface ExpenseListFilters {
   type?: InvoiceType | null;
   month?: string | null;
+  /** "YYYY": the ledger months of that year. */
+  year?: string | null;
   purse?: PurseFilter | null;
   /** Seeds the search box; `matchesExpenseSearch` applies it. */
   q?: string | null;
@@ -36,12 +40,15 @@ const TYPES: ReadonlySet<string> = new Set([
 ]);
 const PURSES: ReadonlySet<string> = new Set(["company", "personal", "none"]);
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const YEAR_RE = /^\d{4}$/;
 
 /** `base` (the list's path) with the given filters as its query. */
 export function expenseListHref(base: string, filters: ExpenseListFilters): string {
   const params = new URLSearchParams();
   if (filters.type) params.set("type", filters.type);
   if (filters.month) params.set("month", filters.month);
+  // A month says its year: the year is written only without one.
+  else if (filters.year) params.set("year", filters.year);
   if (filters.purse) params.set("purse", filters.purse);
   if (filters.q && filters.q.trim()) params.set("q", filters.q.trim());
   const qs = params.toString();
@@ -52,16 +59,19 @@ export function expenseListHref(base: string, filters: ExpenseListFilters): stri
 export function readExpenseListFilters(params: { get(name: string): string | null }): {
   type: InvoiceType | null;
   month: string | null;
+  year: string | null;
   purse: PurseFilter | null;
   q: string | null;
 } {
   const type = params.get("type");
   const month = params.get("month");
+  const year = params.get("year");
   const purse = params.get("purse");
   const q = params.get("q")?.trim() ?? "";
   return {
     type: type && TYPES.has(type) ? (type as InvoiceType) : null,
     month: month && MONTH_RE.test(month) ? month : null,
+    year: year && YEAR_RE.test(year) ? year : null,
     purse: purse && PURSES.has(purse) ? (purse as PurseFilter) : null,
     // A search is short: an over-long value is not one the app wrote.
     q: q && q.length <= 120 ? q : null,
@@ -79,12 +89,13 @@ export function invoicePurse(inv: Invoice): PurseFilter | null {
   return "none";
 }
 
-/** Whether a row belongs to the month and purse asked for (each optional). */
+/** Whether a row belongs to the month, the year and the purse asked for (each optional). */
 export function matchesExpenseFilters(
   inv: Invoice,
-  { month, purse }: Pick<ExpenseListFilters, "month" | "purse">
+  { month, year, purse }: Pick<ExpenseListFilters, "month" | "year" | "purse">
 ): boolean {
   if (month && monthKeyForInvoice(inv) !== month) return false;
+  if (year && !monthKeyForInvoice(inv).startsWith(`${year}-`)) return false;
   if (purse && invoicePurse(inv) !== purse) return false;
   return true;
 }

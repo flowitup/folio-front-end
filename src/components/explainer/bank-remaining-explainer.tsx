@@ -33,6 +33,8 @@ export interface BankRemainingExplainerProps {
   clientPaymentsHref?: string | null;
   /** Reloads the card's answer ("Thử lại" of the error state). */
   onRetry?: () => void;
+  /** The trigger: the (i) with its words (the bank card, the default) or the (i) alone (a tile). */
+  variant?: "labelled" | "icon";
 }
 
 const money = (cents: number) => formatEURExact(cents / 100);
@@ -47,6 +49,7 @@ export function BankRemainingExplainer({
   releasesHref = null,
   clientPaymentsHref = null,
   onRetry,
+  variant = "labelled",
 }: BankRemainingExplainerProps) {
   const t = useTranslations("explainer.bank");
   const tCard = useTranslations("dashboard.bankRelease");
@@ -115,6 +118,7 @@ export function BankRemainingExplainer({
       context={context}
       state={state}
       onRetry={onRetry}
+      variant={variant}
       data-testid="bank-explainer"
     >
       {(close) => {

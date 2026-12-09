@@ -740,7 +740,17 @@
     },
     "filterCounts": "{expenses, plural, one {# dépense} other {# dépenses}} · {rows, plural, one {# ligne} other {# lignes}}",
     "charts": {
-      "range": "Tout le chantier · {range}",
+      "period": {
+        "label": "Période",
+        "all": "Depuis la première saisie",
+        "year": "Année {year}"
+      },
+      "wholeSite": "tout le chantier",
+      "figures": {
+        "bankCredit": "Crédit bancaire",
+        "explained": "Calcul dans la Vue d'ensemble du chantier",
+        "wagesFailed": "Chargement impossible · voir la Vue d'ensemble du chantier"
+      },
       "empty": "Aucune dépense pour l'instant",
       "expenseCount": "{n, plural, one {# dépense} other {# dépenses}}",
       "belowOne": "< 1 %",

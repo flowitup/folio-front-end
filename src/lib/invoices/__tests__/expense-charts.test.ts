@@ -9,12 +9,15 @@ import {
   buildExpenseMonths,
   buildTopSuppliers,
   buildTypePurseTable,
+  buildTypePurseTableFromInvoices,
   expenseChartRange,
+  expenseYears,
+  invoicesOfPeriod,
   ledgerCounts,
   purseFilterOf,
   shareOf,
 } from "../expense-charts";
-import { expenseListHref, readExpenseListFilters } from "../expense-filters";
+import { expenseListHref, matchesExpenseFilters, readExpenseListFilters } from "../expense-filters";
 
 let n = 0;
 function inv(type: Invoice["type"], issue_date: string, total_amount: number, recipient_name = "Point P", extra: Partial<Invoice> = {}): Invoice {
@@ -177,5 +180,86 @@ describe("the q filter of the ledger address", () => {
     expect(expenseListHref("/x", { q: "   " })).toBe("/x");
     expect(readExpenseListFilters(new URLSearchParams("q=")).q).toBeNull();
     expect(readExpenseListFilters(new URLSearchParams(`q=${"a".repeat(121)}`)).q).toBeNull();
+  });
+});
+
+describe("the period of the charts (owner 09/12: from the first entry, or one year)", () => {
+  const list = () => [
+    inv("materials_services", "2025-11-20", 400, "Point P"),
+    inv("labor", "2025-12-05", 1000, "Bảo", { service_month: "2025-12" } as Partial<Invoice>),
+    inv("materials_services", "2026-02-03", 250, "Cedeo"),
+    inv("released_funds", "2026-03-01", 9000),
+    inv("others", "2026-09-12", 20, "Sanef"),
+  ];
+
+  it("the whole site runs from the month of the first expense to the current month, every month", () => {
+    const months = buildExpenseMonths(list(), { today: "2026-12-09" });
+    expect(months[0].key).toBe("2025-11");
+    expect(months[months.length - 1].key).toBe("2026-12");
+    // Fourteen months: more than twelve are all there, none dropped.
+    expect(months).toHaveLength(14);
+    expect(months.find((m) => m.key === "2026-10")).toMatchObject({ total: 0, count: 0, ledgerCount: 0 });
+    expect(expenseChartRange(months)).toBe("11/2025 → 12/2026");
+  });
+
+  it("without today it ends on the last month with an expense; a later expense month wins over today", () => {
+    expect(buildExpenseMonths(list()).map((m) => m.key).pop()).toBe("2026-09");
+    expect(buildExpenseMonths(list(), { today: "2026-05-01" }).map((m) => m.key).pop()).toBe("2026-09");
+  });
+
+  it("a year shows its twelve months, January to December, empty months as 0", () => {
+    const months = buildExpenseMonths(list(), { period: "2026", today: "2026-12-09" });
+    expect(months.map((m) => m.key)).toEqual(
+      Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`)
+    );
+    expect(months[1]).toMatchObject({ total: 250, count: 1 });
+    // March holds a fund release only: a ledger row, no spend.
+    expect(months[2]).toMatchObject({ total: 0, count: 0, ledgerCount: 1 });
+    expect(months[8]).toMatchObject({ total: 20, count: 1 });
+    expect(months.reduce((sum, m) => sum + m.total, 0)).toBe(270);
+    expect(buildExpenseMonths(list(), { period: "2025" }).map((m) => m.key)).toHaveLength(12);
+  });
+
+  it("offers one year per year with an expense, newest first; a release alone opens no year", () => {
+    expect(expenseYears(list())).toEqual(["2026", "2025"]);
+    expect(expenseYears([inv("released_funds", "2024-03-01", 9000)])).toEqual([]);
+  });
+
+  it("keeps the rows of the year by the ledger's month (a wage by its service month)", () => {
+    const wage = inv("labor", "2026-01-04", 1000, "Bảo", { service_month: "2025-12" } as Partial<Invoice>);
+    expect(invoicesOfPeriod([wage], "2025")).toEqual([wage]);
+    expect(invoicesOfPeriod([wage], "2026")).toEqual([]);
+    expect(invoicesOfPeriod([wage], "all")).toEqual([wage]);
+  });
+
+  it("builds the year's type × purse table by the server's rule: a return nets its expense's type and is not counted", () => {
+    const bought = inv("others", "2025-12-20", 300, "Sanef");
+    const rows = [
+      bought,
+      inv("materials_services", "2026-02-03", 250, "Cedeo"),
+      inv("labor", "2026-02-10", 1000, "Bảo"),
+      inv("return", "2026-02-15", -50, "Sanef", { refunds_invoice_id: bought.id } as Partial<Invoice>),
+      inv("released_funds", "2026-03-01", 9000),
+    ];
+    const table = buildTypePurseTableFromInvoices(invoicesOfPeriod(rows, "2026"), rows);
+    const row = (type: string) => table.rows.find((r) => r.type === type)!;
+    // No payment method on these rows: all in "Không thuộc quỹ nào".
+    expect(row("materials_services").cells.unassigned).toEqual({ total: 250, count: 1 });
+    expect(row("labor").cells.unassigned).toEqual({ total: 1000, count: 1 });
+    // The return of 2026 refunds an "others" expense of 2025: netted there, no expense counted.
+    expect(row("others").cells.unassigned).toEqual({ total: -50, count: 0 });
+    expect(table.sum).toEqual({ total: 1200, count: 2 });
+    expect(table.columns.company).toEqual({ total: 0, count: 0 });
+  });
+
+  it("a year is a ledger filter: written when no month says it, read back, applied by the ledger's month", () => {
+    expect(expenseListHref("/x", { type: "labor", year: "2026" })).toBe("/x?type=labor&year=2026");
+    expect(expenseListHref("/x", { month: "2026-11", year: "2026" })).toBe("/x?month=2026-11");
+    expect(readExpenseListFilters(new URLSearchParams("year=2026")).year).toBe("2026");
+    expect(readExpenseListFilters(new URLSearchParams("year=26")).year).toBeNull();
+    const wage = inv("labor", "2026-01-04", 1000, "Bảo", { service_month: "2025-12" } as Partial<Invoice>);
+    expect(matchesExpenseFilters(wage, { year: "2025" })).toBe(true);
+    expect(matchesExpenseFilters(wage, { year: "2026" })).toBe(false);
+    expect(ledgerCounts(list(), { year: "2026" })).toEqual({ rows: 3, expenses: 2 });
   });
 });

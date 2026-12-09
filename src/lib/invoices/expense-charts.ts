@@ -22,17 +22,35 @@ import type { SpentByPurse } from "@/lib/api/invoice-api";
 import { EXPENSE_TYPES, buildReturnCredits, roundCents, type ExpenseType } from "@/lib/dashboard/overview-metrics";
 import { ledgerTypeOf, monthKeyForInvoice } from "@/lib/invoices/group-invoices-by-month";
 import {
+  invoicePurse,
   matchesExpenseFilters,
   matchesExpenseSearch,
   type ExpenseListFilters,
   type PurseFilter,
 } from "@/lib/invoices/expense-filters";
 
-/** At most this many month columns; a longer site shows its latest months. */
-export const MAX_CHART_MONTHS = 12;
+/** What the "Biểu đồ" view covers: the whole site, or one calendar year ("2026"). */
+export type ChartPeriod = "all" | string;
+
+/** Whether a row's ledger month lies in the period. */
+export function inChartPeriod(inv: Invoice, period: ChartPeriod): boolean {
+  return period === "all" || monthKeyForInvoice(inv).startsWith(`${period}-`);
+}
+
+/** The rows of a period (the list itself for the whole site). */
+export function invoicesOfPeriod(invoices: Invoice[], period: ChartPeriod): Invoice[] {
+  return period === "all" ? invoices : invoices.filter((inv) => inChartPeriod(inv, period));
+}
 
 const isExpense = (inv: Invoice): boolean =>
   inv.type === "labor" || inv.type === "materials_services" || inv.type === "others";
+
+/** The years that hold an expense, by the ledger's month, newest first: one period each. */
+export function expenseYears(invoices: Invoice[]): string[] {
+  const years = new Set<string>();
+  for (const inv of invoices) if (isExpense(inv)) years.add(monthKeyForInvoice(inv).slice(0, 4));
+  return [...years].sort().reverse();
+}
 
 export interface ExpenseMonthColumn {
   /** "YYYY-MM" */
@@ -53,12 +71,21 @@ function nextMonth(key: string): string {
 }
 
 /**
- * One column per month from the first month with an expense to the last,
- * oldest first, months without an expense included (an empty column), capped
- * at the latest `MAX_CHART_MONTHS`. A month that only holds a fund release has
- * no column unless it lies between two months with expenses.
+ * One column per month, oldest first, a month without an expense included (an
+ * empty column, drawn as 0).
+ *
+ * - the whole site ("all", the default): from the month of the first expense
+ *   entered to the current month (`today`), or to the last month with an
+ *   expense when that is later (a wage filed under a coming month) or when
+ *   `today` is not given. Every month, however many;
+ * - a year ("2026"): its twelve months, January to December.
+ *
+ * A month that only holds a fund release has a column only inside that span.
  */
-export function buildExpenseMonths(invoices: Invoice[]): ExpenseMonthColumn[] {
+export function buildExpenseMonths(
+  invoices: Invoice[],
+  { period = "all", today }: { period?: ChartPeriod; today?: string } = {}
+): ExpenseMonthColumn[] {
   const byMonth = new Map<string, ExpenseMonthColumn>();
   const column = (key: string): ExpenseMonthColumn => {
     let col = byMonth.get(key);
@@ -90,8 +117,15 @@ export function buildExpenseMonths(invoices: Invoice[]): ExpenseMonthColumn[] {
   });
 
   spendMonths.sort();
-  const first = spendMonths[0];
-  const last = spendMonths[spendMonths.length - 1];
+  let first = spendMonths[0];
+  let last = spendMonths[spendMonths.length - 1];
+  if (period === "all") {
+    const current = today && /^\d{4}-\d{2}/.test(today) ? today.slice(0, 7) : null;
+    if (current && current > last) last = current;
+  } else {
+    first = `${period}-01`;
+    last = `${period}-12`;
+  }
   const out: ExpenseMonthColumn[] = [];
   for (let key = first; key <= last; key = nextMonth(key)) {
     const col = column(key);
@@ -105,11 +139,11 @@ export function buildExpenseMonths(invoices: Invoice[]): ExpenseMonthColumn[] {
       },
     });
   }
-  return out.slice(-MAX_CHART_MONTHS);
+  return out;
 }
 
 /**
- * The months the columns cover, for the line beside the view tabs:
+ * The months the columns cover, for the line beside the period control:
  * "09/2026 → 12/2026", one month alone as "12/2026", null without a column.
  */
 export function expenseChartRange(months: Pick<ExpenseMonthColumn, "key">[]): string | null {
@@ -168,6 +202,50 @@ export function buildTypePurseTable(
     }
     rows.push({ type, cells, sum: add(PURSE_COLUMNS.map((p) => cells[p])) });
   }
+  const columns = {} as Record<PurseColumn, TypePurseCell>;
+  for (const purse of PURSE_COLUMNS) columns[purse] = add(rows.map((r) => r.cells[purse]));
+  return { rows, columns, sum: add(rows.map((r) => r.sum)) };
+}
+
+/**
+ * The same table for one year, from that year's rows, by the server's rule
+ * (`sum_spent_by_purse_and_type`): an expense adds to its own type in its
+ * purse and counts once; a return nets the type of the expense it refunds, in
+ * the return's own purse, and is not counted; fund releases and cash advances
+ * are not spend. `allInvoices` is the whole list, so a return of this year
+ * finds an expense of another year. Over the whole list it gives the server's
+ * table (tested on the site's data): the whole-site view keeps the server's.
+ */
+export function buildTypePurseTableFromInvoices(invoices: Invoice[], allInvoices: Invoice[] = invoices): TypePurseTable {
+  const cells = {} as Record<PurseColumn, Record<ExpenseType, TypePurseCell>>;
+  for (const purse of PURSE_COLUMNS) {
+    cells[purse] = { labor: { total: 0, count: 0 }, materials_services: { total: 0, count: 0 }, others: { total: 0, count: 0 } };
+  }
+  const columnOf = (inv: Invoice): PurseColumn => {
+    const purse = invoicePurse(inv);
+    return purse === "company" || purse === "personal" ? purse : "unassigned";
+  };
+  const allReturns = allInvoices.filter((inv) => inv.type === "return");
+  const credits = buildReturnCredits(allInvoices);
+  const creditType = new Map(allReturns.map((inv, i) => [inv.id, credits[i].type] as const));
+  for (const inv of invoices) {
+    if (isExpense(inv)) {
+      const cell = cells[columnOf(inv)][inv.type as ExpenseType];
+      cell.total += inv.total_amount;
+      cell.count += 1;
+    } else if (inv.type === "return") {
+      cells[columnOf(inv)][creditType.get(inv.id) ?? "materials_services"].total += inv.total_amount;
+    }
+  }
+  const add = (list: TypePurseCell[]): TypePurseCell => ({
+    total: roundCents(list.reduce((s, c) => s + c.total, 0)),
+    count: list.reduce((s, c) => s + c.count, 0),
+  });
+  const rows: TypePurseTable["rows"] = EXPENSE_TYPES.map((type) => {
+    const row = {} as Record<PurseColumn, TypePurseCell>;
+    for (const purse of PURSE_COLUMNS) row[purse] = { total: roundCents(cells[purse][type].total), count: cells[purse][type].count };
+    return { type, cells: row, sum: add(PURSE_COLUMNS.map((p) => row[p])) };
+  });
   const columns = {} as Record<PurseColumn, TypePurseCell>;
   for (const purse of PURSE_COLUMNS) columns[purse] = add(rows.map((r) => r.cells[purse]));
   return { rows, columns, sum: add(rows.map((r) => r.sum)) };

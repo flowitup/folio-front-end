@@ -21,11 +21,13 @@
  * figures are the strip's, type and purse are the server's.
  */
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { BarChart3, Plus } from "lucide-react";
 import type { Invoice } from "@/types/invoice";
 import type { SpentByPurse } from "@/lib/api/invoice-api";
+import { AmountText } from "@/components/invoices/amount-text";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,9 +44,12 @@ import {
   buildExpenseMonths,
   buildTopSuppliers,
   buildTypePurseTable,
+  buildTypePurseTableFromInvoices,
+  invoicesOfPeriod,
   ledgerCounts,
   purseFilterOf,
   shareOf,
+  type ChartPeriod,
   type PurseColumn,
 } from "@/lib/invoices/expense-charts";
 import { formatDate, formatEUR, formatMonthName, formatMonthYear, formatPercent } from "@/lib/utils/formatters";
@@ -76,7 +81,18 @@ export interface ExpenseChartsProps {
   moneyFlowHref?: string | null;
   /** "YYYY-MM-DD" of today, for "tính đến"; the browser's day by default. */
   today?: string;
+  /**
+   * What the blocks cover: the whole site from its first expense to this
+   * month ("all", the default), or one year ("2026": its twelve months). The
+   * two refund figures are a state of today and stay whole-site.
+   */
+  period?: ChartPeriod;
 }
+
+/** In a wide chart the amounts stand on two lines above the plot; one line is this high. */
+const AMOUNT_LINE_PX = 22;
+/** From this many month columns on, "Chi theo tháng" takes the whole row. */
+const WIDE_FROM = 7;
 
 function localToday(): string {
   const d = new Date();
@@ -131,10 +147,18 @@ export function ExpenseCharts({
   overviewHref,
   moneyFlowHref,
   today = localToday(),
+  period = "all",
 }: ExpenseChartsProps) {
   const t = useTranslations("invoices");
   const locale = useLocale();
   const chartLink = useChartLink();
+  // More months than fit scroll sideways: the latest month is the one in view.
+  const plotRef = useRef<HTMLDivElement>(null);
+  const monthCount = invoices ? buildExpenseMonths(invoices, { period, today }).length : 0;
+  useEffect(() => {
+    const plot = plotRef.current;
+    if (plot && plot.scrollWidth > plot.clientWidth) plot.scrollLeft = plot.scrollWidth;
+  }, [monthCount, period]);
 
   if (invoices === null) {
     return (
@@ -149,7 +173,11 @@ export function ExpenseCharts({
     );
   }
 
-  const months = buildExpenseMonths(invoices);
+  const months = buildExpenseMonths(invoices, { period, today });
+  // A year: its rows only, and every link into the ledger says the year.
+  const year = period === "all" ? null : period;
+  const scoped = invoicesOfPeriod(invoices, period);
+  const wide = months.length >= WIDE_FROM;
   if (months.length === 0) {
     return (
       <div className="folio-card" data-testid="expense-charts-empty">
@@ -171,7 +199,8 @@ export function ExpenseCharts({
     );
   }
 
-  const href = (filters: Parameters<typeof expenseListHref>[1]) => expenseListHref(listHref, filters);
+  const href = (filters: Parameters<typeof expenseListHref>[1]) =>
+    expenseListHref(listHref, filters.month ? filters : { ...filters, year });
   const expenses = (n: number) => t("charts.expenseCount", { n });
   const typeName = (type: ExpenseType) => t(`types.${type}`);
   const purseName = (purse: PurseColumn) => t(`filters.purse.${purseFilterOf(purse)}`);
@@ -180,28 +209,28 @@ export function ExpenseCharts({
   // ── Chi theo tháng ────────────────────────────────────────────────────────
   const maxMonth = Math.max(1, ...months.map((m) => m.total));
   const currentKey = today.slice(0, 7);
-  const lastKey = months[months.length - 1].key;
-  const runningMonth = lastKey === currentKey ? lastKey : null;
+  const runningMonth = months.some((m) => m.key === currentKey) ? currentKey : null;
   // The first column whose ledger list is longer than its count: the note quotes it.
   const noteMonth = months.find((m) => m.ledgerCount !== m.count) ?? null;
 
   // ── Chi theo loại ─────────────────────────────────────────────────────────
-  const table = buildTypePurseTable(spentByPurse);
+  // The whole site: the server's table. A year: the same rule over that year's rows.
+  const table = year ? buildTypePurseTableFromInvoices(scoped, invoices) : buildTypePurseTable(spentByPurse);
   // Without the server's table (an older API) the type bars add the months up.
   const typeRows = EXPENSE_TYPES.map((type) => {
     const fromTable = table?.rows.find((r) => r.type === type)?.sum;
     return (
       fromTable ?? {
         total: Math.round(months.reduce((s, m) => s + m.byType[type], 0) * 100) / 100,
-        count: invoices.filter((inv) => inv.type === type).length,
+        count: scoped.filter((inv) => inv.type === type).length,
       }
     );
   }).map((sum, i) => ({ type: EXPENSE_TYPES[i], ...sum }));
   const typesTotal = typeRows.reduce((s, r) => s + Math.max(0, r.total), 0);
   const maxType = Math.max(1, ...typeRows.map((r) => r.total));
-  const returns = invoices.filter((inv) => inv.type === "return");
+  const returns = scoped.filter((inv) => inv.type === "return");
   const returnsTotal = returns.reduce((s, inv) => s + inv.total_amount, 0);
-  const othersInLedger = ledgerCounts(invoices, { type: "others" });
+  const othersInLedger = ledgerCounts(invoices, { type: "others", year });
 
   // ── Đang chờ hoàn: the strip's two figures, each on its own ─────────────────
   const company = computePendingRefunds(invoices);
@@ -214,7 +243,7 @@ export function ExpenseCharts({
   if (table) {
     for (const row of table.rows) {
       for (const purse of PURSE_COLUMNS) {
-        const landed = ledgerCounts(invoices, { type: row.type, purse: purseFilterOf(purse) }).rows;
+        const landed = ledgerCounts(invoices, { type: row.type, purse: purseFilterOf(purse), year }).rows;
         if (landed !== row.cells[purse].count) {
           landings.push(
             t("charts.table.landingCell", { type: typeName(row.type), purse: purseName(purse), n: landed })
@@ -223,7 +252,7 @@ export function ExpenseCharts({
       }
     }
     for (const purse of PURSE_COLUMNS) {
-      const landed = ledgerCounts(invoices, { purse: purseFilterOf(purse) }).rows;
+      const landed = ledgerCounts(invoices, { purse: purseFilterOf(purse), year }).rows;
       if (landed !== table.columns[purse].count) {
         landings.push(t("charts.table.landingColumn", { purse: purseName(purse), n: landed }));
       }
@@ -231,7 +260,7 @@ export function ExpenseCharts({
   }
 
   // ── Chi nhiều nhất cho ai ─────────────────────────────────────────────────
-  const suppliers = buildTopSuppliers(invoices, 5);
+  const suppliers = buildTopSuppliers(scoped, 5);
   const maxSupplier = Math.max(1, ...suppliers.map((s) => s.total));
 
   const shareText = (part: number) => {
@@ -246,13 +275,43 @@ export function ExpenseCharts({
   return (
     <div className="space-y-5" data-testid="expense-charts">
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Card title={t("charts.byMonth.title")} sub={t("charts.byMonth.sub")} testId="expense-chart-months">
-          <div className="mt-5 overflow-x-auto">
+        <Card
+          title={t("charts.byMonth.title")}
+          sub={t("charts.byMonth.sub")}
+          testId="expense-chart-months"
+          className={wide ? "xl:col-span-2" : ""}
+        >
+          <div className="mt-5 overflow-x-auto" ref={plotRef} data-testid="expense-chart-months-plot">
             <ul
-              className="grid items-end gap-x-3"
-              style={{ gridTemplateColumns: `repeat(${months.length}, minmax(calc(92px/var(--zoom-here)), 1fr))` }}
+              className={`grid items-start ${wide ? "gap-x-1.5 px-3" : "gap-x-3"}`}
+              style={{
+                gridTemplateColumns: `repeat(${months.length}, minmax(calc(${wide ? 64 : 92}px/var(--zoom-here)), 1fr))`,
+              }}
             >
-              {months.map((m) => {
+              {months.map((m, index) => {
+                // Twelve columns are narrower than an amount with its cents:
+                // the amounts then stand above the plot on two lines, one
+                // column in two on each, so each has the width of two columns
+                // and none touches its neighbour.
+                const lowerLine = index % 2 === 1;
+                const emptyMonth = m.count === 0 && m.total === 0;
+                const amount = (
+                  <span
+                    className={`num text-step-2 whitespace-nowrap font-semibold ${wide ? "block" : "mb-1.5"}`}
+                    style={{
+                      ...(emptyMonth ? { color: "var(--muted)", fontWeight: 400 } : null),
+                      ...(wide
+                        ? {
+                            height: `calc(${2 * AMOUNT_LINE_PX}px / var(--zoom-here))`,
+                            paddingTop: lowerLine ? `calc(${AMOUNT_LINE_PX}px / var(--zoom-here))` : 0,
+                          }
+                        : null),
+                    }}
+                    data-testid={`expense-chart-month-${m.key}-amount`}
+                  >
+                    {formatEUR(m.total)}
+                  </span>
+                );
                 const label = `${capitalizeFirst(formatMonthYear(m.key, locale), locale)} · ${formatEUR(m.total)} · ${expenses(m.count)}`;
                 const barPx = m.total > 0 ? Math.max(4, Math.round((m.total / maxMonth) * PLOT_PX)) : 0;
                 const positive = EXPENSE_TYPES.reduce((s, type) => s + Math.max(0, m.byType[type]), 0);
@@ -263,11 +322,15 @@ export function ExpenseCharts({
                       className="group flex flex-col items-center rounded-[8px] pt-1"
                       data-testid={`expense-chart-month-${m.key}`}
                     >
+                      {wide ? amount : null}
                       <div
                         className="flex w-full flex-col items-center justify-end border-b"
-                        style={{ height: `calc(${PLOT_PX + 28}px / var(--zoom-here))`, borderColor: "var(--line-strong)" }}
+                        style={{
+                          height: `calc(${wide ? PLOT_PX + 4 : PLOT_PX + 28}px / var(--zoom-here))`,
+                          borderColor: "var(--line-strong)",
+                        }}
                       >
-                        <span className="num text-step-2 mb-1.5 whitespace-nowrap font-semibold">{formatEUR(m.total)}</span>
+                        {wide ? null : amount}
                         <span
                           aria-hidden="true"
                           className="flex w-[62%] max-w-[calc(132px/var(--zoom-here))] flex-col-reverse overflow-hidden rounded-t-[3px] group-hover:opacity-90"
@@ -291,16 +354,21 @@ export function ExpenseCharts({
                       >
                         {monthName(m.key)}
                       </span>
-                      <span className="num text-step-2 block text-center" style={{ color: "var(--muted)" }}>
-                        {expenses(m.count)}
-                      </span>
-                      <span
-                        className="num text-step-2 block text-center"
-                        style={{ color: "var(--muted)" }}
-                        data-testid={`expense-chart-month-${m.key}-ledger`}
-                      >
-                        {t("charts.byMonth.ledgerRows", { n: m.ledgerCount })}
-                      </span>
+                      {/* A month of a year with no row at all: its name and 0,00 € say it. */}
+                      {wide && emptyMonth && m.ledgerCount === 0 ? null : (
+                        <>
+                          <span className="num text-step-2 block text-center" style={{ color: "var(--muted)" }}>
+                            {expenses(m.count)}
+                          </span>
+                          <span
+                            className="num text-step-2 block text-center"
+                            style={{ color: "var(--muted)" }}
+                            data-testid={`expense-chart-month-${m.key}-ledger`}
+                          >
+                            {t("charts.byMonth.ledgerRows", { n: m.ledgerCount })}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </li>
                 );
@@ -325,14 +393,14 @@ export function ExpenseCharts({
           </p>
         </Card>
 
-        <div className="folio-card min-w-0 p-5">
+        <div className={`folio-card min-w-0 p-5 ${wide ? "xl:order-2" : ""}`}>
           <section aria-label={t("charts.byType.title")} data-testid="expense-chart-types">
             <h2 className="text-step-4 font-semibold">{t("charts.byType.title")}</h2>
             <p className="text-step-2 mt-0.5" style={{ color: "var(--muted)" }}>
               {t("charts.byType.sub")}
-              {returns.length > 0
-                ? ` ${t("charts.byType.returns", { n: returns.length, sum: formatEUR(returnsTotal) })}`
-                : null}
+              {returns.length > 0 ? (
+                <AmountText>{` ${t("charts.byType.returns", { n: returns.length, sum: formatEUR(returnsTotal) })}`}</AmountText>
+              ) : null}
             </p>
             <ul className="mt-4 space-y-2">
               {typeRows.map((row) => (
@@ -376,7 +444,15 @@ export function ExpenseCharts({
             aria-label={t("charts.refunds.title")}
             data-testid="expense-chart-refunds"
           >
-            <h2 className="text-step-3 font-semibold">{t("charts.refunds.title")}</h2>
+            <h2 className="text-step-3 font-semibold">
+              {t("charts.refunds.title")}
+              {year ? (
+                <span className="text-step-2 font-normal" style={{ color: "var(--muted)" }} data-testid="expense-chart-refunds-scope">
+                  {" "}
+                  · {t("charts.wholeSite")}
+                </span>
+              ) : null}
+            </h2>
             <div className="mt-3 grid grid-cols-2 gap-3">
               {(
                 [
@@ -407,7 +483,7 @@ export function ExpenseCharts({
         </div>
 
         {table ? (
-          <Card title={t("charts.table.title")} sub={t("charts.table.sub")} testId="expense-chart-table">
+          <Card title={t("charts.table.title")} sub={t("charts.table.sub")} testId="expense-chart-table" className={wide ? "xl:order-1" : ""}>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
@@ -514,7 +590,7 @@ export function ExpenseCharts({
           </Card>
         ) : null}
 
-        <Card title={t("charts.suppliers.title")} sub={t("charts.suppliers.sub", { type: typeName("materials_services"), n: suppliers.length })} testId="expense-chart-suppliers">
+        <Card title={t("charts.suppliers.title")} sub={t("charts.suppliers.sub", { type: typeName("materials_services"), n: suppliers.length })} testId="expense-chart-suppliers" className={wide ? "xl:order-3 xl:col-span-2" : ""}>
           {suppliers.length === 0 ? (
             <p className="text-step-3 mt-4" style={{ color: "var(--muted)" }}>
               {t("charts.suppliers.empty")}

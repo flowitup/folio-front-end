@@ -740,7 +740,17 @@
     },
     "filterCounts": "{expenses, plural, other {# khoản chi}} · {rows, plural, other {# mục}}",
     "charts": {
-      "range": "Cả công trình · {range}",
+      "period": {
+        "label": "Khoảng thời gian",
+        "all": "Từ ngày nhập đầu tiên",
+        "year": "Năm {year}"
+      },
+      "wholeSite": "cả công trình",
+      "figures": {
+        "bankCredit": "Tín dụng ngân hàng",
+        "explained": "Cách tính ở Tổng quan công trình",
+        "wagesFailed": "Không tải được · xem ở Tổng quan công trình"
+      },
       "empty": "Chưa có khoản chi nào",
       "expenseCount": "{n, plural, other {# khoản chi}}",
       "belowOne": "< 1 %",

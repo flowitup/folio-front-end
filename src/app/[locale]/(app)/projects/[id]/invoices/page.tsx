@@ -10,7 +10,8 @@ import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X, Search, 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExpenseCharts } from "@/components/invoices/expense-charts";
 import type { SpentByPurse } from "@/lib/api/invoice-api";
-import { buildExpenseMonths, expenseChartRange } from "@/lib/invoices/expense-charts";
+import { ExpenseSiteFigures } from "@/components/invoices/expense-site-figures";
+import { buildExpenseMonths, expenseChartRange, expenseYears, type ChartPeriod } from "@/lib/invoices/expense-charts";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -58,6 +59,7 @@ import {
 } from "@/lib/invoices/expense-filters";
 import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
+import { parisDayKey } from "@/lib/utils/paris-day";
 
 type TabType = "all" | InvoiceType;
 /**
@@ -218,9 +220,10 @@ export default function InvoicesPage() {
   const clearFilters = () =>
     replaceQuery((p) => {
       p.delete("month");
+      p.delete("year");
       p.delete("purse");
     });
-  const hasRowFilter = Boolean(urlFilters.month || urlFilters.purse);
+  const hasRowFilter = Boolean(urlFilters.month || urlFilters.year || urlFilters.purse);
   // "Biểu đồ" | "Sổ chi" for those who see the totals strip today (project:view_budget):
   // a manager and a member keep the page as it was, with no tab. The bare
   // address (the menu's "Chi phí") opens "Biểu đồ". The ledger opens when the
@@ -231,7 +234,9 @@ export default function InvoicesPage() {
   const asksLedger =
     viewParam === "ledger" ||
     (viewParam !== "charts" &&
-      Boolean(urlFilters.type || urlFilters.month || urlFilters.purse || urlFilters.q || selectedInvoiceId));
+      Boolean(
+        urlFilters.type || urlFilters.month || urlFilters.year || urlFilters.purse || urlFilters.q || selectedInvoiceId
+      ));
   const view: PageView = canViewBudget && !asksLedger ? "charts" : "ledger";
   // A change made in the ledger (a chip, a filter cleared, a row closed) can
   // leave the address bare: it then says "ledger" itself, or the page would
@@ -243,12 +248,16 @@ export default function InvoicesPage() {
     replaceQuery((p) => {
       if (next !== "charts") p.set("view", "ledger");
       // The charts need saying only when a ledger filter stays in the address.
-      else if (p.has("type") || p.has("month") || p.has("purse") || p.has("q") || p.has("invoice")) p.set("view", "charts");
+      else if (p.has("type") || p.has("month") || p.has("year") || p.has("purse") || p.has("q") || p.has("invoice"))
+        p.set("view", "charts");
       else p.delete("view");
     });
   // Every link of this page into the list says "ledger", filter or not.
   const listHref = `/${locale}/projects/${projectId}/invoices?view=ledger`;
   const [exportOpen, setExportOpen] = useState(false);
+  // The period of "Biểu đồ" ("all" or a year) and the day its months run to.
+  const [chartPeriod, setChartPeriod] = useState<ChartPeriod>("all");
+  const [chartToday] = useState(() => parisDayKey());
   // Collapsed month sections on the "all" tab (keys "YYYY-MM"). Default empty
   // = every month expanded; collapsing is opt-in, session-only state.
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(new Set());
@@ -265,6 +274,7 @@ export default function InvoicesPage() {
   // filter by ledger category: a cash advance is stored as released_funds but
   // listed under "Others".
   const filterMonth = urlFilters.month;
+  const filterYear = urlFilters.year;
   const filterPurse = urlFilters.purse;
   // L46: the search box filters the list (payee, code, amount). The strip
   // above and the export ignore it, as they ignore the tab and the filters.
@@ -284,9 +294,10 @@ export default function InvoicesPage() {
     () =>
       (summary?.invoices ?? []).filter(
         (inv) =>
-          matchesExpenseFilters(inv, { month: filterMonth, purse: filterPurse }) && matchesExpenseSearch(inv, query)
+          matchesExpenseFilters(inv, { month: filterMonth, year: filterYear, purse: filterPurse }) &&
+          matchesExpenseSearch(inv, query)
       ),
-    [summary, filterMonth, filterPurse, query]
+    [summary, filterMonth, filterYear, filterPurse, query]
   );
   const invoices = useMemo(
     () => (activeTab === "all" ? matchingRows : matchingRows.filter((inv) => ledgerTypeOf(inv) === activeTab)),
@@ -443,7 +454,7 @@ export default function InvoicesPage() {
   const listLoaded = summary !== null;
   // A chart or a summary figure opened the list on a month or a purse: bring the
   // filtered rows into view instead of leaving them below the summary cards.
-  const rowFilterKey = hasRowFilter ? `${urlFilters.month ?? ""}|${urlFilters.purse ?? ""}` : null;
+  const rowFilterKey = hasRowFilter ? `${urlFilters.month ?? ""}|${urlFilters.year ?? ""}|${urlFilters.purse ?? ""}` : null;
   useEffect(() => {
     if (!rowFilterKey || !listLoaded || selectedInvoiceId) return;
     document
@@ -649,6 +660,11 @@ export default function InvoicesPage() {
         <div className="flex flex-wrap items-center gap-2 text-[12.5px]" data-testid="expense-filter-chips">
           <span style={{ color: "var(--muted)" }}>{t("filters.label")}</span>
           {urlFilters.month && <span className="stamp">{monthLabel(urlFilters.month)}</span>}
+          {urlFilters.year && !urlFilters.month && (
+            <span className="stamp" data-testid="expense-filter-year">
+              {t("charts.period.year", { year: urlFilters.year })}
+            </span>
+          )}
           {urlFilters.purse && <span className="stamp">{t(`filters.purse.${urlFilters.purse}`)}</span>}
           {/* What a chart counted and what the list holds, side by side: the
               list also has returns, fund releases and cash advances. */}
@@ -1251,7 +1267,15 @@ export default function InvoicesPage() {
     </>
   );
 
-  const chartRange = view === "charts" && summary ? expenseChartRange(buildExpenseMonths(summary.invoices)) : null;
+  // What "Biểu đồ" covers: the whole site from its first expense (the default)
+  // or one of the years that hold an expense. A year that left the list (the
+  // site changed) falls back to the whole site.
+  const chartYears = summary ? expenseYears(summary.invoices) : [];
+  const period: ChartPeriod = chartPeriod !== "all" && chartYears.includes(chartPeriod) ? chartPeriod : "all";
+  const chartRange =
+    view === "charts" && summary
+      ? expenseChartRange(buildExpenseMonths(summary.invoices, { period, today: chartToday }))
+      : null;
 
   return (
     <div className="fade-up space-y-6 px-4 pb-12 lg:px-8">
@@ -1274,11 +1298,27 @@ export default function InvoicesPage() {
                 {t("viewTabs.ledger")}
               </TabsTrigger>
             </TabsList>
-            {/* What the charts cover: the whole site, its months with expenses. */}
+            {/* What the charts cover: from the first expense entered, or one year. */}
             {view === "charts" && chartRange ? (
-              <p className="text-step-2 num py-2" style={{ color: "var(--muted)" }} data-testid="expense-charts-range">
-                {t("charts.range", { range: chartRange })}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5" data-testid="expense-charts-period">
+                <div className="seg" role="group" aria-label={t("charts.period.label")}>
+                  {(["all", ...chartYears] as ChartPeriod[]).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={period === option ? "on" : ""}
+                      aria-pressed={period === option}
+                      onClick={() => setChartPeriod(option)}
+                      data-testid={`expense-charts-period-${option}`}
+                    >
+                      {option === "all" ? t("charts.period.all") : t("charts.period.year", { year: option })}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-step-2 num" style={{ color: "var(--muted)" }} data-testid="expense-charts-range">
+                  {chartRange}
+                </span>
+              </div>
             ) : null}
           </div>
           <TabsContent value="charts" className="space-y-5">
@@ -1303,6 +1343,18 @@ export default function InvoicesPage() {
                   meta={summary.meta}
                   listHref={listHref}
                 />
+                {/* The site's three other figures, as Tổng quan prints them. */}
+                <ExpenseSiteFigures
+                  projectId={projectId}
+                  invoices={summary.invoices}
+                  budget={project?.budget}
+                  fundsReleasedTotal={summary.meta.fundsReleasedTotal}
+                  bankCredit={summary.bankCredit}
+                  siteName={project?.name ?? null}
+                  overviewHref={`/${locale}/dashboard?project=${projectId}`}
+                  listHref={listHref}
+                  onRetry={() => void loadInvoices()}
+                />
               </>
             ) : null}
             {error && !summary ? (
@@ -1320,6 +1372,8 @@ export default function InvoicesPage() {
               <ExpenseCharts
                 invoices={summary ? summary.invoices : null}
                 spentByPurse={summary?.spentByPurse}
+                period={period}
+                today={chartToday}
                 listHref={listHref}
                 refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
                 newExpenseHref={canManageInvoices ? `/${locale}/projects/${projectId}/invoices/new` : null}

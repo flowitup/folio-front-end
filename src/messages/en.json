@@ -740,7 +740,17 @@
     },
     "filterCounts": "{expenses, plural, one {# expense} other {# expenses}} · {rows, plural, one {# row} other {# rows}}",
     "charts": {
-      "range": "Whole site · {range}",
+      "period": {
+        "label": "Period",
+        "all": "Since the first entry",
+        "year": "Year {year}"
+      },
+      "wholeSite": "whole site",
+      "figures": {
+        "bankCredit": "Bank credit",
+        "explained": "Explained in the site overview",
+        "wagesFailed": "Could not load · see the site overview"
+      },
       "empty": "No expenses yet",
       "expenseCount": "{n, plural, one {# expense} other {# expenses}}",
       "belowOne": "< 1 %",

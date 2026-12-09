@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AmountText } from "@/components/invoices/amount-text";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Landmark } from "lucide-react";
 import type { Invoice } from "@/types/invoice";
@@ -604,7 +605,7 @@ export function ExpensePursesSummary({
                   data-testid={`purse-block-${purseKey}-cash-advance`}
                   data-tip={`${title}|${formatEURWhole(cashAdvancedPart)}|${t("cashAdvance.label")}`}
                 >
-                  {t("summary.cashAdvance", { amount: formatEURWhole(cashAdvancedPart) })}
+                  <AmountText>{t("summary.cashAdvance", { amount: formatEURWhole(cashAdvancedPart) })}</AmountText>
                 </div>
               )}
               <div
@@ -670,7 +671,9 @@ export function ExpensePursesSummary({
               t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })
             )}
           >
-            {t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })}
+            <AmountText>
+              {t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })}
+            </AmountText>
           </div>
         )}
         {overlay}

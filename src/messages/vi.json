@@ -342,6 +342,20 @@
       "paidInFull": "{month} đã trả đủ.",
       "overpaid": "{month} trả dư {amount}: tiền trả dư của một tháng không trừ vào nợ của tháng khác, nên không làm số này nhỏ đi.",
       "openLabor": "Mở Nhân công"
+    },
+    "company": {
+      "context": "{company} · {count} công trình · đến {date}",
+      "contextBudgeted": "{company} · {count} công trình có ngân sách · đến {date}",
+      "sites": "{count} công trình",
+      "budgetOf": "Ngân sách của {count} công trình",
+      "spentOn": "Đã chi ở {count} công trình đó",
+      "reading": "Đọc là: ngân sách của {count} công trình {budget} trừ đã chi {spent}, bằng {result}.",
+      "readingBudgeted": "Đọc là: ngân sách của {count} công trình {budget} trừ đã chi ở {count} công trình đó {spent}, bằng {result}.",
+      "notCounted": "{count} công trình chưa có ngân sách, không tính ở đây",
+      "colSite": "Công trình",
+      "notCountedCell": "không tính",
+      "bySite": "Theo công trình",
+      "personal": "“Đã chi” có cả chi bằng tiền cá nhân {amount} · {count} công trình."
     }
   },
   "projects": {

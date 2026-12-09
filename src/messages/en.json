@@ -342,6 +342,20 @@
       "paidInFull": "{month} paid in full.",
       "overpaid": "{month} overpaid {amount}: an overpayment in one month does not reduce what another month owes, so it does not lower this figure.",
       "openLabor": "Open Labour"
+    },
+    "company": {
+      "context": "{company} · {count, plural, one {# project} other {# projects}} · to {date}",
+      "contextBudgeted": "{company} · {count, plural, one {# project with a budget} other {# projects with a budget}} · to {date}",
+      "sites": "{count, plural, one {# project} other {# projects}}",
+      "budgetOf": "{count, plural, one {Budget of # project} other {Budget of # projects}}",
+      "spentOn": "{count, plural, one {Spent on that project} other {Spent on those # projects}}",
+      "reading": "Read as: budget of {count, plural, one {# project} other {# projects}} {budget} minus spent {spent}, equals {result}.",
+      "readingBudgeted": "Read as: budget of {count, plural, one {# project} other {# projects}} {budget} minus spent on {count, plural, one {that project} other {those projects}} {spent}, equals {result}.",
+      "notCounted": "{count, plural, one {# project without a budget, not counted here} other {# projects without a budget, not counted here}}",
+      "colSite": "Project",
+      "notCountedCell": "not counted",
+      "bySite": "By project",
+      "personal": "“Spent” includes spending with personal money {amount} · {count, plural, one {# project} other {# projects}}."
     }
   },
   "projects": {

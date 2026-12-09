@@ -342,6 +342,20 @@
       "paidInFull": "{month} payé en entier.",
       "overpaid": "{month} payé en trop {amount} : le trop-payé d’un mois ne réduit pas la dette d’un autre mois, donc il ne diminue pas ce chiffre.",
       "openLabor": "Ouvrir Main-d'œuvre"
+    },
+    "company": {
+      "context": "{company} · {count, plural, one {# projet} other {# projets}} · au {date}",
+      "contextBudgeted": "{company} · {count, plural, one {# projet avec budget} other {# projets avec budget}} · au {date}",
+      "sites": "{count, plural, one {# projet} other {# projets}}",
+      "budgetOf": "{count, plural, one {Budget de # projet} other {Budget des # projets}}",
+      "spentOn": "{count, plural, one {Dépensé sur ce projet} other {Dépensé sur ces # projets}}",
+      "reading": "À lire : budget {count, plural, one {de # projet} other {des # projets}} {budget} moins dépensé {spent}, égale {result}.",
+      "readingBudgeted": "À lire : budget {count, plural, one {de # projet} other {des # projets}} {budget} moins dépensé sur {count, plural, one {ce projet} other {ces projets}} {spent}, égale {result}.",
+      "notCounted": "{count, plural, one {# projet sans budget, non compté ici} other {# projets sans budget, non comptés ici}}",
+      "colSite": "Projet",
+      "notCountedCell": "non compté",
+      "bySite": "Par projet",
+      "personal": "« Dépensé » comprend des dépenses en argent personnel {amount} · {count, plural, one {# projet} other {# projets}}."
     }
   },
   "projects": {

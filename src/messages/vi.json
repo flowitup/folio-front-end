@@ -710,6 +710,29 @@
       "retry": "Thử lại"
     }
   },
+  "companyPersonalExpenses": {
+    "title": "Chi bằng tiền cá nhân",
+    "back": "Tổng quan công ty",
+    "sub": "Các khoản chi trả bằng tiền cá nhân, theo từng công trình.",
+    "subCompany": "{company} · các khoản chi trả bằng tiền cá nhân, theo từng công trình.",
+    "total": "Tổng cả công ty · {count} khoản chi · {sites} công trình",
+    "rule": "Chỉ tính khoản trả bằng phương thức cá nhân mà công ty chưa hoàn lại. Trả hàng được trừ vào công trình của nó.",
+    "siteCount": "{count} khoản chi",
+    "waitingRefund": "đang chờ hoàn",
+    "empty": "Chưa có khoản chi nào trả bằng tiền cá nhân.",
+    "emptySub": "Khi một khoản chi được trả bằng phương thức cá nhân, nó sẽ hiện ở đây.",
+    "forbidden": "Chỉ quản trị viên của công ty xem được danh sách này.",
+    "loadError": "Không tải được danh sách.",
+    "retry": "Thử lại",
+    "columns": {
+      "date": "Ngày",
+      "number": "Mã",
+      "type": "Loại",
+      "recipient": "Người nhận",
+      "paidWith": "Trả bằng",
+      "amount": "Số tiền"
+    }
+  },
   "invoices": {
     "viewTabs": {
       "label": "Cách xem chi phí",

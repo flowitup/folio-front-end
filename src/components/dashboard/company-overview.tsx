@@ -95,6 +95,8 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           companyName={companyName}
           // Each "Chờ hoàn tiền" row opens the list on the company shown here (PO W8-2).
           refundHref={(channel) => `/${locale}/billing/refundable-invoices?channel=${channel}&company=${encodeURIComponent(companyId)}`}
+          // The tile "Chi bằng tiền cá nhân" opens the company's list by site (S5-WEB-2).
+          personalHref={`/${locale}/dashboard/personal-expenses?company=${encodeURIComponent(companyId)}`}
           onAnswer={(a, failed) => setRead({ companyId, answer: a, failed })}
         />
       )}

@@ -4119,7 +4119,8 @@
       "idSpent": "{amount} dépensés",
       "idCash": "{amount} d’avances en espèces",
       "idCompanyLeft": "{amount} restant dans la caisse entreprise",
-      "idPersonalLeft": "{amount} restant dans la caisse personnelle"
+      "idPersonalLeft": "{amount} restant dans la caisse personnelle",
+      "open": "Voir le schéma complet"
     }
   }
 }

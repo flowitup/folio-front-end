@@ -70,7 +70,16 @@ export function SiteBlocks({
           ) : null}
         </div>
       ) : null}
-      {showFlow ? <MoneyFlowBlock key={`flow-${projectId}`} projectId={projectId} onAbsent={onFlowAbsent} /> : null}
+      {showFlow ? (
+        // "Xem sơ đồ đầy đủ": the money flow page lets in a company administrator
+        // of the site's company, the same check as block 2 (`canViewClientInvoices`).
+        <MoneyFlowBlock
+          key={`flow-${projectId}`}
+          projectId={projectId}
+          canOpenDiagram={canViewClientInvoices}
+          onAbsent={onFlowAbsent}
+        />
+      ) : null}
     </section>
   );
 }

@@ -3,7 +3,8 @@
  * figures as the drawing prints them, the identity line in two halves, the
  * company purse below zero in its own dashed row (Ivry), the server's day or
  * the Paris day, the error state with "Thử lại", and no block without
- * `money_flow` or on a 403 (the other blocks keep the heading).
+ * `money_flow` or on a 403 (the other blocks keep the heading). "Xem sơ đồ đầy
+ * đủ" opens the money flow page, for a company administrator only (PO W6-1 (a)).
  */
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -32,14 +33,21 @@ vi.mock("@/lib/dashboard/site-blocks", async (importOriginal) => {
   return { ...actual, fetchLaborByMonth: vi.fn(), fetchClosedMonths: vi.fn() };
 });
 
+vi.mock("@/lib/dashboard/site-blocks-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/dashboard/site-blocks-client")>();
+  return { ...actual, fetchSiteBilling: vi.fn() };
+});
+
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import { fetchClosedMonths, fetchLaborByMonth } from "@/lib/dashboard/site-blocks";
+import { fetchSiteBilling } from "@/lib/dashboard/site-blocks-client";
 import { MoneyFlowBlock } from "../money-flow-block";
 import { SiteBlocks } from "../index";
 
 const mockList = vi.mocked(fetchInvoicesWithMeta);
 const mockByMonth = vi.mocked(fetchLaborByMonth);
 const mockClosed = vi.mocked(fetchClosedMonths);
+const mockBilling = vi.mocked(fetchSiteBilling);
 
 const purse = (
   total: number,
@@ -151,6 +159,7 @@ beforeEach(() => {
   mockByMonth.mockReset();
   mockClosed.mockReset();
   mockClosed.mockResolvedValue([]);
+  mockBilling.mockReset();
 });
 
 afterEach(() => {
@@ -276,6 +285,22 @@ describe("MoneyFlowBlock (S3-WEB-18 block 3)", () => {
     expect(mockList).toHaveBeenCalledTimes(2);
   });
 
+  it("opens the money flow page from 'Xem sơ đồ đầy đủ' at the right of the card's head, only when that page lets the caller in", async () => {
+    mockList.mockResolvedValue(answer(VITRY));
+    const { unmount } = renderVi(<MoneyFlowBlock projectId="vitry" canOpenDiagram />);
+    const link = await screen.findByRole("link", { name: "Xem sơ đồ đầy đủ" });
+    expect(link.getAttribute("href")).toBe("/projects/vitry/diagrams/money-flow");
+    const title = screen.getByRole("heading", { level: 3, name: "Tiền của công trình đi đâu" });
+    const head = title.parentElement?.parentElement;
+    expect(head?.contains(link)).toBe(true);
+    expect(head?.contains(screen.getByTestId("site-block-flow-columns"))).toBe(false);
+    unmount();
+
+    renderVi(<MoneyFlowBlock projectId="vitry" />);
+    expect(await screen.findByTestId("site-block-flow-columns")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Xem sơ đồ đầy đủ" })).toBeNull();
+  });
+
   it("is absent without money_flow and on a 403, and says so once", async () => {
     const onAbsent = vi.fn();
     mockList.mockResolvedValue(answer(null));
@@ -316,5 +341,21 @@ describe("SiteBlocks with block 3", () => {
     );
     await vi.waitFor(() => expect(container.querySelector('[data-testid="site-block-flow"]')).toBeNull());
     await vi.waitFor(() => expect(screen.queryByRole("heading", { level: 2 })).toBeNull());
+  });
+
+  it("gives 'Xem sơ đồ đầy đủ' to a company administrator only, the money flow page's own guard", async () => {
+    mockList.mockResolvedValue(answer(VITRY));
+    mockBilling.mockRejectedValue(new ApiError("HTTP 403", 403));
+    const { unmount } = renderVi(
+      <SiteBlocks projectId="vitry" canViewBudget canViewLabor={false} canViewClientInvoices />
+    );
+    const link = await screen.findByRole("link", { name: "Xem sơ đồ đầy đủ" });
+    expect(link.getAttribute("href")).toBe("/projects/vitry/diagrams/money-flow");
+    unmount();
+
+    renderVi(<SiteBlocks projectId="vitry" canViewBudget canViewLabor={false} canViewClientInvoices={false} />);
+    expect(await screen.findByTestId("site-block-flow-columns")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Xem sơ đồ đầy đủ" })).toBeNull();
+    expect(mockBilling).toHaveBeenCalledTimes(1);
   });
 });

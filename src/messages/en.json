@@ -4119,7 +4119,8 @@
       "idSpent": "{amount} spent",
       "idCash": "{amount} cash advanced",
       "idCompanyLeft": "{amount} left in the company purse",
-      "idPersonalLeft": "{amount} left in the personal purse"
+      "idPersonalLeft": "{amount} left in the personal purse",
+      "open": "See the full diagram"
     }
   }
 }

@@ -4119,7 +4119,8 @@
       "idSpent": "{amount} đã chi",
       "idCash": "{amount} tiền mặt ứng trước",
       "idCompanyLeft": "{amount} còn trong quỹ công ty",
-      "idPersonalLeft": "{amount} còn trong quỹ cá nhân"
+      "idPersonalLeft": "{amount} còn trong quỹ cá nhân",
+      "open": "Xem sơ đồ đầy đủ"
     }
   }
 }

@@ -7,9 +7,11 @@
  * The rows come from `buildFlowBlock` (one parser, WF's model): every amount
  * is one field of the server, printed by `formatMoney` as it comes; a row at
  * 0,00 € is absent. The identity line is the server's parts, left then "=" and
- * right. No "Xem sơ đồ đầy đủ" until the money flow page is in the build
- * (§17.6). Whoever sees the site's budget (index.tsx); the server's null or a
- * 403 takes the block away.
+ * right. "Xem sơ đồ đầy đủ" opens WF's money flow page of the site (§17.6,
+ * PO W6-1 (a)) and stands, as drawn, at the right of the card's head, only for
+ * a caller that page lets in (a company administrator, its own guard): never a
+ * link that sends someone back to the projects list. Whoever sees the site's
+ * budget (index.tsx); the server's null or a 403 takes the block away.
  *
  * "đến {ngày}" is the server's `money_flow.as_of` when the answer has it, else
  * the calendar day in Paris, as blocks 1 and 2 (PO W3-9 (4)).
@@ -17,6 +19,7 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { ErrorState } from "@/components/ui/error-state";
 import { ApiError } from "@/lib/api/http";
 import {
@@ -39,11 +42,13 @@ type State =
 
 export interface MoneyFlowBlockProps {
   projectId: string;
+  /** May open the money flow page (`/projects/{id}/diagrams/money-flow`): its guard, a company administrator. */
+  canOpenDiagram?: boolean;
   /** Called once when the block is not for this caller (no `money_flow`, or 403). */
   onAbsent?: () => void;
 }
 
-export function MoneyFlowBlock({ projectId, onAbsent }: MoneyFlowBlockProps) {
+export function MoneyFlowBlock({ projectId, canOpenDiagram = false, onAbsent }: MoneyFlowBlockProps) {
   const [state, setState] = React.useState<State>({ kind: "loading" });
   const onAbsentRef = React.useRef(onAbsent);
   React.useEffect(() => {
@@ -80,7 +85,7 @@ export function MoneyFlowBlock({ projectId, onAbsent }: MoneyFlowBlockProps) {
 
   if (state.kind === "absent") return null;
   return (
-    <FlowCard asOf={state.kind === "ready" ? state.asOf : null}>
+    <FlowCard asOf={state.kind === "ready" ? state.asOf : null} diagramHref={canOpenDiagram ? `/projects/${projectId}/diagrams/money-flow` : null}>
       {state.kind === "loading" ? <FlowLoading /> : null}
       {state.kind === "error" ? <FlowError offline={state.offline} onRetry={() => void load()} /> : null}
       {state.kind === "ready" ? <FlowBody view={state.view} /> : null}
@@ -88,7 +93,15 @@ export function MoneyFlowBlock({ projectId, onAbsent }: MoneyFlowBlockProps) {
   );
 }
 
-function FlowCard({ asOf, children }: { asOf: string | null; children: React.ReactNode }) {
+function FlowCard({
+  asOf,
+  diagramHref,
+  children,
+}: {
+  asOf: string | null;
+  diagramHref: string | null;
+  children: React.ReactNode;
+}) {
   const t = useTranslations("siteBlocks.flow");
   const titleId = React.useId();
   return (
@@ -97,14 +110,26 @@ function FlowCard({ asOf, children }: { asOf: string | null; children: React.Rea
       data-testid="site-block-flow"
       className="folio-card @container flex min-w-0 flex-col gap-[calc(12px/var(--zoom-here))] p-[calc(16px/var(--zoom-here))]"
     >
-      <div className="min-w-0">
-        <h3 id={titleId} className="text-step-4 font-semibold text-[var(--ink)]">
-          {t("title")}
-        </h3>
-        {asOf ? (
-          <p className="text-step-1 text-[var(--muted)]" data-testid="site-block-flow-subtitle">
-            {t("subtitle", { date: formatDate(asOf) })}
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-[calc(8px/var(--zoom-here))]">
+        <div className="min-w-0">
+          <h3 id={titleId} className="text-step-4 font-semibold text-[var(--ink)]">
+            {t("title")}
+          </h3>
+          {asOf ? (
+            <p className="text-step-1 text-[var(--muted)]" data-testid="site-block-flow-subtitle">
+              {t("subtitle", { date: formatDate(asOf) })}
+            </p>
+          ) : null}
+        </div>
+        {diagramHref ? (
+          <Link
+            href={diagramHref}
+            className="inline-flex min-h-[calc(24px/var(--zoom-here))] items-center gap-[calc(4px/var(--zoom-here))] rounded-[calc(8px/var(--zoom-here))] text-step-2 font-medium text-[var(--ink)] underline-offset-4 hover:underline"
+            data-testid="site-block-flow-open"
+          >
+            {t("open")}
+            <ArrowRight aria-hidden className="size-[calc(14px/var(--zoom-here))]" />
+          </Link>
         ) : null}
       </div>
       {children}

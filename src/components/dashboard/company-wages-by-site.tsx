@@ -37,8 +37,14 @@ export interface CompanyWagesBySiteProps {
 /** Rows of "Thợ chờ lương nhiều nhất" before "Xem cả {n} thợ" (D1 company-1280: 7). */
 export const OWED_WORKERS_SHOWN = 7;
 
-/** "2026-11" → "11". */
-const monthNumber = (month: string) => String(Number(month.slice(5, 7)));
+/**
+ * A month's name in the block: "2026-11" → "11" for a month of the year of
+ * `as_of`, as drawn; a month of another year keeps its year in the tile's
+ * own form, "2025-12" → "12/2025", so that two months still owed never share
+ * a name and last December is never read as this one (PO W7-7).
+ */
+export const monthName = (month: string, asOf: string | undefined) =>
+  asOf && month.slice(0, 4) !== asOf.slice(0, 4) ? `${month.slice(5, 7)}/${month.slice(0, 4)}` : String(Number(month.slice(5, 7)));
 
 /** Month colours, oldest first, as drawn (ink, then the second series). */
 const MONTH_FILL = ["var(--ink)", "var(--series-3)", "var(--series-2)", "var(--series-1)"];
@@ -51,6 +57,7 @@ export function CompanyWagesBySite({ answer, laborHref }: CompanyWagesBySiteProp
   const tLabor = useTranslations("dashboard.companyLabor");
   const tState = useTranslations("dashboard.companyFunds");
   const locale = useLocale();
+  const asOf = answer?.as_of;
 
   const head = (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -106,7 +113,7 @@ export function CompanyWagesBySite({ answer, laborHref }: CompanyWagesBySiteProp
           {months.map((m) => (
             <li key={m.month} className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <i aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: fillOf(monthKeys.indexOf(m.month)) }} />
-              {t("legendMonth", { month: monthNumber(m.month) })} <b className="font-semibold tabular-nums">{formatEURExact(m.amount.text)}</b>
+              {t("legendMonth", { month: monthName(m.month, asOf) })} <b className="font-semibold tabular-nums">{formatEURExact(m.amount.text)}</b>
             </li>
           ))}
         </ul>
@@ -131,7 +138,7 @@ export function CompanyWagesBySite({ answer, laborHref }: CompanyWagesBySiteProp
             <span className="col-span-2 text-xs text-muted-foreground">
               {keepTogether(
                 row.months
-                  .map((m, i) => t(i === 0 ? "rowMonthFirst" : "rowMonth", { month: monthNumber(m.month), amount: formatEURExact(m.amount.text) }))
+                  .map((m, i) => t(i === 0 ? "rowMonthFirst" : "rowMonth", { month: monthName(m.month, asOf), amount: formatEURExact(m.amount.text) }))
                   .join(" · "),
               )}
             </span>
@@ -166,7 +173,7 @@ export function CompanyWagesBySite({ answer, laborHref }: CompanyWagesBySiteProp
                     <span className="block leading-snug">{w.name}</span>
                     <span className="block text-xs text-muted-foreground">{w.sites.join(", ")}</span>
                   </td>
-                  <td className="py-1.5 pr-2">{keepTogether(w.months.map((m) => t("workerMonth", { month: monthNumber(m) })).join(" + "))}</td>
+                  <td className="py-1.5 pr-2">{keepTogether(w.months.map((m) => t("workerMonth", { month: monthName(m, asOf) })).join(" + "))}</td>
                   <td className="whitespace-nowrap py-1.5 text-right font-semibold tabular-nums">{formatEURExact(w.amount.text)}</td>
                 </tr>
               ))}

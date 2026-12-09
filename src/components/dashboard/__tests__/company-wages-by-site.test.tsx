@@ -72,6 +72,17 @@ describe("CompanyWagesBySite", () => {
     expect(list.querySelectorAll("tbody tr")).toHaveLength(7);
   });
 
+  it("names a month of another year than as_of's with its year, in the tile's form (PO W7-7)", () => {
+    // The same served months read on 04/01/2027: November and December are of the year before.
+    show({ ...answer, as_of: "2027-01-04" } as CompanyOverviewResponse);
+    const card = screen.getByTestId("company-wages-by-site");
+    expect(plain(within(card).getByTestId("company-wages-months").textContent)).toBe("Tháng 11/2026 60 810,00 €Tháng 12/2026 37 365,00 €");
+    const rows = card.querySelectorAll("[data-wages-site]");
+    expect(plain(rows[0].textContent)).toBe("Boulogne – Duplex16 742,50 €Tháng 11/2026: 11 070,00 € · tháng 12/2026: 5 672,50 €");
+    const list = within(card).getByTestId("company-owed-workers");
+    expect(plain(list.querySelectorAll("tbody tr")[0].textContent)).toBe("Đinh Văn CườngBoulogne – DuplexT11/2026 + T12/20264 202,50 €");
+  });
+
   it("has no link when the page gives no Nhân công target", () => {
     show(answer, { laborHref: null });
     expect(screen.queryByRole("link", { name: "Mở Nhân công" })).toBeNull();

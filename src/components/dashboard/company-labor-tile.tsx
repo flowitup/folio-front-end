@@ -14,6 +14,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatEURExact } from "@/lib/utils/formatters";
 import type { CompanyTilesModel } from "@/lib/dashboard/company-overview";
+import { keepTogether } from "@/lib/dashboard/keep-together";
 
 export interface CompanyLaborTileProps {
   /** null while the answer is loading. */
@@ -81,7 +82,7 @@ export function CompanyLaborTile({ model, asOf, onRetry }: CompanyLaborTileProps
         {months.map(({ month, amount }) => (
           <div key={month} className="flex items-center gap-x-2 py-1.5">
             <dt className="text-sm">
-              {month === asOfMonth ? t("monthToDate", { month: monthLabel(month), date }) : monthLabel(month)}
+              {month === asOfMonth ? keepTogether(t("monthToDate", { month: monthLabel(month), date })) : monthLabel(month)}
             </dt>
             <dd className="ml-auto tabular-nums">{formatEURExact(amount.text)}</dd>
           </div>
@@ -91,7 +92,7 @@ export function CompanyLaborTile({ model, asOf, onRetry }: CompanyLaborTileProps
           <dd className="ml-auto font-semibold tabular-nums">{formatEURExact(total.text)}</dd>
         </div>
       </dl>
-      <p className="mt-3 text-xs text-muted-foreground">{t("note", { date })}</p>
+      <p className="mt-3 text-xs text-muted-foreground">{keepTogether(t("note", { date }))}</p>
     </section>
   );
 }

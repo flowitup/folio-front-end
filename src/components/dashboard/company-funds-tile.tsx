@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/utils/formatters";
 import { fundSideText, type CompanyTilesModel, type FundSide } from "@/lib/dashboard/company-overview";
+import { keepTogether } from "@/lib/dashboard/keep-together";
 
 export interface CompanyFundsTileProps {
   /** null while the answer is loading. */
@@ -83,12 +84,12 @@ export function CompanyFundsTile({ model, asOf, onRetry }: CompanyFundsTileProps
           <h4 className="text-xs font-medium text-muted-foreground">{t(key)}</h4>
           {/* The four rows always (po.md §3): a side on no site reads "Dư ở 0 công trình" 0,00 €. */}
           <dl>
-            <FundRow label={t("above", { count: purse.above.sites })} value={fundSideText(purse.above, "above")} />
-            <FundRow label={t("below", { count: purse.below.sites })} value={fundSideText(purse.below, "below")} />
+            <FundRow label={keepTogether(t("above", { count: purse.above.sites }))} value={fundSideText(purse.above, "above")} />
+            <FundRow label={keepTogether(t("below", { count: purse.below.sites }))} value={fundSideText(purse.below, "below")} />
           </dl>
         </div>
       ))}
-      <p className="mt-3 text-xs text-muted-foreground">{t("note", { date: formatDate(asOf) })}</p>
+      <p className="mt-3 text-xs text-muted-foreground">{keepTogether(t("note", { date: formatDate(asOf) }))}</p>
     </section>
   );
 }

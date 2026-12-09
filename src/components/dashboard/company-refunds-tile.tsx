@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatEURExact } from "@/lib/utils/formatters";
 import type { CompanyTilesModel } from "@/lib/dashboard/company-overview";
+import { keepTogether } from "@/lib/dashboard/keep-together";
 
 export interface CompanyRefundsTileProps {
   /** null while the answer is loading. */
@@ -81,7 +82,7 @@ export function CompanyRefundsTile({ model, asOf, companyHref, bankHref, onRetry
             <>
               <span className="min-w-0">
                 <span className="block text-sm">{t(key)}</span>
-                <span className="block text-xs text-muted-foreground">{t("rowSub", { count: row.count, sites: row.sites })}</span>
+                <span className="block text-xs text-muted-foreground">{keepTogether(t("rowSub", { count: row.count, sites: row.sites }))}</span>
               </span>
               <span className="ml-auto font-semibold tabular-nums">{formatEURExact(row.text)}</span>
             </>
@@ -100,7 +101,7 @@ export function CompanyRefundsTile({ model, asOf, companyHref, bankHref, onRetry
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-muted-foreground">{t("note", { date: formatDate(asOf) })}</p>
+      <p className="mt-3 text-xs text-muted-foreground">{keepTogether(t("note", { date: formatDate(asOf) }))}</p>
     </section>
   );
 }

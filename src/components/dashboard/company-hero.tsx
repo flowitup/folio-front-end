@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { formatEURExact, formatPercent, splitMoney } from "@/lib/utils/formatters";
 import type { CompanyTilesModel } from "@/lib/dashboard/company-overview";
+import { keepTogether } from "@/lib/dashboard/keep-together";
 
 export interface CompanyHeroProps {
   /** null while the answer is loading. */
@@ -85,7 +86,7 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
       </span>
       <span className="mt-1 block whitespace-nowrap text-xl font-semibold tabular-nums">{formatEURExact(personal.text)}</span>
       <span className="mt-0.5 block text-xs" style={MUTED}>
-        {t("personalSites", { count: personalSites })}
+        {keepTogether(t("personalSites", { count: personalSites }))}
       </span>
     </>
   );
@@ -168,7 +169,7 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
           </p>
           {partial ? (
             <p className="mt-1 text-[13px]" style={MUTED} data-testid="company-hero-unbudgeted">
-              {t("unbudgeted", { count: unbudgetedSites })}
+              {keepTogether(t("unbudgeted", { count: unbudgetedSites }))}
             </p>
           ) : null}
         </div>

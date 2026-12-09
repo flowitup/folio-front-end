@@ -36,6 +36,14 @@ describe("CompanyClientOwedTile", () => {
     expect(screen.getByText("Hóa đơn đã gửi, chưa trả · đến 08/12/2026")).toBeTruthy();
   });
 
+  it("never breaks inside a count or before a date, never opens a line on · (live look 1280)", () => {
+    const { container } = show(ready());
+    const NB = "\u00A0";
+    expect(container.querySelector('[data-owed="overdue"] dt')?.textContent).toBe(`Quá hạn${NB}· 2${NB}hóa${NB}đơn`);
+    expect(container.querySelector('[data-owed="notDue"] dt')?.textContent).toBe(`Chưa đến hạn${NB}· 2${NB}hóa${NB}đơn`);
+    expect(screen.getByText(/Hóa đơn đã gửi, chưa trả/).textContent).toBe(`Hóa đơn đã gửi, chưa trả${NB}· đến${NB}08/12/2026`);
+  });
+
   it("prints the server's total as given, never a sum made here", () => {
     // The model refuses totals that do not add up; the tile itself only prints.
     const { container } = show(ready({ ...clientOwed, total: { text: "151987.49", cents: 15198749 } }));

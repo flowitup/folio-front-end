@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatEURExact, formatPercent } from "@/lib/utils/formatters";
 import { fundSideText, type CompanyTilesModel, type FundSide } from "@/lib/dashboard/company-overview";
 import { nameWords, type CompanySiteRow, type CompanySitesModel, type SiteReason } from "@/lib/dashboard/company-sites-table";
+import { keepTogether } from "@/lib/dashboard/keep-together";
 
 export interface CompanySitesTableProps {
   /** null while the answer is loading. */
@@ -70,7 +71,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
       <h3 id="company-sites-title" className="text-sm font-semibold">
         {t("title")}
       </h3>
-      <p className="mt-0.5 text-xs text-muted-foreground">{t("sub", { date })}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{keepTogether(t("sub", { date }))}</p>
     </>
   );
 
@@ -115,7 +116,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
       ? t("reasonOver")
       : reason.kind === "near"
         ? t("reasonNear", { pct: formatPercent(reason.pct) })
-        : t("reasonOverdue", { count: reason.count, amount: eur(reason.amount.text) });
+        : keepTogether(t("reasonOverdue", { count: reason.count, amount: eur(reason.amount.text) }));
 
   const owedCell = (row: CompanySiteRow) => {
     const { all, overdueCount, overdueDays } = row.clientOwed;
@@ -125,7 +126,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
           <b className={`${AMOUNT} font-semibold`} style={{ color: "var(--negative-ink)" }}>
             {eur(all.text)}
           </b>
-          {overdueDays !== null ? <span className={SUB}>{t("overdueDays", { days: overdueDays })}</span> : null}
+          {overdueDays !== null ? <span className={SUB}>{keepTogether(t("overdueDays", { days: overdueDays }))}</span> : null}
         </>
       );
     }
@@ -143,7 +144,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
   const refundCell = (refund: CompanySiteRow["refunds"]["company"]) => (
     <>
       <span className={`${AMOUNT} ${refund.count === 0 ? "text-muted-foreground" : ""}`}>{eur(refund.text)}</span>
-      {refund.count > 0 ? <span className={SUB}>{t("items", { count: refund.count })}</span> : null}
+      {refund.count > 0 ? <span className={SUB}>{keepTogether(t("items", { count: refund.count }))}</span> : null}
     </>
   );
 
@@ -196,7 +197,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
                           <em className="absolute -inset-y-[3px] left-[90%] w-px bg-[var(--line-strong)]" />
                         </div>
                         <span className="block text-xs text-muted-foreground">
-                          {t("budgetLine", { pct: formatPercent(row.budget.usedPct), remaining: eur(row.budget.remaining.text) })}
+                          {keepTogether(t("budgetLine", { pct: formatPercent(row.budget.usedPct), remaining: eur(row.budget.remaining.text) }))}
                         </span>
                       </>
                     ) : (
@@ -263,7 +264,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
             <tfoot>
               <tr className="font-semibold" data-total>
                 <th scope="row" className="py-2.5 text-left align-top font-semibold">
-                  {t("totalSites", { count: sites.rows.length })}
+                  {keepTogether(t("totalSites", { count: sites.rows.length }))}
                 </th>
                 <td className={CELL}>
                   <span className={AMOUNT}>{eur(totals.labor.total.text)}</span>
@@ -274,11 +275,11 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
                 </td>
                 <td className={CELL}>
                   <span className={AMOUNT}>{eur(totals.refunds.company.text)}</span>
-                  <span className={SUB}>{t("items", { count: totals.refunds.company.count })}</span>
+                  <span className={SUB}>{keepTogether(t("items", { count: totals.refunds.company.count }))}</span>
                 </td>
                 <td className={CELL}>
                   <span className={AMOUNT}>{eur(totals.refunds.bank.text)}</span>
-                  <span className={SUB}>{t("items", { count: totals.refunds.bank.count })}</span>
+                  <span className={SUB}>{keepTogether(t("items", { count: totals.refunds.bank.count }))}</span>
                 </td>
                 <td className={CELL} data-purse-total>
                   {fundLines(totals.funds.company)}

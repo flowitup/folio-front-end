@@ -265,4 +265,24 @@ describe("WagesDiagram", () => {
     expect(screen.getAllByTestId("wages-list-month")[2].textContent).toContain("đã chốt");
     expect(screen.getByTestId("wages-closed-note").textContent).toBe("Tháng có dấu khóa đã chốt.");
   });
+
+  it("a count not served: the step keeps its title and sub-line, no figure, in both forms (PO W8-4 (2))", async () => {
+    // No summary row for 11/2026 (no days, no workers) and the waiting days at the answer's cap.
+    fetchLaborMonthlySummary.mockResolvedValue({ rows: VITRY_MONTHLY.rows.filter((r) => r.month !== 11) });
+    apiGet.mockImplementation(async (url: string) =>
+      url.includes("from=2026-11-01") ? { entries: [], total: 1000 } : pendingAnswer(url),
+    );
+    const { unmount } = render(<WagesDiagram projectId="vitry" siteName="Nhà 5 – Vitry" />);
+    await screen.findByTestId("wages-steps");
+    expect(screen.getByTestId("wages-step-attendance").textContent).toBe("1Chấm côngtháng 11");
+    expect(screen.getByTestId("wages-step-approval").textContent).toBe("2Duyệttháng 11");
+    unmount();
+
+    setBoxWidth(342);
+    render(<WagesDiagram projectId="vitry" siteName="Nhà 5 – Vitry" />);
+    await screen.findByTestId("wages-list");
+    expect(screen.getByTestId("wages-row-attendance").textContent).toBe("1Chấm côngtháng 11");
+    expect(screen.getByTestId("wages-row-approval").textContent).toBe("2Duyệttháng 11");
+    expect(screen.queryByText(/0\u00a0công|ngày chờ/)).toBeNull();
+  });
 });

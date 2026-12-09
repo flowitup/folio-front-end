@@ -91,7 +91,11 @@ describe("MoneyFlowList (S3-WEB-19 money flow, list form; C8, C9, W3-2)", () => 
   it("lists the company purse below zero with no sentence: the list is every site's form here (W3-2, Ivry)", () => {
     const ivry: MoneyFlow = {
       ...VITRY,
-      inflows: [{ source: "releases", purse: "company", total: "33600.00", count: 1 }],
+      inflows: [
+        { source: "releases", purse: "company", total: "33600.00", count: 1 },
+        { source: "bank_refunds", purse: "personal", total: "273.00", count: 1 },
+        { source: "personal_added", purse: "personal", total: "5972.13", count: null },
+      ],
       in_total: "39845.13",
       unassigned: "1817.52",
       company_below_zero: "53878.77",

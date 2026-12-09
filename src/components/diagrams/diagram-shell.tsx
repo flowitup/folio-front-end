@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils/formatters";
+import { parisDayKey } from "@/lib/utils/paris-day";
 
 export function DiagramShell({ children }: { children: ReactNode }) {
   return (
@@ -33,13 +34,15 @@ export function DiagramHeading({
   subtitle?: (site: string, date: string) => string;
 }) {
   const t = useTranslations("diagrams.shell");
+  // The day in France, never the reader's clock (TL 00:00Z): at 23:30Z on the 8th the heading says the 9th.
+  const date = formatDate(parisDayKey(asOf));
   return (
     <header className="space-y-1">
       <h1 className="font-serif text-step-6 font-semibold" style={{ color: "var(--ink)" }}>
         {title}
       </h1>
       <p className="text-step-2" style={{ color: "var(--muted)" }} data-testid="diagram-subtitle">
-        {subtitle ? subtitle(site, formatDate(asOf)) : t("subtitle", { site, date: formatDate(asOf) })}
+        {subtitle ? subtitle(site, date) : t("subtitle", { site, date })}
       </p>
     </header>
   );

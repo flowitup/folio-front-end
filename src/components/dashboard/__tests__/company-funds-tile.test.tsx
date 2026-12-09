@@ -64,6 +64,16 @@ describe("CompanyFundsTile", () => {
     expect(screen.getByText("Đến 08/12/2026 · âm = đã chi nhiều hơn số đã về quỹ")).toBeTruthy();
   });
 
+  it("steps a row down below 1440 (13 px label, 14 px figure) so it stays on one line at 1280", () => {
+    show(ready);
+    const rows = document.querySelectorAll("[data-fund-row]");
+    expect(rows).toHaveLength(4);
+    for (const row of Array.from(rows)) {
+      expect(row.querySelector("dt")!.className).toContain("text-[13px] min-[1440px]:text-sm");
+      expect(row.querySelector("dd")!.className).toMatch(/text-\[14px\].*min-\[1440px\]:text-base/);
+    }
+  });
+
   it("never shows the net of a purse, nor of both", () => {
     const { container } = show(ready);
     const text = plain(container);

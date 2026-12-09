@@ -94,11 +94,18 @@ export function CompanyFundsTile({ model, asOf, onRetry }: CompanyFundsTileProps
   );
 }
 
+/**
+ * Below 1440 the tile is about 200 px wide: the drawn 13 px label and 14 px
+ * figure keep "Dư ở 5 công trình +64 375,53 €" on one line (at 14/16 px it
+ * wrapped and pushed the table's first row under the fold at 1280). The
+ * figure's size is written `text-[14px]`: the app zoom's rule for
+ * `.tabular-nums` (globals.css) yields to a `text-[…]` class only.
+ */
 function FundRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-2 py-0.5">
-      <dt className="text-sm">{label}</dt>
-      <dd className="ml-auto font-semibold tabular-nums">{value}</dd>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 py-0.5" data-fund-row>
+      <dt className="text-[13px] min-[1440px]:text-sm">{label}</dt>
+      <dd className="ml-auto text-[14px] font-semibold tabular-nums min-[1440px]:text-base">{value}</dd>
     </div>
   );
 }

@@ -4203,7 +4203,8 @@
     "page": {
       "noAccess": "You can't see this page",
       "backToSite": "Back to the site overview",
-      "offline": "Could not load: no network"
+      "offline": "Could not load: no network",
+      "wagesCaption": "{shown} of {total} workers · one worker on several sites is added up."
     }
   }
 }

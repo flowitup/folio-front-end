@@ -204,6 +204,8 @@ describe("DashboardPage — company scope", () => {
     for (const track of within(wages).getAllByTestId("company-wage-track")) {
       expect(track.parentElement!.className).toContain("flex-col");
     }
+    // PO W6-8 (a): the caption of D1's drawing, both counts from the list (Ân on two sites is one worker).
+    expect(within(wages).getByTestId("company-wages-caption")).toHaveTextContent("1 of 1 workers · one worker on several sites is added up.");
     expect(screen.queryByTestId("company-wages-partial")).toBeNull();
   });
 

@@ -4203,7 +4203,8 @@
     "page": {
       "noAccess": "Vous ne pouvez pas voir cette page",
       "backToSite": "Retour à la vue d’ensemble du chantier",
-      "offline": "Chargement impossible : pas de réseau"
+      "offline": "Chargement impossible : pas de réseau",
+      "wagesCaption": "{shown} sur {total} ouvriers · les montants d’un même ouvrier sur plusieurs chantiers sont additionnés."
     }
   }
 }

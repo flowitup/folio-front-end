@@ -4203,7 +4203,8 @@
     "page": {
       "noAccess": "Bạn không xem được trang này",
       "backToSite": "Về Tổng quan công trình",
-      "offline": "Không tải được vì mất mạng"
+      "offline": "Không tải được vì mất mạng",
+      "wagesCaption": "{shown} trên {total} thợ · cùng một thợ ở nhiều công trình được cộng lại."
     }
   }
 }

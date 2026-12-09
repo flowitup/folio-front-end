@@ -61,6 +61,7 @@ export interface CompanyOverviewProps {
 
 export function CompanyOverview({ projects, companies, companyId, onCompanyChange, onScopeChange, onOpenProject, canView }: CompanyOverviewProps) {
   const t = useTranslations("dashboard.company");
+  const tPage = useTranslations("companyTable.page");
   const locale = useLocale();
   const [labor, setLabor] = useState<{ inputs: ProjectLaborInput[]; failed: number } | null>(null);
   const [allWorkers, setAllWorkers] = useState(false);
@@ -185,11 +186,18 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
                 </div>
               </div>
             ))}
-            {workers.length > WORKERS_SHOWN && (
-              <button type="button" onClick={() => setAllWorkers((v) => !v)} className="mt-1 min-h-11 self-start text-[13.5px] font-medium" style={{ color: "var(--accent-ink)" }}>
-                {allWorkers ? t("showLess") : t("showAll", { count: workers.length })}
-              </button>
-            )}
+            {/* PO W6-8 (a): the footnote left with the band; the caption of
+                D1's company-1280 says what the list counts, both counts from it. */}
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+              <p className="py-1 text-[13px]" style={{ color: "var(--muted)" }} data-testid="company-wages-caption">
+                {tPage("wagesCaption", { shown: allWorkers ? workers.length : Math.min(WORKERS_SHOWN, workers.length), total: workers.length })}
+              </p>
+              {workers.length > WORKERS_SHOWN && (
+                <button type="button" onClick={() => setAllWorkers((v) => !v)} className="min-h-11 text-[13.5px] font-medium" style={{ color: "var(--accent-ink)" }}>
+                  {allWorkers ? t("showLess") : t("showAll", { count: workers.length })}
+                </button>
+              )}
+            </div>
           </>
         )}
         {/* The footnote that said so left with the band: a site whose labor

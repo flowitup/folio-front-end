@@ -4091,6 +4091,7 @@
       "someClosed": "Months with a lock are closed.",
       "closedMark": "closed",
       "empty": "No wages on this site yet.",
+      "link": "See the wages diagram",
       "list": {
         "monthLine": "Earned\u00a0{earned}\u00a0· paid\u00a0{paid}",
         "owedCaption": "owed",

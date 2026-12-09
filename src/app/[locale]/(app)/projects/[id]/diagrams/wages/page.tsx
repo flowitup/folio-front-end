@@ -7,8 +7,8 @@
  * whoever reads the site's wages in full (`project:manage_labor` or
  * `project:view_pay`, the server's unrestricted labor scope, as block 1 of
  * the site overview); a member with his own pay only and a worker are sent
- * to the projects list. No page links here yet: the link on Nhân công ›
- * Tổng hợp comes with the push of this page.
+ * to the projects list. The link here is on Nhân công › Tổng hợp, given to
+ * the same people (PO W8-4 (3)).
  */
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";

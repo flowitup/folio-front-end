@@ -4091,6 +4091,7 @@
       "someClosed": "Les mois avec un cadenas sont clôturés.",
       "closedMark": "clôturé",
       "empty": "Aucun salaire sur ce chantier.",
+      "link": "Voir le schéma des salaires",
       "list": {
         "monthLine": "Acquis\u00a0{earned}\u00a0· payé\u00a0{paid}",
         "owedCaption": "reste dû",

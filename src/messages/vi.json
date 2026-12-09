@@ -4091,6 +4091,7 @@
       "someClosed": "Tháng có dấu khóa đã chốt.",
       "closedMark": "đã chốt",
       "empty": "Chưa có lương nào trên công trình này.",
+      "link": "Xem sơ đồ lương",
       "list": {
         "monthLine": "Phát\u00a0sinh\u00a0{earned}\u00a0· đã\u00a0trả\u00a0{paid}",
         "owedCaption": "còn nợ",

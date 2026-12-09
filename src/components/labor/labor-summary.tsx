@@ -50,6 +50,9 @@ interface LaborSummaryProps {
   isLoading: boolean;
   month: string;
   onMonthChange: (value: string) => void;
+  /** Whoever may open the site's wages diagram (manage_labor or view_pay,
+   *  the page's own guard) gets the link to it (PO W8-4 (3)); no one else. */
+  canOpenWagesDiagram?: boolean;
 }
 
 /** Format a (year, month) into a compact label like "Nov 2025".
@@ -149,8 +152,10 @@ export function LaborSummary({
   isLoading,
   month,
   onMonthChange,
+  canOpenWagesDiagram = false,
 }: LaborSummaryProps) {
   const t = useTranslations("labor");
+  const tWages = useTranslations("diagrams.wages");
   const tRole = useTranslations("labor.role.defaults");
   const locale = useLocale();
   const { closureFor } = useLaborMonthClosures();
@@ -490,7 +495,17 @@ export function LaborSummary({
                 : t("monthlySummary", { month: periodLabel })}
             </h3>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* S3-WEB-19: the site's wages diagram, a page of its own. */}
+            {canOpenWagesDiagram && (
+              <Link
+                href={`/${locale}/projects/${projectId}/diagrams/wages`}
+                className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-ink)] underline-offset-4 hover:underline sm:min-h-6"
+                data-testid="labor-wages-diagram-link"
+              >
+                {tWages("link")}
+              </Link>
+            )}
             {/* The app's own month picker: the hidden <input type="month"> +
                 showPicker() did nothing in Firefox and Safari on macOS. */}
             <MonthPickerPopover value={month} onChange={onMonthChange}>

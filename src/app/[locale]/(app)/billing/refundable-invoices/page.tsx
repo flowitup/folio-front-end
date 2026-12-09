@@ -13,6 +13,7 @@
 import { type ReactNode, useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { BadgeEuro, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -143,7 +144,14 @@ export default function RefundableInvoicesPage() {
   const companies = useOptionalAuth()?.user?.companies;
   const adminCompanies = (companies ?? []).filter((c) => c.role === "admin");
   const multiCompany = adminCompanies.length > 1;
-  const [companyFilter, setCompanyFilter] = useState<string>(ALL_COMPANIES);
+  // ?company=<id> from the company page's "Chờ hoàn tiền" rows (PO W8-2): the
+  // filter starts on that company if the reader administers it and the filter
+  // shows (two companies or more); any other value is ignored. A pick wins.
+  const askedCompany = useSearchParams().get("company");
+  const linkedCompany =
+    multiCompany && adminCompanies.some((c) => c.id === askedCompany) ? askedCompany : null;
+  const [pickedCompany, setCompanyFilter] = useState<string | null>(null);
+  const companyFilter = pickedCompany ?? linkedCompany ?? ALL_COMPANIES;
   const companyId = companyFilter === ALL_COMPANIES ? undefined : companyFilter;
   const companyName = (expense: RefundableExpense) =>
     expense.company_name ??

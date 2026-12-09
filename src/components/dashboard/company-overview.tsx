@@ -93,7 +93,8 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           siteHref={(id) => `/${locale}/dashboard?project=${id}`}
           onOpenSite={onOpenProject}
           companyName={companyName}
-          refundHref={(channel) => `/${locale}/billing/refundable-invoices?channel=${channel}`}
+          // Each "Chờ hoàn tiền" row opens the list on the company shown here (PO W8-2).
+          refundHref={(channel) => `/${locale}/billing/refundable-invoices?channel=${channel}&company=${encodeURIComponent(companyId)}`}
           onAnswer={(a, failed) => setRead({ companyId, answer: a, failed })}
         />
       )}

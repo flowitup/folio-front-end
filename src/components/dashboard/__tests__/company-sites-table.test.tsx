@@ -162,15 +162,30 @@ describe("CompanySitesTable", () => {
     expect(plain(within(other).getAllByRole("cell")[5])).toBe("Ổn");
   });
 
-  it("prints the tiles' totals in the total row, the purse split without the Q1 tile's +", () => {
+  it("prints the tiles' totals in the total row, the purse split with the Q1 tile's own + (po.md §3, gate 1a)", () => {
     const { container } = show(companySites(answer([montreuil, saintMaur])));
     const total = container.querySelector("[data-total]") as HTMLElement;
     expect(plain(total.querySelector("th"))).toBe("2 công trình");
     expect(plain(total.querySelector("[data-purse-total]"))).toBe(
-      "dư 64 375,53 €âm −94 906,68 €cá nhândư 2 039,68 €âm −15 168,57 €",
+      "dư +64 375,53 €âm −94 906,68 €cá nhândư +2 039,68 €âm −15 168,57 €",
     );
     expect(plain(total)).toContain("151 987,49 €quá hạn 66 800,00 €");
-    expect(plain(container)).not.toContain("+");
+    // A site's own purse never has a "+"; the two sides of a purse are never netted.
+    expect(plain(container.querySelector("tbody"))).not.toContain("+");
+    for (const net of ["30 531,15", "13 128,89", "43 660,04"]) expect(plain(container)).not.toContain(net);
+  });
+
+  it("W3-1b: a site without a budget says 'Chưa có ngân sách' where the meter stands, no percent, same order", () => {
+    const noBudget = site("s-nb", "Appart Vincennes", { budget: { total: null, spent: "1000.00", remaining: null, used_pct: null } });
+    const model = companySites(answer([nanterre, noBudget, boulogne]));
+    if (model.status !== "ready") throw new Error("not ready");
+    expect(model.rows.map((r) => r.id)).toEqual(["s-bo", "s-na", "s-nb"]); // same rules: Lương chưa trả, then the name
+    const { container } = show(model);
+    const row = container.querySelector('[data-site="s-nb"]') as HTMLElement;
+    expect(plain(row.querySelector("[data-no-budget]"))).toBe("Chưa có ngân sách");
+    expect(plain(row.querySelector("th"))).not.toMatch(/%/);
+    expect(row.querySelector("th i")).toBeNull();
+    expect(plain(row.querySelector("[data-reasons]"))).toBe("Ổn");
   });
 
   it("shows no total row while a site is missing", () => {

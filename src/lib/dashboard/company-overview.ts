@@ -175,17 +175,26 @@ export interface FundSide {
 export interface CompanyTiles {
   hero: {
     remaining: OverviewAmount;
+    /** Spent on every site (the tiles' "Đã chi" of the whole company). */
     spent: OverviewAmount;
+    /** Spent on the sites that have a budget: the hero's line (W3-1); equal to `spent` when all have one. */
+    spentOnBudgeted: OverviewAmount;
     budget: OverviewAmount;
-    usedPct: number;
+    /** null when no site has a budget (no percent, no meter: rule 8). */
+    usedPct: number | null;
+    /** n: every site of the company. */
     sites: number;
+    /** b: the sites with a budget. */
+    budgetedSites: number;
+    /** k = n − b, from the server's two integers (W3-1c); never an amount. */
+    unbudgetedSites: number;
     personal: OverviewAmount;
     personalSites: number;
   };
-  /** Q1: above and below zero apart; a side on no site is null (a 0,00 € purse is in neither). */
+  /** Q1: above and below zero apart, the four rows always (a side on no site is 0 sites, 0,00 €). */
   funds: {
-    company: { above: FundSide | null; below: FundSide | null };
-    personal: { above: FundSide | null; below: FundSide | null };
+    company: { above: FundSide; below: FundSide };
+    personal: { above: FundSide; below: FundSide };
   };
   labor: { months: { month: string; amount: OverviewAmount }[]; total: OverviewAmount };
   clientOwed: { overdue: OverviewCountedAmount; notDue: OverviewCountedAmount; total: OverviewAmount };
@@ -228,10 +237,11 @@ function counted(value: unknown, key: "count" | "site_count" = "count"): Overvie
   return { ...amount(v.total), count: v[key] as number };
 }
 
-function fundSide(value: unknown, sign: 1 | -1): FundSide | null {
+function fundSide(value: unknown, sign: 1 | -1): FundSide {
   const side = counted(value, "site_count");
   if (sign * side.cents < 0) throw new Unreadable();
-  return side.count === 0 ? null : { amount: { text: side.text, cents: side.cents }, sites: side.count };
+  if (side.count === 0 && side.cents !== 0) throw new Unreadable();
+  return { amount: { text: side.text, cents: side.cents }, sites: side.count };
 }
 
 /**
@@ -252,9 +262,17 @@ export function companyTiles(answer: unknown): CompanyTilesModel {
     const budget = t.budget ?? {};
     const remaining = amount(budget.remaining);
     const spent = amount(budget.spent);
+    const spentOnBudgeted = amount(budget.spent_on_budgeted);
     const total = amount(budget.total);
-    if (total.cents - spent.cents !== remaining.cents) return { status: "error" };
-    if (typeof budget.used_pct !== "number" || !isCount(budget.site_count)) return { status: "error" };
+    if (!isCount(budget.site_count) || !isCount(budget.budgeted_site_count)) return { status: "error" };
+    const sites = budget.site_count;
+    const budgetedSites = budget.budgeted_site_count;
+    if (budgetedSites > sites) return { status: "error" };
+    // The server's own rule (S3-BE-11 C1): remaining = total − spent on the budgeted sites.
+    if (budgetedSites > 0) {
+      if (total.cents - spentOnBudgeted.cents !== remaining.cents) return { status: "error" };
+      if (typeof budget.used_pct !== "number") return { status: "error" };
+    }
     const personal = counted(t.personal_spent, "site_count");
 
     const labor = t.labor_unpaid ?? {};
@@ -295,9 +313,12 @@ export function companyTiles(answer: unknown): CompanyTilesModel {
         hero: {
           remaining,
           spent,
+          spentOnBudgeted,
           budget: total,
-          usedPct: budget.used_pct,
-          sites: budget.site_count as number,
+          usedPct: budgetedSites > 0 ? (budget.used_pct as number) : null,
+          sites,
+          budgetedSites,
+          unbudgetedSites: sites - budgetedSites,
           personal: { text: personal.text, cents: personal.cents },
           personalSites: personal.count,
         },
@@ -320,5 +341,6 @@ export function companyTiles(answer: unknown): CompanyTilesModel {
  */
 export function fundSideText(side: FundSide, where: "above" | "below"): string {
   const text = formatEURExact(side.amount.text);
-  return where === "above" ? `+${text}` : text;
+  // "+" only on an amount above zero; a side on no site reads 0,00 € without a sign.
+  return where === "above" && side.amount.cents > 0 ? `+${text}` : text;
 }

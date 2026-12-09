@@ -19,7 +19,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatEURExact, formatPercent } from "@/lib/utils/formatters";
-import type { CompanyTilesModel, FundSide } from "@/lib/dashboard/company-overview";
+import { fundSideText, type CompanyTilesModel, type FundSide } from "@/lib/dashboard/company-overview";
 import { nameWords, type CompanySiteRow, type CompanySitesModel, type SiteReason } from "@/lib/dashboard/company-sites-table";
 
 export interface CompanySitesTableProps {
@@ -147,10 +147,11 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
     </>
   );
 
-  const fundLines = (side: { above: FundSide | null; below: FundSide | null }) => (
+  // The tile's four strings, with the tile's "+" (po.md §3, gate 1a); never a net.
+  const fundLines = (side: { above: FundSide; below: FundSide }) => (
     <>
-      {side.above ? <span className={AMOUNT}>{t("above", { amount: eur(side.above.amount.text) })}</span> : null}
-      {side.below ? <span className={AMOUNT}>{t("below", { amount: eur(side.below.amount.text) })}</span> : null}
+      <span className={AMOUNT}>{t("above", { amount: fundSideText(side.above, "above") })}</span>
+      <span className={AMOUNT}>{t("below", { amount: fundSideText(side.below, "below") })}</span>
     </>
   );
 
@@ -198,7 +199,12 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
                           {t("budgetLine", { pct: formatPercent(row.budget.usedPct), remaining: eur(row.budget.remaining.text) })}
                         </span>
                       </>
-                    ) : null}
+                    ) : (
+                      // W3-1b: words where the meter and the budget line stand; no percent, no meter.
+                      <span className="mt-1.5 block text-xs text-muted-foreground" data-no-budget>
+                        {t("noBudget")}
+                      </span>
+                    )}
                   </th>
                   <td className={CELL}>
                     <span className={AMOUNT}>{eur(row.labor.text)}</span>

@@ -75,10 +75,8 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
     );
   }
 
-  const { remaining, spent, budget, usedPct, sites, personal, personalSites } = model.tiles.hero;
-  const big = splitMoney(remaining.text);
-  const pct = formatPercent(usedPct);
-  const fill = Math.max(0, Math.min(100, usedPct));
+  const { remaining, spentOnBudgeted, budget, usedPct, sites, budgetedSites, unbudgetedSites, personal, personalSites } =
+    model.tiles.hero;
 
   const personalBody = (
     <>
@@ -94,12 +92,48 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
   const tileClass = "block min-w-0 rounded-xl border px-3.5 py-3";
   const tileStyle = { background: "var(--hero-tile)", borderColor: "var(--hero-line)" };
 
+  const personalTile = personalHref ? (
+    <Link href={personalHref} className={`${tileClass} hover:opacity-90`} style={tileStyle}>
+      {personalBody}
+    </Link>
+  ) : (
+    <div className={tileClass} style={tileStyle}>
+      {personalBody}
+    </div>
+  );
+
+  // b = 0 (W3-1c, rule 8): no figure, no percent, no tape; the words say why.
+  if (budgetedSites === 0 || usedPct === null) {
+    return (
+      <section className="@container rounded-2xl px-6 py-5" style={HERO} aria-labelledby="company-hero-title" data-testid="company-hero">
+        <div className="grid items-end gap-x-7 gap-y-4 @[760px]:grid-cols-[minmax(0,1fr)_250px]">
+          <div className="min-w-0">
+            <h2 id="company-hero-title" className="text-[13px] font-normal" style={MUTED}>
+              {t("title")}
+            </h2>
+            <p className="mt-1 text-xl font-semibold" data-testid="company-hero-no-budget">
+              {t("noBudget")}
+            </p>
+          </div>
+          {personalTile}
+        </div>
+      </section>
+    );
+  }
+
+  const big = splitMoney(remaining.text);
+  const pct = formatPercent(usedPct);
+  const fill = Math.max(0, Math.min(100, usedPct));
+  // W3-1: with sites that have no budget, the label counts the b sites, the line quotes the
+  // server's "spent on those b sites", and one more line names the k left out.
+  const partial = budgetedSites < sites;
+
   return (
     <section className="@container rounded-2xl px-6 py-5" style={HERO} aria-labelledby="company-hero-title" data-testid="company-hero">
       <div className="grid items-end gap-x-7 gap-y-4 @[760px]:grid-cols-[auto_minmax(0,1fr)_250px]">
         <div className="min-w-0">
           <h2 id="company-hero-title" className="text-[13px] font-normal" style={MUTED}>
-            {t("remaining", { count: sites })}
+            {partial ? t("remainingBudgeted", { count: budgetedSites }) : t("remaining", { count: sites })}
           </h2>
           <p className="mt-1 whitespace-nowrap text-[40px] font-semibold leading-[1.1] tracking-tight tabular-nums">
             {big.main}
@@ -121,7 +155,7 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
           </div>
           <p className="mt-2 text-[13px]" style={MUTED}>
             {t.rich("spentLine", {
-              spent: formatEURExact(spent.text),
+              spent: formatEURExact(spentOnBudgeted.text),
               budget: formatEURExact(budget.text),
               pct,
               tick: formatPercent(TICK_PCT),
@@ -132,16 +166,13 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
               ),
             })}
           </p>
+          {partial ? (
+            <p className="mt-1 text-[13px]" style={MUTED} data-testid="company-hero-unbudgeted">
+              {t("unbudgeted", { count: unbudgetedSites })}
+            </p>
+          ) : null}
         </div>
-        {personalHref ? (
-          <Link href={personalHref} className={`${tileClass} hover:opacity-90`} style={tileStyle}>
-            {personalBody}
-          </Link>
-        ) : (
-          <div className={tileClass} style={tileStyle}>
-            {personalBody}
-          </div>
-        )}
+        {personalTile}
       </div>
     </section>
   );

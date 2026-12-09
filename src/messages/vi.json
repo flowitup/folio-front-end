@@ -4159,7 +4159,10 @@
       "tapeLabel": "Đã dùng {pct} ngân sách",
       "personal": "Chi bằng tiền cá nhân",
       "personalSites": "{count} công trình",
-      "loading": "Đang tải số tổng của công ty"
+      "loading": "Đang tải số tổng của công ty",
+      "remainingBudgeted": "Còn lại để chi · {count} công trình có ngân sách",
+      "unbudgeted": "{count} công trình chưa có ngân sách, không tính ở đây",
+      "noBudget": "Chưa có ngân sách"
     },
     "clientOwed": {
       "heading": "Khách còn nợ",
@@ -4194,7 +4197,8 @@
       "below": "âm {amount}",
       "personalHeading": "cá nhân",
       "failedRows": "Chưa đủ số: thiếu {count} công trình",
-      "empty": "Công ty này chưa có công trình"
+      "empty": "Công ty này chưa có công trình",
+      "noBudget": "Chưa có ngân sách"
     }
   }
 }

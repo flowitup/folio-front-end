@@ -6,8 +6,9 @@
  *
  * Each purse shows the sites above zero and the sites below zero apart, from
  * `totals.fund_balances` of GET /companies/<id>/overview. The net of a purse
- * is never shown, and a side on no site has no row (a 0,00 € purse is in
- * neither). The "+" format belongs to this tile only.
+ * is never shown; the four rows are always there, a side on no site reading
+ * "Dư ở 0 công trình" 0,00 € without a sign (po.md §3; a 0,00 € purse is in
+ * neither side). The "+" format belongs to this tile and the table's total.
  *
  * States: loading draws grey blocks of the final size (never 0,00 €); a site
  * that failed gives "Chưa đủ số" and no figure; an answer that does not add up
@@ -27,7 +28,7 @@ export interface CompanyFundsTileProps {
   onRetry?: () => void;
 }
 
-type Purse = { above: FundSide | null; below: FundSide | null };
+type Purse = { above: FundSide; below: FundSide };
 
 export function CompanyFundsTile({ model, asOf, onRetry }: CompanyFundsTileProps) {
   const t = useTranslations("dashboard.companyFunds");
@@ -77,17 +78,16 @@ export function CompanyFundsTile({ model, asOf, onRetry }: CompanyFundsTileProps
       <h3 id="company-funds-title" className="text-sm font-semibold">
         {t("title", { count: hero.sites })}
       </h3>
-      {purses
-        .filter(({ purse }) => purse.above || purse.below)
-        .map(({ key, purse }) => (
-          <div key={key} className="mt-3" data-purse={key}>
-            <h4 className="text-xs font-medium text-muted-foreground">{t(key)}</h4>
-            <dl>
-              {purse.above ? <FundRow label={t("above", { count: purse.above.sites })} value={fundSideText(purse.above, "above")} /> : null}
-              {purse.below ? <FundRow label={t("below", { count: purse.below.sites })} value={fundSideText(purse.below, "below")} /> : null}
-            </dl>
-          </div>
-        ))}
+      {purses.map(({ key, purse }) => (
+        <div key={key} className="mt-3" data-purse={key}>
+          <h4 className="text-xs font-medium text-muted-foreground">{t(key)}</h4>
+          {/* The four rows always (po.md §3): a side on no site reads "Dư ở 0 công trình" 0,00 €. */}
+          <dl>
+            <FundRow label={t("above", { count: purse.above.sites })} value={fundSideText(purse.above, "above")} />
+            <FundRow label={t("below", { count: purse.below.sites })} value={fundSideText(purse.below, "below")} />
+          </dl>
+        </div>
+      ))}
       <p className="mt-3 text-xs text-muted-foreground">{t("note", { date: formatDate(asOf) })}</p>
     </section>
   );

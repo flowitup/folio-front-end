@@ -13,9 +13,12 @@ import { CompanyHero } from "../company-hero";
 const hero: CompanyTiles["hero"] = {
   remaining: { text: "451572.99", cents: 45157299 },
   spent: { text: "609427.01", cents: 60942701 },
+  spentOnBudgeted: { text: "609427.01", cents: 60942701 },
   budget: { text: "1061000.00", cents: 106100000 },
   usedPct: 57.44,
   sites: 9,
+  budgetedSites: 9,
+  unbudgetedSites: 0,
   personal: { text: "20511.41", cents: 2051141 },
   personalSites: 8,
 };
@@ -93,5 +96,39 @@ describe("CompanyHero", () => {
     const { container } = show(null);
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
     expect(plain(container)).not.toContain("0,00 €");
+  });
+
+  it("W3-1: all sites with a budget keep the approved words, no line about sites without one", () => {
+    show(ready());
+    expect(plain(screen.getByRole("heading", { level: 2 }))).toBe("Còn lại để chi · 9 công trình");
+    expect(screen.queryByTestId("company-hero-unbudgeted")).toBeNull();
+  });
+
+  it("W3-1: b of n sites with a budget: label counts b, the line quotes the server's spent on those b, k named", () => {
+    const { container } = show(
+      ready({
+        ...hero,
+        remaining: { text: "450000.00", cents: 45000000 },
+        spent: { text: "612000.00", cents: 61200000 },
+        spentOnBudgeted: { text: "611000.00", cents: 61100000 },
+        budgetedSites: 8,
+        unbudgetedSites: 1,
+      })
+    );
+    expect(plain(screen.getByRole("heading", { level: 2 }))).toBe("Còn lại để chi · 8 công trình có ngân sách");
+    const text = plain(container);
+    expect(text).toContain("Đã chi 611 000,00 € trên 1 061 000,00 € ngân sách");
+    expect(text).not.toContain("612 000,00");
+    expect(plain(screen.getByTestId("company-hero-unbudgeted"))).toBe("1 công trình chưa có ngân sách, không tính ở đây");
+  });
+
+  it("W3-1c: no site with a budget: 'Chưa có ngân sách', no figure, no percent, no tape", () => {
+    const { container } = show(
+      ready({ ...hero, remaining: { text: "0.00", cents: 0 }, budget: { text: "0.00", cents: 0 }, usedPct: null, budgetedSites: 0, unbudgetedSites: 9 })
+    );
+    expect(plain(screen.getByTestId("company-hero-no-budget"))).toBe("Chưa có ngân sách");
+    expect(container.querySelector('[role="img"]')).toBeNull();
+    expect(plain(container)).not.toMatch(/%/);
+    expect(plain(container)).toContain("20 511,41 €");
   });
 });

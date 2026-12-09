@@ -4159,7 +4159,10 @@
       "tapeLabel": "{pct} of the budget used",
       "personal": "Personal spend not reimbursed",
       "personalSites": "{count, plural, one {# site} other {# sites}}",
-      "loading": "Loading the company totals"
+      "loading": "Loading the company totals",
+      "remainingBudgeted": "Left to spend · {count, plural, one {# site} other {# sites}} with a budget",
+      "unbudgeted": "{count, plural, one {# site has} other {# sites have}} no budget yet, not counted here",
+      "noBudget": "No budget yet"
     },
     "clientOwed": {
       "heading": "Clients still owe",
@@ -4194,7 +4197,8 @@
       "below": "below {amount}",
       "personalHeading": "personal",
       "failedRows": "Figures incomplete: {count, plural, one {# site missing} other {# sites missing}}",
-      "empty": "This company has no sites yet"
+      "empty": "This company has no sites yet",
+      "noBudget": "No budget yet"
     }
   }
 }

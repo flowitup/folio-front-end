@@ -71,14 +71,16 @@ describe("CompanyFundsTile", () => {
     for (const net of ["30 531,15", "13 128,89", "43 660,04"]) expect(text).not.toContain(net);
   });
 
-  it("leaves out a side on no site (a 0,00 € purse is in neither line)", () => {
+  it("keeps the four rows: a side on no site reads 'Dư ở 0 công trình' 0,00 € without a sign (po.md §3)", () => {
     const noPersonalAbove = structuredClone(seed);
     noPersonalAbove.totals.fund_balances.personal_purse.above_zero = { total: "0.00", site_count: 0 };
     show(companyTiles(noPersonalAbove));
     const personal = screen.getByText("Quỹ cá nhân").parentElement as HTMLElement;
-    expect(within(personal).queryByText(/^Dư ở/)).toBeNull();
+    expect(within(personal).getByText("Dư ở 0 công trình")).toBeTruthy();
+    expect(within(personal).getByText("0,00 €")).toBeTruthy();
     expect(within(personal).getByText("−15 168,57 €")).toBeTruthy();
-    expect(screen.queryByText("+0,00 €")).toBeNull();
+    expect(screen.queryByText(/\+0,00/)).toBeNull();
+    expect(screen.getAllByText(/^(Dư|Âm) ở/)).toHaveLength(4);
   });
 
   it("shows no figure while a site is missing", () => {

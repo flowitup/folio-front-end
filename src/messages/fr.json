@@ -4159,7 +4159,10 @@
       "tapeLabel": "{pct} du budget utilisé",
       "personal": "Dépenses perso non remboursées",
       "personalSites": "{count, plural, one {# chantier} other {# chantiers}}",
-      "loading": "Chargement des totaux de l’entreprise"
+      "loading": "Chargement des totaux de l’entreprise",
+      "remainingBudgeted": "Reste à dépenser · {count, plural, one {# chantier} other {# chantiers}} avec un budget",
+      "unbudgeted": "{count, plural, one {# chantier n’a} other {# chantiers n’ont}} pas encore de budget, non compté ici",
+      "noBudget": "Pas encore de budget"
     },
     "clientOwed": {
       "heading": "Reste dû par les clients",
@@ -4194,7 +4197,8 @@
       "below": "négatif {amount}",
       "personalHeading": "perso",
       "failedRows": "Chiffres incomplets : {count, plural, one {# chantier manque} other {# chantiers manquent}}",
-      "empty": "Cette entreprise n’a pas encore de chantier"
+      "empty": "Cette entreprise n’a pas encore de chantier",
+      "noBudget": "Pas encore de budget"
     }
   }
 }

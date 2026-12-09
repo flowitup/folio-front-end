@@ -88,21 +88,26 @@ function row(site: unknown): CompanySiteRow {
   };
 }
 
-/** Attention first, then the larger "Lương chưa trả", then the name. */
-export function compareSiteRows(a: CompanySiteRow, b: CompanySiteRow): number {
+/** Attention first, then the larger "Lương chưa trả", then the name in the page's locale. */
+export function compareSiteRows(a: CompanySiteRow, b: CompanySiteRow, locale = "vi"): number {
   const attention = Number(b.reasons.length > 0) - Number(a.reasons.length > 0);
   if (attention !== 0) return attention;
   if (a.labor.cents !== b.labor.cents) return b.labor.cents - a.labor.cents;
-  return a.name.localeCompare(b.name);
+  return a.name.localeCompare(b.name, locale);
 }
 
-export function companySites(answer: unknown): CompanySitesModel {
+/**
+ * "Gần hết ngân sách" from `NEAR_BUDGET_PCT` (90, the B12 rule of the page
+ * today); "over" when the server's `remaining` is below zero. Each compares
+ * one server figure with a constant: nothing is summed.
+ */
+export function companySites(answer: unknown, locale = "vi"): CompanySitesModel {
   if (!answer || typeof answer !== "object") return { status: "error" };
   const a = answer as Record<string, unknown>;
   if (!Array.isArray(a.sites)) return { status: "error" };
   const failed = Array.isArray(a.failed_sites) ? a.failed_sites.length : 0;
   try {
-    const rows = a.sites.map(row).sort(compareSiteRows);
+    const rows = a.sites.map(row).sort((x, y) => compareSiteRows(x, y, locale));
     return { status: "ready", rows, failed };
   } catch (e) {
     if (e instanceof Unreadable) return { status: "error" };

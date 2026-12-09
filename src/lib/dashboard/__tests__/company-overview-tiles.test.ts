@@ -58,22 +58,47 @@ describe("companyTiles (S3-WEB-17 tiles)", () => {
   it("Q1 writes +64 375,53 € (U+002B) above zero and −94 906,68 € (U+2212) below", () => {
     const m = companyTiles(answer);
     if (m.status !== "ready") throw new Error("not ready");
-    const above = fundSideText(m.tiles.funds.company.above!, "above");
-    const below = fundSideText(m.tiles.funds.company.below!, "below");
+    const above = fundSideText(m.tiles.funds.company.above, "above");
+    const below = fundSideText(m.tiles.funds.company.below, "below");
     expect(above.replace(/\s/g, " ")).toBe("+64 375,53 €".replace(/\s/g, " "));
     expect(above.charCodeAt(0)).toBe(0x2b);
     expect(below.charCodeAt(0)).toBe(0x2212);
     expect(below.replace(/[\s−]/g, "")).toBe("94906,68€");
   });
 
-  it("a purse side on no site is in neither group (a 0,00 € purse is not counted)", () => {
+  it("a purse side on no site reads 0 sites, 0,00 € without a sign (the four rows always)", () => {
     const m = companyTiles({
       ...answer,
       totals: { ...totals, fund_balances: { ...totals.fund_balances, personal_purse: { above_zero: { total: "0.00", site_count: 0 }, below_zero: { total: "-321.20", site_count: 1 } } } },
     });
     if (m.status !== "ready") throw new Error("not ready");
-    expect(m.tiles.funds.personal.above).toBeNull();
-    expect(m.tiles.funds.personal.below?.sites).toBe(1);
+    expect(m.tiles.funds.personal.above).toEqual({ amount: { text: "0.00", cents: 0 }, sites: 0 });
+    expect(fundSideText(m.tiles.funds.personal.above, "above").charCodeAt(0)).not.toBe(0x2b);
+    expect(m.tiles.funds.personal.below.sites).toBe(1);
+  });
+
+  it("W3-1: remaining = total − spent on the budgeted sites (S3-BE-11 C1), b and k from the server's integers", () => {
+    const m = companyTiles({
+      ...answer,
+      totals: {
+        ...totals,
+        budget: { total: "1000000.00", spent: "612000.00", spent_on_budgeted: "611000.00", remaining: "389000.00", used_pct: 61.1, site_count: 9, budgeted_site_count: 8 },
+      },
+    });
+    if (m.status !== "ready") throw new Error("not ready");
+    expect(m.tiles.hero.spentOnBudgeted.text).toBe("611000.00");
+    expect(m.tiles.hero.spent.text).toBe("612000.00");
+    expect([m.tiles.hero.sites, m.tiles.hero.budgetedSites, m.tiles.hero.unbudgetedSites]).toEqual([9, 8, 1]);
+  });
+
+  it("W3-1c: no site with a budget gives no percent (rule 8), not an error", () => {
+    const m = companyTiles({
+      ...answer,
+      totals: { ...totals, budget: { total: "0.00", spent: "5000.00", spent_on_budgeted: "0.00", remaining: "0.00", used_pct: null, site_count: 9, budgeted_site_count: 0 } },
+    });
+    if (m.status !== "ready") throw new Error("not ready");
+    expect(m.tiles.hero.usedPct).toBeNull();
+    expect(m.tiles.hero.unbudgetedSites).toBe(9);
   });
 
   it("a failed site: no total anywhere, 'Chưa đủ số: thiếu N công trình'", () => {
@@ -86,6 +111,12 @@ describe("companyTiles (S3-WEB-17 tiles)", () => {
     ["months that do not give Cộng", { ...answer, totals: { ...totals, labor_unpaid: { ...totals.labor_unpaid, total: "98175.01" } } }],
     ["overdue + not due ≠ all", { ...answer, totals: { ...totals, client_owed: { ...totals.client_owed, all: { count: 4, total: "151987.50" } } } }],
     ["budget − spent ≠ remaining", { ...answer, totals: { ...totals, budget: { ...totals.budget, remaining: "451573.00" } } }],
+    ["no spent_on_budgeted", { ...answer, totals: { ...totals, budget: { ...totals.budget, spent_on_budgeted: undefined } } }],
+    ["more budgeted sites than sites", { ...answer, totals: { ...totals, budget: { ...totals.budget, budgeted_site_count: 10 } } }],
+    ["W3-1c guard: a budgeted count below zero", { ...answer, totals: { ...totals, budget: { ...totals.budget, budgeted_site_count: -1 } } }],
+    ["W3-1c guard: a budgeted count that is not whole", { ...answer, totals: { ...totals, budget: { ...totals.budget, budgeted_site_count: 8.5 } } }],
+    ["W3-1c guard: no budgeted count", { ...answer, totals: { ...totals, budget: { ...totals.budget, budgeted_site_count: undefined } } }],
+    ["W3-1c guard: no site count in the budget", { ...answer, totals: { ...totals, budget: { ...totals.budget, site_count: undefined } } }],
     ["a below-zero side above zero", { ...answer, totals: { ...totals, fund_balances: { ...totals.fund_balances, company_purse: { above_zero: totals.fund_balances.company_purse.above_zero, below_zero: { total: "94906.68", site_count: 4 } } } } }],
     ["a refund row without its site count", { ...answer, totals: { ...totals, refunds: { ...totals.refunds, bank_owes: { total: "12029.19", count: 22 } } } }],
     ["not an object", "oops"],

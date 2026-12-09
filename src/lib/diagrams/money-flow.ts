@@ -123,9 +123,13 @@ export interface MoneyFlowRows {
   /** `as_of` when it reads "YYYY-MM-DD"; null otherwise, and the page prints `parisDayKey()`. */
   asOf: string | null;
   /**
-   * The ribbon picture can be drawn: the company purse is not below zero (C8), the node labels are
-   * served, the three types add up to `spent` to the cent and no link is below zero (TL 00:12Z).
-   * Otherwise the wide page shows "Dạng bảng" alone.
+   * The three types of `spent_by_type` add up to `spent` to the cent and none is below zero (TL 00:50Z);
+   * null without node labels. Block 3 prints its type rows only when true and never redoes the sum.
+   */
+  typesAddUp: boolean | null;
+  /**
+   * The ribbon picture can be drawn: the company purse is not below zero (C8), `typesAddUp` is true and
+   * no link is below zero (TL 00:12Z). Otherwise the wide page shows "Dạng bảng" alone.
    */
   picture: boolean;
   identity: { left: FlowRow<IdentityKey>[]; right: FlowRow<IdentityKey>[] };
@@ -161,7 +165,7 @@ function byType(purse: SpentByPurse | undefined): FlowRow<SpendType>[] | null {
   const rows: FlowRow<SpendType>[] = [];
   for (const key of TYPE_ORDER) {
     const cell = purse.by_type[key];
-    if (!cell || !isAmount(cell.total) || !isAmount(cell.count)) return null;
+    if (!cell || !isAmount(cell.total) || !isCount(cell.count)) return null;
     if (cell.count === 0 && cell.total === 0) continue;
     rows.push({ key, amount: cell.total, count: cell.count });
   }
@@ -215,7 +219,7 @@ function readNodes(flow: MoneyFlow, spent: Spent, cash: number): MoneyFlowNodes 
     let cellCount = 0;
     for (const purse of SPEND_PURSES) {
       const purseCell = spent[purse]?.by_type?.[key];
-      if (!purseCell || !isAmount(purseCell.total) || !isAmount(purseCell.count)) return "invalid";
+      if (!purseCell || !isAmount(purseCell.total) || !isCount(purseCell.count)) return "invalid";
       cellCents += cents(purseCell.total);
       cellCount += purseCell.count;
     }
@@ -231,7 +235,7 @@ function readNodes(flow: MoneyFlow, spent: Spent, cash: number): MoneyFlowNodes 
   let notesCount = 0;
   for (const purse of SPEND_PURSES) {
     const purseNotes = spent[purse]?.credit_notes;
-    if (!purseNotes || !isAmount(purseNotes.total) || !isAmount(purseNotes.count)) return "invalid";
+    if (!purseNotes || !isAmount(purseNotes.total) || !isCount(purseNotes.count)) return "invalid";
     notesCents += cents(purseNotes.total);
     notesCount += purseNotes.count;
   }
@@ -259,7 +263,7 @@ export function buildMoneyFlow(flow: MoneyFlow | null | undefined, spent: Spent 
       SOURCES.has(row.source) &&
       PURSES.has(row.purse) &&
       euros(row.total) !== null &&
-      (row.count === null || isAmount(row.count))
+      (row.count === null || isCount(row.count))
   );
   if (!known) return { status: "invalid" };
 
@@ -329,15 +333,17 @@ export function buildMoneyFlow(flow: MoneyFlow | null | undefined, spent: Spent 
   const fromPersonal: FlowRow<OutflowKey>[] = [...personal];
   if (personalLeft > 0) fromPersonal.push({ key: "personal_left", amount: personalLeft, count: null });
 
-  // The picture (TL 00:12Z): the three types add up to `spent` to the cent, and no ribbon has a width
-  // below zero. Either fails: "Dạng bảng" alone, as when the fields are absent; not the error state.
-  let picture = !(below > 0) && nodes !== "absent";
+  // The three types add up to `spent` to the cent and none is below zero (TL 00:12Z, 00:50Z): one check,
+  // kept as `typesAddUp` for block 3; null without node labels.
+  let typesAddUp: boolean | null = null;
   if (nodes !== "absent") {
     const typeCents = nodes.types.reduce((sum, row) => sum + cents(row.amount), 0);
-    if (typeCents !== cents(spentTotal) || nodes.types.some((row) => row.amount < 0)) picture = false;
+    typesAddUp = typeCents === cents(spentTotal) && !nodes.types.some((row) => row.amount < 0);
   }
+  // The picture: the company purse is not below zero (C8), the types add up and no ribbon has a width
+  // below zero. Any of them fails: "Dạng bảng" alone, as when the fields are absent; not the error state.
   const links = [...inflows, ...fromCompany, ...fromPersonal, ...unassigned];
-  if (links.some((row) => row.amount < 0)) picture = false;
+  const picture = !(below > 0) && typesAddUp === true && !links.some((row) => row.amount < 0);
 
   return {
     status: "ok",
@@ -351,6 +357,7 @@ export function buildMoneyFlow(flow: MoneyFlow | null | undefined, spent: Spent 
     nodes: nodes === "absent" ? null : nodes,
     companySpentWithCash,
     asOf,
+    typesAddUp,
     picture,
     identity: {
       left: [
@@ -383,7 +390,7 @@ export interface PendingRefunds {
 export function buildPendingRefunds(summary: RefundableSummary | null | undefined): PendingRefunds | null {
   if (!summary) return null;
   const { refundable_amount, refundable_count, bank_outstanding, bank_outstanding_count } = summary;
-  if (!isAmount(refundable_amount) || !isAmount(refundable_count) || !isAmount(bank_outstanding) || !isAmount(bank_outstanding_count)) {
+  if (!isAmount(refundable_amount) || !isCount(refundable_count) || !isAmount(bank_outstanding) || !isCount(bank_outstanding_count)) {
     return null;
   }
   return {

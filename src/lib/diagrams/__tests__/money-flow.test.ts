@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SpentByPurse } from "@/lib/api/invoice-api";
-import { buildMoneyFlow, type MoneyFlow } from "@/lib/diagrams/money-flow";
+import { buildMoneyFlow, buildPendingRefunds, type MoneyFlow } from "@/lib/diagrams/money-flow";
 
 const purse = (
   total: number,
@@ -214,6 +214,7 @@ describe("buildMoneyFlow (S3-WEB-19 money flow, gate C6/C8)", () => {
       unassigned: { amount: 1861.2, count: 6 },
     });
     expect(model.asOf).toBe("2026-12-09");
+    expect(model.typesAddUp).toBe(true);
     expect(model.picture).toBe(true);
   });
 
@@ -233,6 +234,7 @@ describe("buildMoneyFlow (S3-WEB-19 money flow, gate C6/C8)", () => {
     expect(model.nodes).toBeNull();
     expect(model.companySpentWithCash).toBeNull();
     expect(model.asOf).toBeNull();
+    expect(model.typesAddUp).toBeNull();
     expect(model.picture).toBe(false);
     expect(model.companyBelowZero).toBeNull();
     expect(model.inflows).toHaveLength(3);
@@ -315,6 +317,7 @@ describe("buildMoneyFlow (S3-WEB-19 money flow, gate C6/C8)", () => {
     const spent = { ...VITRY_SPENT, unassigned: purse(0, 1, [0, 0], [-94.8, 1], [0, 0], [-94.8, 1]) };
     const model = buildMoneyFlow(flow, spent);
     if (model.status !== "ok") throw new Error(model.status);
+    expect(model.typesAddUp).toBe(false);
     expect(model.picture).toBe(false);
     expect(model.companyBelowZero).toBeNull();
     expect(model.nodes?.types.map((row) => row.amount)).toEqual([65802.5, 26773.2, 192.6]);
@@ -332,6 +335,44 @@ describe("buildMoneyFlow (S3-WEB-19 money flow, gate C6/C8)", () => {
     const spent = { ...VITRY_SPENT, company: purse(87678.5, 80, [62405.1, 41], [25283.4, 38], [-10, 1]) };
     const model = buildMoneyFlow(flow, spent);
     if (model.status !== "ok") throw new Error(model.status);
+    expect(model.typesAddUp).toBe(false);
     expect(model.picture).toBe(false);
+  });
+
+  it("reads every count as a whole number of zero or more: 2.5 or −1 gives the error state (TL 00:50Z)", () => {
+    for (const bad of [2.5, -1]) {
+      // A type cell of a purse (an API without the node fields, so no other sum catches it).
+      const company = purse(87678.5, 83, [62202.5, 41], [25283.4, 38], [192.6, 4]);
+      company.by_type.labor.count = bad;
+      expect(buildMoneyFlow(withoutSixFields(VITRY), { ...VITRY_SPENT, company })).toEqual({ status: "invalid" });
+      // An inflow row.
+      const inflows = VITRY.inflows.map((row) => (row.source === "releases" ? { ...row, count: bad } : row));
+      expect(buildMoneyFlow({ ...VITRY, inflows }, VITRY_SPENT)).toEqual({ status: "invalid" });
+      // A purse's credit notes, though the three counts still add up to the served one.
+      const spent = {
+        ...VITRY_SPENT,
+        personal: { ...VITRY_SPENT.personal, credit_notes: { total: 0, count: 1 - bad } },
+        unassigned: { ...VITRY_SPENT.unassigned, credit_notes: { total: -94.8, count: bad } },
+      };
+      expect(buildMoneyFlow(VITRY, spent)).toEqual({ status: "invalid" });
+    }
+  });
+});
+
+describe("buildPendingRefunds (the two Chờ hoàn tiền rows)", () => {
+  const SUMMARY = { refundable_amount: 1200, refundable_count: 3, bank_outstanding: 273, bank_outstanding_count: 1 };
+
+  it("reads the two rows, each with its own count", () => {
+    expect(buildPendingRefunds(SUMMARY as never)).toEqual({
+      company: { amount: 1200, count: 3 },
+      bank: { amount: 273, count: 1 },
+    });
+  });
+
+  it("prints no rows when a count is not a whole number of zero or more (TL 00:50Z)", () => {
+    for (const bad of [2.5, -1]) {
+      expect(buildPendingRefunds({ ...SUMMARY, refundable_count: bad } as never)).toBeNull();
+      expect(buildPendingRefunds({ ...SUMMARY, bank_outstanding_count: bad } as never)).toBeNull();
+    }
   });
 });

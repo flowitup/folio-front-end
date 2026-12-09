@@ -119,7 +119,9 @@ export function SiteRemainingExplainer({
                 data-testid="site-explainer-wages"
               >
                 <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                <p>{t("wages", { amount: money(p.laborUnpaidCents) })}</p>
+                <p>
+                  <b>{t("notDeducted")}:</b> {t("wages", { amount: money(p.laborUnpaidCents) })}
+                </p>
               </div>
             ) : null}
             {expensesHref ? (

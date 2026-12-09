@@ -300,6 +300,7 @@
       "purseNone": "{count, plural, one {In no purse · # expense} other {In no purse · # expenses}}",
       "cashAdvance": "The “Company purse” tile shows Spent {tileSpent} because it also counts {advance} of cash advanced. A cash advance is not an expense yet, so it is not in {spent}.",
       "wages": "Wages count in “Spent” only once paid. Unpaid wages {amount} are not in this figure.",
+      "notDeducted": "Not deducted",
       "seeExpenses": "See the expenses"
     },
     "laborUnpaid": {

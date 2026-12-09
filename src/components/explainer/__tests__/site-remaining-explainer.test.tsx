@@ -56,10 +56,21 @@ describe("SiteRemainingExplainer (Còn lại để chi, Vitry)", () => {
     expect(text("site-explainer-cash-advance")).toContain(
       `Đã chi ${formatEURExact(88578.5)} vì có thêm ${formatEURExact(900)} tiền mặt ứng trước`.replace(/\s+/g, " ")
     );
+    // The note box starts with the bold label "Không trừ:", as the bank dialog's (PO W5-1 R3, W3-3); the sentence keeps its words.
+    expect(text("site-explainer-wages").startsWith("Không trừ:")).toBe(true);
+    expect(norm(screen.getByTestId("site-explainer-wages").querySelector("b")?.textContent ?? "")).toBe("Không trừ:");
     expect(text("site-explainer-wages")).toBe(
-      `Lương chỉ tính vào “Đã chi” khi đã trả. Lương chưa trả ${formatEURExact(13750)} chưa nằm trong số này.`.replace(/\s+/g, " ")
+      `Không trừ: Lương chỉ tính vào “Đã chi” khi đã trả. Lương chưa trả ${formatEURExact(13750)} chưa nằm trong số này.`.replace(/\s+/g, " ")
     );
     expect(screen.getByTestId("site-explainer-link-expenses").getAttribute("href")).toBe("/vi/projects/p-1/invoices");
+  });
+
+  it("“Lương chưa trả” not served (null): no note box, as before, and no label alone", async () => {
+    renderIt({ ...vitry, laborUnpaid: null });
+    await userEvent.click(screen.getByRole("button", { name: "Số này tính thế nào: Còn lại để chi" }));
+    expect(screen.getByTestId("site-explainer-purses")).toBeTruthy();
+    expect(screen.queryByTestId("site-explainer-wages")).toBeNull();
+    expect(screen.getByRole("dialog").textContent).not.toContain("Không trừ");
   });
 
   it("a purse figure absent: the error state, no equation", async () => {

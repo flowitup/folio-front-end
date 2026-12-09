@@ -300,6 +300,7 @@
       "purseNone": "{count, plural, one {Hors caisse · # dépense} other {Hors caisse · # dépenses}}",
       "cashAdvance": "La case « Caisse entreprise » indique Dépensé {tileSpent} car elle compte aussi {advance} d’avance en espèces. Une avance en espèces n’est pas encore une dépense : elle n’est pas dans {spent}.",
       "wages": "Les salaires ne comptent dans « Dépensé » qu’une fois payés. Salaires à payer {amount} : pas dans ce chiffre.",
+      "notDeducted": "Non déduit",
       "seeExpenses": "Voir les dépenses"
     },
     "laborUnpaid": {

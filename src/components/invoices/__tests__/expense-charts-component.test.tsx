@@ -192,14 +192,14 @@ describe("ExpenseCharts", () => {
       expense({ type: "materials_services", issue_date: "2025-12-15", recipient_name: "Gedimat", total_amount: 9000 }),
     ];
 
-    it("draws twelve columns, January to December, an empty month as 0,00 € with no count line", () => {
+    it("draws twelve columns, January to December, an empty month with no amount and no count line", () => {
       show({ invoices: WITH_2025, period: "2026" });
       const months = screen.getByTestId("expense-chart-months");
       for (let m = 1; m <= 12; m++) {
         expect(within(months).getByTestId(`expense-chart-month-2026-${String(m).padStart(2, "0")}`)).toBeInTheDocument();
       }
       expect(within(months).queryByTestId("expense-chart-month-2025-12")).toBeNull();
-      expect(plain(within(months).getByTestId("expense-chart-month-2026-03-amount"))).toBe("0,00 €");
+      expect(plain(within(months).getByTestId("expense-chart-month-2026-03-amount"))).toBe("");
       expect(within(months).queryByTestId("expense-chart-month-2026-03-ledger")).toBeNull();
       expect(plain(within(months).getByTestId("expense-chart-month-2026-11-amount"))).toBe("9 000,00 €");
       expect(within(months).getByTestId("expense-chart-month-2026-11-ledger")).toBeInTheDocument();

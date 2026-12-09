@@ -184,7 +184,7 @@ export function CompanyWagesBySite({ answer, laborHref }: CompanyWagesBySiteProp
               {tPage("wagesCaption", { shown: allWorkers ? workers.rows.length : Math.min(OWED_WORKERS_SHOWN, workers.rows.length), total: workers.count })}
             </p>
             {workers.rows.length > OWED_WORKERS_SHOWN ? (
-              <button type="button" onClick={() => setAllWorkers((v) => !v)} className="min-h-11 text-sm font-medium" style={{ color: "var(--accent-ink)" }}>
+              <button type="button" aria-expanded={allWorkers} onClick={() => setAllWorkers((v) => !v)} className="min-h-11 text-sm font-medium" style={{ color: "var(--accent-ink)" }}>
                 {allWorkers ? tCompany("showLess") : tCompany("showAll", { count: workers.count })}
               </button>
             ) : null}

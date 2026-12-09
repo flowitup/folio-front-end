@@ -63,7 +63,9 @@ describe("CompanyWagesBySite", () => {
     expect(plain(rows[3].textContent)).toBe("Hoàng Văn SơnBoulogne – Duplex, Nhà 5 – VitryT11 + T123 680,00 €");
     expect(plain(rows[6].textContent)).toBe("Phạm Đức LongNhà 5 – VitryT11 + T123 280,00 €");
     expect(plain(screen.getByTestId("company-owed-workers-caption").textContent)).toBe("7 trên 60 thợ · cùng một thợ ở nhiều công trình được cộng lại.");
+    expect(within(list).getByRole("button", { name: "Xem cả 60 thợ" })).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(within(list).getByRole("button", { name: "Xem cả 60 thợ" }));
+    expect(within(list).getByRole("button", { name: "Thu gọn" })).toHaveAttribute("aria-expanded", "true");
     const all = list.querySelectorAll("tbody tr");
     expect(all).toHaveLength(60);
     expect(plain(all[59].textContent)).toBe("Thợ 60Montreuil – BoulangerieT12135,00 €");

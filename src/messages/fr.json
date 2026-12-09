@@ -4044,6 +4044,53 @@
         "title": "Comment lire",
         "text": "À gauche : d’où vient l’argent des caisses. Au milieu : par quelle caisse il est dépensé. À droite : où va l’argent."
       }
+    },
+    "wages": {
+      "title": "Salaires : du pointage au payé",
+      "stepsTitle": "Salaires du mois {month} : Pointage → Validation → Acquis → Payé → Reste dû",
+      "subtitle": "{site} · étapes : mois {month} · tableau : {count} mois · unité : euro",
+      "subtitleNoSteps": "{site} · tableau : {count} mois · unité : euro",
+      "monthCaption": "Mois {month}",
+      "steps": {
+        "attendance": "Pointage",
+        "approval": "Validation",
+        "earned": "Salaires acquis",
+        "paid": "Payé",
+        "owed": "Reste dû",
+        "closure": "Clôture du mois"
+      },
+      "days": "{days}\u00a0jours",
+      "waiting": "{count}\u00a0jours en attente",
+      "subWorkers": "mois {month} · {workers}\u00a0ouvriers",
+      "subMonth": "mois {month}",
+      "subApproved": "mois {month} entièrement validé",
+      "subEarned": "jours × taux + primes · mois {month}",
+      "subOwed": "chaque ouvrier, chaque mois à part",
+      "open": "Non clôturé",
+      "subOpen": "mois {month} non clôturé",
+      "closed": "Clôturé",
+      "subClosed": "mois {month} clôturé",
+      "table": {
+        "month": "Mois",
+        "earned": "Acquis",
+        "paid": "Payé",
+        "owed": "Reste dû",
+        "state": "État"
+      },
+      "tableCaption": "Salaires par mois",
+      "state": {
+        "paidInFull": "Payé en entier",
+        "overpaid": "Trop-payé\u00a0{amount}, non reporté sur un autre mois",
+        "owed": "Reste dû",
+        "running": "En cours · au {date}",
+        "runningPending": "En cours · au {date} · {count}\u00a0jours en attente de validation"
+      },
+      "total": "Total",
+      "why": "Le reste dû n'est pas l'acquis moins le payé : {amount} de trop-payé de {months} ne se reporte pas sur un autre mois",
+      "noneClosed": "Aucun mois n'est clôturé. Un mois clôturé porte ici un cadenas.",
+      "someClosed": "Les mois avec un cadenas sont clôturés.",
+      "closedMark": "clôturé",
+      "empty": "Aucun salaire sur ce chantier."
     }
   },
   "dateField": {

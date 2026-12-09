@@ -4044,6 +4044,53 @@
         "title": "How to read it",
         "text": "Left: where the purses’ money comes from. Middle: which purse it is spent through. Right: where the money goes."
       }
+    },
+    "wages": {
+      "title": "Wages: from attendance to paid",
+      "stepsTitle": "Wages of month {month}: Attendance → Approval → Earned → Paid → Owed",
+      "subtitle": "{site} · steps: month {month} · table: {count} months · unit: euro",
+      "subtitleNoSteps": "{site} · table: {count} months · unit: euro",
+      "monthCaption": "Month {month}",
+      "steps": {
+        "attendance": "Attendance",
+        "approval": "Approval",
+        "earned": "Wages earned",
+        "paid": "Paid",
+        "owed": "Owed",
+        "closure": "Month close"
+      },
+      "days": "{days}\u00a0days",
+      "waiting": "{count}\u00a0days waiting",
+      "subWorkers": "month {month} · {workers}\u00a0workers",
+      "subMonth": "month {month}",
+      "subApproved": "month {month} fully approved",
+      "subEarned": "days × rate + bonus · month {month}",
+      "subOwed": "each worker, each month on its own",
+      "open": "Not closed",
+      "subOpen": "month {month} not closed",
+      "closed": "Closed",
+      "subClosed": "month {month} closed",
+      "table": {
+        "month": "Month",
+        "earned": "Earned",
+        "paid": "Paid",
+        "owed": "Owed",
+        "state": "Status"
+      },
+      "tableCaption": "Wages by month",
+      "state": {
+        "paidInFull": "Paid in full",
+        "overpaid": "Overpaid\u00a0{amount}, not set off against another month",
+        "owed": "Owed",
+        "running": "Running · to {date}",
+        "runningPending": "Running · to {date} · {count}\u00a0days waiting for approval"
+      },
+      "total": "Total",
+      "why": "Owed is not earned minus paid: {amount} overpaid in {months} is not set off against another month",
+      "noneClosed": "No month is closed yet. A closed month gets a lock here.",
+      "someClosed": "Months with a lock are closed.",
+      "closedMark": "closed",
+      "empty": "No wages on this site yet."
     }
   },
   "dateField": {

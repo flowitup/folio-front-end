@@ -4044,6 +4044,53 @@
         "title": "Đọc thế nào",
         "text": "Trái: tiền vào quỹ từ đâu. Giữa: chi qua quỹ nào. Phải: tiền đi đâu."
       }
+    },
+    "wages": {
+      "title": "Lương: từ chấm công đến đã trả",
+      "stepsTitle": "Lương tháng {month}: Chấm công → Duyệt → Phát sinh → Đã trả → Còn nợ",
+      "subtitle": "{site} · các bước: tháng {month} · bảng: {count} tháng · đơn vị: euro",
+      "subtitleNoSteps": "{site} · bảng: {count} tháng · đơn vị: euro",
+      "monthCaption": "Tháng {month}",
+      "steps": {
+        "attendance": "Chấm công",
+        "approval": "Duyệt",
+        "earned": "Lương phát sinh",
+        "paid": "Đã trả",
+        "owed": "Còn nợ",
+        "closure": "Chốt tháng"
+      },
+      "days": "{days}\u00a0công",
+      "waiting": "{count}\u00a0ngày chờ",
+      "subWorkers": "tháng {month} · {workers}\u00a0thợ",
+      "subMonth": "tháng {month}",
+      "subApproved": "tháng {month} đã duyệt hết",
+      "subEarned": "công × đơn giá + thưởng · tháng {month}",
+      "subOwed": "mỗi thợ, mỗi tháng tính riêng",
+      "open": "Chưa chốt",
+      "subOpen": "tháng {month} chưa chốt",
+      "closed": "Đã chốt",
+      "subClosed": "tháng {month} đã chốt",
+      "table": {
+        "month": "Tháng",
+        "earned": "Phát sinh",
+        "paid": "Đã trả",
+        "owed": "Còn nợ",
+        "state": "Trạng thái"
+      },
+      "tableCaption": "Lương theo tháng",
+      "state": {
+        "paidInFull": "Đã trả đủ",
+        "overpaid": "Trả dư\u00a0{amount}, không trừ sang tháng khác",
+        "owed": "Còn nợ",
+        "running": "Đang chạy · đến {date}",
+        "runningPending": "Đang chạy · đến {date} · {count}\u00a0ngày\u00a0công\u00a0chờ\u00a0duyệt"
+      },
+      "total": "Cộng",
+      "why": "Còn nợ không bằng phát sinh trừ đã trả: {amount} trả dư của {months} không trừ vào tháng khác",
+      "noneClosed": "Chưa tháng nào được chốt. Khi một tháng được chốt, tháng đó có dấu khóa ở đây.",
+      "someClosed": "Tháng có dấu khóa đã chốt.",
+      "closedMark": "đã chốt",
+      "empty": "Chưa có lương nào trên công trình này."
     }
   },
   "dateField": {

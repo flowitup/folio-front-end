@@ -119,7 +119,23 @@ export function companySites(answer: unknown, locale = "vi"): CompanySitesModel 
   if (!Array.isArray(a.sites)) return { status: "error" };
   try {
     const failedSites = (Array.isArray(a.failed_sites) ? a.failed_sites : []).map(failedSite);
-    const rows = a.sites.map(row).sort((x, y) => compareSiteRows(x, y, locale));
+    // The server lists a site it could not read twice: in `failed_sites`, and in
+    // `sites` as `status: "failed"` with every block null (overview.py `_failed_row`).
+    // Its row is the failed one; a failed row the list does not name is refused.
+    const failedIds = new Set(failedSites.map((f) => f.id));
+    const read = a.sites.filter((s) => (s as Record<string, unknown> | null)?.status !== "failed");
+    for (const s of a.sites) {
+      const f = s as Record<string, unknown> | null;
+      if (f?.status === "failed" && !failedIds.has(f.id as string)) return { status: "error" };
+    }
+    const rows = read.map(row).sort((x, y) => compareSiteRows(x, y, locale));
+    // A count comes from the server, never from what was loaded (TL 00:46Z): with
+    // totals, the rows and the failed sites are exactly its n sites.
+    const totals = a.totals as Record<string, Record<string, unknown>> | null | undefined;
+    if (totals) {
+      const n = totals.budget?.site_count;
+      if (typeof n !== "number" || rows.length + failedSites.length !== n) return { status: "error" };
+    }
     return { status: "ready", rows, failed: failedSites.length, failedSites };
   } catch (e) {
     if (e instanceof Unreadable) return { status: "error" };

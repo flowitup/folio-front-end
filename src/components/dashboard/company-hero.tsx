@@ -29,10 +29,16 @@ export interface CompanyHeroProps {
 
 const HERO = { background: "var(--hero)", color: "var(--hero-ink)" } as const;
 const MUTED = { color: "var(--hero-muted)" } as const;
-/** One mark every 10 % of the budget, as drawn. */
+/**
+ * One mark every 10 % of the budget, as drawn. The hero keeps its own tape
+ * rather than `ui/meter` (tone "hero"): its fill is the server's `used_pct`
+ * as given (no value/max made here), and over budget it turns
+ * `--hero-negative`, which `Meter` does not have. The mark colour is the
+ * hero's own ink at half strength, as `Meter` draws it.
+ */
 const TICK_PCT = 10;
-const TICKS =
-  "repeating-linear-gradient(to right, transparent 0, transparent calc(10% - 1px), rgba(26,26,26,.5) calc(10% - 1px), rgba(26,26,26,.5) 10%)";
+const TICK_INK = "color-mix(in srgb, var(--hero) 50%, transparent)";
+const TICKS = `repeating-linear-gradient(to right, transparent 0, transparent calc(10% - 1px), ${TICK_INK} calc(10% - 1px), ${TICK_INK} 10%)`;
 
 function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded-md ${className}`} style={{ background: "var(--hero-tile)" }} />;

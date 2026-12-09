@@ -51,10 +51,23 @@ const saintMaur = site("s-sm", "Saint-Maur – Pavillon", {
 const nanterre = site("s-na", "15 rue des Fontenelles, 92000 Nanterre");
 
 const answer = (sites: unknown[], failed: unknown[] = []) => ({ sites, failed_sites: failed });
+/** A site the server could not read, as `sites[]` carries it (overview.py `_failed_row`). */
+const failedRow = (id: string, name: string) => ({
+  id,
+  name,
+  status: "failed",
+  budget: null,
+  personal_spent: null,
+  labor_unpaid: null,
+  client_owed: null,
+  refunds: null,
+  purses: null,
+});
 
 const tiles = {
   status: "ready",
   tiles: {
+    hero: { sites: 9 },
     labor: { months: [], total: { text: "98175.00", cents: 9817500 } },
     clientOwed: {
       overdue: { text: "66800.00", cents: 6680000, count: 2 },
@@ -109,6 +122,23 @@ describe("companySites", () => {
 
   it("refuses an amount it cannot read rather than guess", () => {
     expect(companySites(answer([site("s-x", "X", { purses: { company: "12", personal: "0.00" } })]))).toEqual({ status: "error" });
+  });
+
+  it("reads a failed site from `failed_sites`, not as a row of figures, as the server sends it in `sites` too", () => {
+    const iv = { id: "s-iv", name: "27 rue Marat, 94200 Ivry-sur-Seine" };
+    const model = companySites(answer([montreuil, failedRow(iv.id, iv.name), boulogne], [iv]));
+    expect(model).toMatchObject({ status: "ready", failed: 1, failedSites: [iv] });
+    if (model.status !== "ready") return;
+    expect(model.rows.map((r) => r.id)).toEqual(["s-mo", "s-bo"]);
+    // A failed row that `failed_sites` does not name is refused.
+    expect(companySites(answer([montreuil, failedRow("s-x", "X")]))).toEqual({ status: "error" });
+  });
+
+  it("refuses an answer whose rows and failed sites are not the server's n sites (a count comes from the server)", () => {
+    const withN = (n: number) => ({ ...answer([montreuil, boulogne]), totals: { site_count: n, budget: { site_count: n } } });
+    expect(companySites(withN(2)).status).toBe("ready");
+    expect(companySites(withN(3))).toEqual({ status: "error" });
+    expect(companySites({ ...answer([montreuil]), totals: { budget: {} } })).toEqual({ status: "error" });
   });
 });
 
@@ -188,10 +218,29 @@ describe("CompanySitesTable", () => {
     expect(plain(within(other).getAllByRole("cell")[5])).toBe("Ổn");
   });
 
+  it("PO W5-2: 'Khách còn nợ' is always all; red with days only when all of it is late, else plain over 'quá hạn {overdue}'", () => {
+    const partLate = site("s-pl", "Créteil – Bureaux", {
+      client_owed: {
+        all: { count: 3, total: "50000.00" },
+        not_due: { count: 2, total: "30000.00" },
+        overdue: { count: 1, max_days: 12, total: "20000.00" },
+      },
+    });
+    const { container } = show(companySites(answer([partLate, montreuil])));
+    const part = within(container.querySelector('[data-site="s-pl"]') as HTMLElement).getAllByRole("cell");
+    expect(plain(part[1])).toBe("50 000,00 €quá hạn 20 000,00 €");
+    expect(part[1].querySelector("[style]")).toBeNull();
+    expect(plain(part[5])).toBe("1 hóa đơn khách quá hạn · 20 000,00 €");
+    const whole = within(container.querySelector('[data-site="s-mo"]') as HTMLElement).getAllByRole("cell");
+    expect(plain(whole[1])).toBe("27 600,00 €quá hạn 10 ngày");
+    expect((whole[1].querySelector("b") as HTMLElement).style.color).toBe("var(--negative-ink)");
+  });
+
   it("prints the tiles' totals in the total row, the purse split with the Q1 tile's own + (po.md §3, gate 1a)", () => {
     const { container } = show(companySites(answer([montreuil, saintMaur])));
     const total = container.querySelector("[data-total]") as HTMLElement;
-    expect(plain(total.querySelector("th"))).toBe("2 công trình");
+    // The server's n (tiles.hero.sites), not the two rows given here (TL 00:46Z).
+    expect(plain(total.querySelector("th"))).toBe("9 công trình");
     expect(plain(total.querySelector("[data-purse-total]"))).toBe(
       "dư +64 375,53 €âm −94 906,68 €cá nhândư +2 039,68 €âm −15 168,57 €",
     );
@@ -216,7 +265,8 @@ describe("CompanySitesTable", () => {
 
   it("a site the server could not read: its row says 'Không tải được' with 'Thử lại', after the read rows, no figure", () => {
     const onRetry = vi.fn();
-    const model = companySites(answer([montreuil, boulogne], [{ id: "s-iv", name: "27 rue Marat, 94200 Ivry-sur-Seine" }]));
+    const iv = { id: "s-iv", name: "27 rue Marat, 94200 Ivry-sur-Seine" };
+    const model = companySites(answer([montreuil, failedRow(iv.id, iv.name), boulogne], [iv]));
     const { container } = render(
       <NextIntlClientProvider locale="vi" messages={vi_messages}>
         <CompanySitesTable sites={model} tiles={tiles} asOf="2026-12-08" siteHref={(id) => `/vi/projects/${id}`} onRetry={onRetry} />
@@ -228,7 +278,7 @@ describe("CompanySitesTable", () => {
     expect(within(failed as HTMLElement).getByRole("link", { name: "27 rue Marat, 94200 Ivry-sur-Seine" })).toHaveAttribute("href", "/vi/projects/s-iv");
     expect(plain(failed.querySelector("td"))).toBe("Không tải đượcThử lại");
     expect(failed.textContent).not.toMatch(/€/);
-    fireEvent.click(within(failed as HTMLElement).getByRole("button", { name: "Thử lại" }));
+    fireEvent.click(within(failed as HTMLElement).getByRole("button", { name: "Thử lại 27 rue Marat, 94200 Ivry-sur-Seine" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-total]")).toBeNull();
   });

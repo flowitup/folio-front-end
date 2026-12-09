@@ -11,6 +11,7 @@
  */
 
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatEURExact } from "@/lib/utils/formatters";
@@ -93,6 +94,8 @@ export function CompanyRefundsTile({ model, asOf, companyHref, bankHref, onRetry
               {href ? (
                 <Link href={href} className={`${rowClass} rounded-md hover:bg-muted/60`}>
                   {body}
+                  {/* As drawn: a row that leads somewhere shows its chevron. */}
+                  <ChevronRight size={16} aria-hidden="true" className="shrink-0" style={{ color: "var(--muted)" }} />
                 </Link>
               ) : (
                 <div className={rowClass}>{body}</div>

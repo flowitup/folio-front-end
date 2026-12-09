@@ -54,6 +54,8 @@ describe("CompanyRefundsTile", () => {
       "/vi/billing/refundable?by=bank",
     ]);
     expect(plain(links[0])).toContain("12 368,91 €");
+    // As drawn: each linked row ends with its chevron, hidden from the reader.
+    for (const a of links) expect(a.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
   });
 
   it("shows no figure while a site is missing", () => {

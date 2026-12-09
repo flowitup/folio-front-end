@@ -10,8 +10,8 @@
  * column gives way, and a site name breaks only at its spaces, never at a
  * hyphen. Rows come from `sites[]`, ordered by `companySites` (attention
  * first). The total row prints the tiles' server totals (the four signed
- * purse strings of the Q1 tile, without its "+"), never a sum made here,
- * and only when every site is loaded.
+ * purse strings of the Q1 tile, with its "+": gate 1a) and the server's n
+ * sites, never a sum or a count made here, and only when every site is loaded.
  */
 
 import { Fragment } from "react";
@@ -49,9 +49,10 @@ const CELL = "py-2.5 pl-2.5 align-top text-right tabular-nums";
 const AMOUNT = "block whitespace-nowrap";
 const SUB = "block whitespace-nowrap text-xs font-normal text-muted-foreground";
 
-function Name({ name, href, onOpen }: { name: string; href: string; onOpen?: () => void }) {
+function Name({ id, name, href, onOpen }: { id?: string; name: string; href: string; onOpen?: () => void }) {
   return (
     <Link
+      id={id}
       href={href}
       onClick={(e) => {
         // A plain click opens the site here, as today's card does; a new tab follows the href.
@@ -129,9 +130,22 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
         ? t("reasonNear", { pct: formatPercent(reason.pct) })
         : keepTogether(t("reasonOverdue", { count: reason.count, amount: eur(reason.amount.text) }));
 
+  // PO W5-2: the figure is always `all`. All of it overdue: negative ink over
+  // "quá hạn N ngày", as drawn. A part overdue: plain ink over "quá hạn
+  // {overdue}" (the total row's form), no days. Compared in cents, nothing added.
   const owedCell = (row: CompanySiteRow) => {
-    const { all, overdueCount, overdueDays } = row.clientOwed;
-    if (overdueCount > 0) {
+    const { all, overdue, overdueDays } = row.clientOwed;
+    if (overdue.cents > 0 && overdue.cents !== all.cents) {
+      return (
+        <>
+          <span className={AMOUNT}>{eur(all.text)}</span>
+          <span className={SUB} data-overdue-part>
+            {t("totalOverdue", { amount: eur(overdue.text) })}
+          </span>
+        </>
+      );
+    }
+    if (overdue.cents > 0) {
       return (
         <>
           <b className={`${AMOUNT} font-semibold`} style={{ color: "var(--negative-ink)" }}>
@@ -204,8 +218,8 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                     {row.budget ? (
                       <>
                         <div className="relative mb-1 mt-2 h-1.5 rounded-full bg-muted" aria-hidden="true">
-                          <i className="absolute inset-y-0 left-0 rounded-full bg-foreground" style={{ width: `${fill}%` }} />
-                          <em className="absolute -inset-y-[3px] left-[90%] w-px bg-[var(--line-strong)]" />
+                          <span className="absolute inset-y-0 left-0 rounded-full bg-foreground" style={{ width: `${fill}%` }} />
+                          <span className="absolute -inset-y-[3px] left-[90%] w-px bg-[var(--line-strong)]" />
                         </div>
                         <span className="block text-xs text-muted-foreground">
                           {keepTogether(t("budgetLine", { pct: formatPercent(row.budget.usedPct), remaining: eur(row.budget.remaining.text) }))}
@@ -254,13 +268,15 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
             {sites.failedSites.map((site) => (
               <tr key={site.id} className="border-b" data-site={site.id} data-failed>
                 <th scope="row" className="py-2.5 pr-3.5 text-left align-top font-normal">
-                  <Name name={site.name} href={siteHref(site.id)} onOpen={onOpenSite ? () => onOpenSite(site.id) : undefined} />
+                  <Name id={`site-name-${site.id}`} name={site.name} href={siteHref(site.id)} onOpen={onOpenSite ? () => onOpenSite(site.id) : undefined} />
                 </th>
                 <td colSpan={MONEY_COLS.length + 1} className="py-1 pl-2.5 align-middle text-left text-sm">
                   <span className="text-muted-foreground">{tState("error")}</span>
                   {onRetry ? (
                     <button
                       type="button"
+                      id={`site-retry-${site.id}`}
+                      aria-labelledby={`site-retry-${site.id} site-name-${site.id}`}
                       onClick={onRetry}
                       className="ml-3 min-h-11 font-medium underline underline-offset-2"
                     >
@@ -275,7 +291,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
             <tfoot>
               <tr className="font-semibold" data-total>
                 <th scope="row" className="py-2.5 text-left align-top font-semibold">
-                  {keepTogether(t("totalSites", { count: sites.rows.length }))}
+                  {keepTogether(t("totalSites", { count: totals.hero.sites }))}
                 </th>
                 <td className={CELL}>
                   <span className={AMOUNT}>{eur(totals.labor.total.text)}</span>

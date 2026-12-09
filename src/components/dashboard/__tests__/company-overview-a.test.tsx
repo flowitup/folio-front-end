@@ -26,7 +26,20 @@ const totals = {
     personal_purse: { above_zero: { total: "2039.68", site_count: 1 }, below_zero: { total: "-15168.57", site_count: 7 } },
   },
 };
-const answer = { company_id: "c-1", as_of: "2026-12-08", site_count: 9, failed_sites: [], totals, sites: [] };
+const zero = { count: 0, total: "0.00" };
+/** Nine plain rows: the table checks its rows against the server's n (totals.budget.site_count). */
+const sites = Array.from({ length: 9 }, (_, i) => ({
+  id: `s-${i}`,
+  name: `Site ${i}`,
+  status: "ok",
+  budget: { remaining: "1000.00", spent: "1000.00", total: "2000.00", used_pct: 50 },
+  labor_unpaid: { total: "0.00", by_month: [] },
+  client_owed: { all: zero, not_due: zero, overdue: { count: 0, max_days: null, total: "0.00" } },
+  refunds: { company_owes: zero, bank_owes: zero },
+  purses: { company: "0.00", personal: "0.00" },
+  personal_spent: "0.00",
+}));
+const answer = { company_id: "c-1", as_of: "2026-12-08", site_count: 9, failed_sites: [], totals, sites };
 
 const plain = (s: string | null | undefined) => (s ?? "").replace(/\s/g, " ");
 
@@ -89,6 +102,9 @@ describe("CompanyOverviewA", () => {
     await screen.findByTestId("company-overview-a");
     expect(getCompanyOverview).toHaveBeenCalledWith("c-1");
     expect(plain(container.textContent)).toContain("451 572,99 €");
-    expect(container.querySelector('[aria-labelledby="company-sites-title"]')).not.toBeNull();
+    const table = container.querySelector('[data-testid="company-sites"]') as HTMLElement;
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(9);
+    expect(plain(table.querySelector("[data-total] th")?.textContent)).toBe("9 công trình");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

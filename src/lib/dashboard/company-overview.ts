@@ -335,9 +335,9 @@ export function companyTiles(answer: unknown): CompanyTilesModel {
 }
 
 /**
- * A side of "Số dư các quỹ", as the Q1 tile writes it and only there:
- * "+64 375,53 €" above zero (U+002B), "−94 906,68 €" below (the minus of
- * formatEURExact). The table's total cell writes the same amounts without "+".
+ * A side of "Số dư các quỹ", as the Q1 tile writes it: "+64 375,53 €" above
+ * zero (U+002B), "−94 906,68 €" below (the minus of formatEURExact). The
+ * table's total cell writes the same four strings, "+" included (gate 1a).
  */
 export function fundSideText(side: FundSide, where: "above" | "below"): string {
   const text = formatEURExact(side.amount.text);

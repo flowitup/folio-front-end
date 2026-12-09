@@ -45,14 +45,48 @@ export interface CompanyOverviewTotals {
   documents?: Record<string, OverviewCounted>;
 }
 
+/** A site the server could not read (also in `sites` as `status: "failed"`). */
+export interface CompanyOverviewFailedSite {
+  id: string;
+  name: string;
+}
+
+/** A site with its figures (overview.py `_site_row`). */
+export interface CompanyOverviewSiteRow {
+  id: string;
+  name: string;
+  status: "ok";
+  /** total, remaining and used_pct are null for a site without a budget (W3-1b). */
+  budget: { total: OverviewMoney | null; spent: OverviewMoney; remaining: OverviewMoney | null; used_pct: number | null };
+  personal_spent: OverviewMoney;
+  labor_unpaid: { total: OverviewMoney; by_month: { month: string; amount: OverviewMoney }[] };
+  client_owed: { overdue: OverviewCounted & { max_days: number | null }; not_due: OverviewCounted; all: OverviewCounted };
+  refunds: { company_owes: OverviewCounted; bank_owes: OverviewCounted };
+  purses: { company: OverviewMoney; personal: OverviewMoney };
+}
+
+/** A site the server could not read: its name, no figure, never zero (overview.py `_failed_row`). */
+export interface CompanyOverviewFailedRow {
+  id: string;
+  name: string;
+  status: "failed";
+  budget: null;
+  personal_spent: null;
+  labor_unpaid: null;
+  client_owed: null;
+  refunds: null;
+  purses: null;
+}
+
 export interface CompanyOverviewResponse {
   company_id: string;
   as_of: string;
   site_count: number;
-  failed_sites: unknown[];
+  failed_sites: CompanyOverviewFailedSite[];
+  /** null while a site is missing: no total anywhere. */
   totals: CompanyOverviewTotals | null;
-  /** One row per site; typed with the table (S3-WEB-17, next part). */
-  sites: unknown[];
+  /** Every site, the failed ones included. The model still reads each field as unknown. */
+  sites: (CompanyOverviewSiteRow | CompanyOverviewFailedRow)[];
 }
 
 export const getCompanyOverview = (companyId: string): Promise<CompanyOverviewResponse> =>

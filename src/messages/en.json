@@ -1086,7 +1086,7 @@
       "create": "Could not create the task. Please try again.",
       "save": "Could not save the task. Please try again.",
       "delete": "Could not delete the task. Please try again.",
-      "dueDate": "The due date must be between 01/01/2000 and 12/31/2100. Check the year."
+      "dueDate": "The due date must be between 01/01/2000 and 31/12/2100. Check the year."
     },
     "statusLabel": "Status",
     "close": "Close",

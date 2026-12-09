@@ -236,6 +236,28 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
                 </tr>
               );
             })}
+            {/* A site the server could not read: its name (still a link), "Không tải
+                được" and "Thử lại"; no figure. After the read rows: it has no
+                figures to be ordered by. */}
+            {sites.failedSites.map((site) => (
+              <tr key={site.id} className="border-b" data-site={site.id} data-failed>
+                <th scope="row" className="py-2.5 pr-3.5 text-left align-top font-normal">
+                  <Name name={site.name} href={siteHref(site.id)} />
+                </th>
+                <td colSpan={MONEY_COLS.length + 1} className="py-1 pl-2.5 align-middle text-left text-sm">
+                  <span className="text-muted-foreground">{tState("error")}</span>
+                  {onRetry ? (
+                    <button
+                      type="button"
+                      onClick={onRetry}
+                      className="ml-3 min-h-11 font-medium underline underline-offset-2"
+                    >
+                      {tState("retry")}
+                    </button>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
           </tbody>
           {totals ? (
             <tfoot>

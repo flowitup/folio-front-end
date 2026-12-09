@@ -3,8 +3,8 @@
  * names break only at spaces) and the total row from the tiles' totals.
  * Figures are the 08/12/2026 seed of design/company-overview/.
  */
-import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import vi_messages from "@/messages/vi.json";
 import fr_messages from "@/messages/fr.json";
@@ -188,8 +188,31 @@ describe("CompanySitesTable", () => {
     expect(plain(row.querySelector("[data-reasons]"))).toBe("Ổn");
   });
 
+  it("a site the server could not read: its row says 'Không tải được' with 'Thử lại', after the read rows, no figure", () => {
+    const onRetry = vi.fn();
+    const model = companySites(answer([montreuil, boulogne], [{ id: "s-iv", name: "27 rue Marat, 94200 Ivry-sur-Seine" }]));
+    const { container } = render(
+      <NextIntlClientProvider locale="vi" messages={vi_messages}>
+        <CompanySitesTable sites={model} tiles={tiles} asOf="2026-12-08" siteHref={(id) => `/vi/projects/${id}`} onRetry={onRetry} />
+      </NextIntlClientProvider>,
+    );
+    const rows = Array.from(container.querySelectorAll("tbody tr"));
+    expect(rows.map((r) => r.getAttribute("data-site"))).toEqual(["s-mo", "s-bo", "s-iv"]);
+    const failed = container.querySelector('[data-failed]')!;
+    expect(within(failed as HTMLElement).getByRole("link", { name: "27 rue Marat, 94200 Ivry-sur-Seine" })).toHaveAttribute("href", "/vi/projects/s-iv");
+    expect(plain(failed.querySelector("td"))).toBe("Không tải đượcThử lại");
+    expect(failed.textContent).not.toMatch(/€/);
+    fireEvent.click(within(failed as HTMLElement).getByRole("button", { name: "Thử lại" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-total]")).toBeNull();
+  });
+
+  it("refuses a failed site without its name rather than draw an empty row", () => {
+    expect(companySites(answer([montreuil], [{ id: "s-x" }]))).toEqual({ status: "error" });
+  });
+
   it("shows no total row while a site is missing", () => {
-    const { container } = show(companySites(answer([montreuil], [{ id: "s-x" }])));
+    const { container } = show(companySites(answer([montreuil], [{ id: "s-x", name: "X" }])));
     expect(screen.getByRole("status").textContent).toBe("Chưa đủ số: thiếu 1 công trình");
     expect(container.querySelector("[data-total]")).toBeNull();
   });

@@ -25,8 +25,14 @@ export interface CompanySiteRow {
   reasons: SiteReason[];
 }
 
+/** A site the server could not read: its row says "Không tải được" with "Thử lại" (design, states). */
+export interface FailedSite {
+  id: string;
+  name: string;
+}
+
 export type CompanySitesModel =
-  | { status: "ready"; rows: CompanySiteRow[]; failed: number }
+  | { status: "ready"; rows: CompanySiteRow[]; failed: number; failedSites: FailedSite[] }
   | { status: "error" };
 
 class Unreadable extends Error {}
@@ -96,6 +102,12 @@ export function compareSiteRows(a: CompanySiteRow, b: CompanySiteRow, locale = "
   return a.name.localeCompare(b.name, locale);
 }
 
+function failedSite(value: unknown): FailedSite {
+  const f = (value ?? {}) as Record<string, unknown>;
+  if (typeof f.id !== "string" || typeof f.name !== "string") throw new Unreadable();
+  return { id: f.id, name: f.name };
+}
+
 /**
  * "Gần hết ngân sách" from `NEAR_BUDGET_PCT` (90, the B12 rule of the page
  * today); "over" when the server's `remaining` is below zero. Each compares
@@ -105,10 +117,10 @@ export function companySites(answer: unknown, locale = "vi"): CompanySitesModel 
   if (!answer || typeof answer !== "object") return { status: "error" };
   const a = answer as Record<string, unknown>;
   if (!Array.isArray(a.sites)) return { status: "error" };
-  const failed = Array.isArray(a.failed_sites) ? a.failed_sites.length : 0;
   try {
+    const failedSites = (Array.isArray(a.failed_sites) ? a.failed_sites : []).map(failedSite);
     const rows = a.sites.map(row).sort((x, y) => compareSiteRows(x, y, locale));
-    return { status: "ready", rows, failed };
+    return { status: "ready", rows, failed: failedSites.length, failedSites };
   } catch (e) {
     if (e instanceof Unreadable) return { status: "error" };
     throw e;

@@ -29,6 +29,8 @@ export interface CompanyOverviewAProps {
   /** Today's site overview: the manager's way back. */
   siteOverviewHref: string;
   siteHref: (siteId: string) => string;
+  /** A plain click on a site name opens that site here (today's card did the same). */
+  onOpenSite?: (siteId: string) => void;
   /** Where today's "Chi bằng tiền cá nhân" tile leads (B13). */
   personalHref?: string;
 }
@@ -38,7 +40,7 @@ type Load =
   | { kind: "ready"; answer: CompanyOverviewResponse }
   | { kind: "error"; offline: boolean };
 
-export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, personalHref }: CompanyOverviewAProps) {
+export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref }: CompanyOverviewAProps) {
   const t = useTranslations("companyTable.page");
   const tState = useTranslations("dashboard.companyFunds");
   const locale = useLocale();
@@ -104,7 +106,7 @@ export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHre
         <CompanyClientOwedTile model={tiles} asOf={asOf} />
         <CompanyRefundsTile model={tiles} asOf={asOf} />
       </div>
-      <CompanySitesTable sites={sites} tiles={tiles} asOf={asOf} siteHref={siteHref} onRetry={retry} />
+      <CompanySitesTable sites={sites} tiles={tiles} asOf={asOf} siteHref={siteHref} onOpenSite={onOpenSite} onRetry={retry} />
     </div>
   );
 }

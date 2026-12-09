@@ -144,6 +144,32 @@ describe("CompanySitesTable", () => {
     expect(pill.className).not.toContain("nowrap");
   });
 
+  it("a plain click on a site's name opens the site here, as today's card does; a new-tab click follows the link", () => {
+    const onOpenSite = vi.fn();
+    render(
+      <NextIntlClientProvider locale="vi" messages={vi_messages}>
+        <CompanySitesTable sites={companySites(answer([montreuil]))} tiles={tiles} asOf="2026-12-08" siteHref={(id) => `/vi/dashboard?project=${id}`} onOpenSite={onOpenSite} />
+      </NextIntlClientProvider>,
+    );
+    const link = screen.getByRole("link", { name: "Montreuil – Boulangerie" });
+    expect(link).toHaveAttribute("href", "/vi/dashboard?project=s-mo");
+    // Read whether the page kept the browser's own action, then stop it (jsdom cannot open a tab).
+    const kept: boolean[] = [];
+    const hold = (e: Event) => {
+      kept.push(!e.defaultPrevented);
+      e.preventDefault();
+    };
+    document.addEventListener("click", hold);
+    fireEvent.click(link, { ctrlKey: true });
+    fireEvent.click(link, { metaKey: true });
+    expect(onOpenSite).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    document.removeEventListener("click", hold);
+    expect(kept).toEqual([true, true, false]);
+    expect(onOpenSite).toHaveBeenCalledTimes(1);
+    expect(onOpenSite).toHaveBeenCalledWith("s-mo");
+  });
+
   it("shows each cell of a row as drawn", () => {
     const { container } = show(companySites(answer([montreuil, saintMaur])));
     const row = container.querySelector('[data-site="s-mo"]') as HTMLElement;

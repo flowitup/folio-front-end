@@ -28,6 +28,7 @@ import {
 } from "@/lib/dashboard/company-overview";
 import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/overview-scope-toggle";
 import { CompanyCharts } from "@/components/dashboard/company-charts";
+import { CompanyOverviewA } from "@/components/dashboard/company-overview-a";
 import { formatMonthName } from "@/lib/utils/formatters";
 
 /** Projects loaded at a time: two requests each, well under the API's per-minute limit. */
@@ -87,9 +88,11 @@ export interface CompanyOverviewProps {
   onCompanyChange: (id: string) => void;
   onScopeChange: (s: OverviewScope) => void;
   onOpenProject: (id: string) => void;
+  /** An administrator of the company shown (the route answers 403 to anyone else). */
+  canView: boolean;
 }
 
-export function CompanyOverview({ projects, companies, companyId, onCompanyChange, onScopeChange, onOpenProject }: CompanyOverviewProps) {
+export function CompanyOverview({ projects, companies, companyId, onCompanyChange, onScopeChange, onOpenProject, canView }: CompanyOverviewProps) {
   const t = useTranslations("dashboard.company");
   const locale = useLocale();
   const [labor, setLabor] = useState<{ inputs: ProjectLaborInput[]; failed: number } | null>(null);
@@ -217,6 +220,16 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
         </div>
       </div>
 
+      {companyId && (
+        <CompanyOverviewA
+          key={companyId}
+          companyId={companyId}
+          canView={canView}
+          siteOverviewHref={`/${locale}/dashboard`}
+          siteHref={(id) => `/${locale}/dashboard?project=${id}`}
+          onOpenSite={onOpenProject}
+        />
+      )}
       <section
         className="flex flex-wrap items-center gap-7 rounded-[22px] px-6 py-6 sm:px-7"
         style={{ background: "var(--ink)", color: "var(--paper)" }}

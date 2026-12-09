@@ -31,6 +31,8 @@ export interface CompanySitesTableProps {
   /** `as_of` of the answer, "YYYY-MM-DD". */
   asOf: string;
   siteHref: (siteId: string) => string;
+  /** Opens the site in this tab as today's site cards do (select it, then its overview). */
+  onOpenSite?: (siteId: string) => void;
   onRetry?: () => void;
 }
 
@@ -47,9 +49,18 @@ const CELL = "py-2.5 pl-2.5 align-top text-right tabular-nums";
 const AMOUNT = "block whitespace-nowrap";
 const SUB = "block whitespace-nowrap text-xs font-normal text-muted-foreground";
 
-function Name({ name, href }: { name: string; href: string }) {
+function Name({ name, href, onOpen }: { name: string; href: string; onOpen?: () => void }) {
   return (
-    <Link href={href} className="font-medium underline decoration-[var(--line-strong)] underline-offset-[3px]">
+    <Link
+      href={href}
+      onClick={(e) => {
+        // A plain click opens the site here, as today's card does; a new tab follows the href.
+        if (!onOpen || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        onOpen();
+      }}
+      className="font-medium underline decoration-[var(--line-strong)] underline-offset-[3px]"
+    >
       {nameWords(name).map((word, i) => (
         <Fragment key={i}>
           {i > 0 ? " " : null}
@@ -60,7 +71,7 @@ function Name({ name, href }: { name: string; href: string }) {
   );
 }
 
-export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: CompanySitesTableProps) {
+export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, onRetry }: CompanySitesTableProps) {
   const t = useTranslations("companyTable.table");
   const tState = useTranslations("dashboard.companyFunds");
   const date = formatDate(asOf);
@@ -189,7 +200,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
               return (
                 <tr key={row.id} className="border-b" data-site={row.id}>
                   <th scope="row" className="py-2.5 pr-3.5 text-left align-top font-normal">
-                    <Name name={row.name} href={siteHref(row.id)} />
+                    <Name name={row.name} href={siteHref(row.id)} onOpen={onOpenSite ? () => onOpenSite(row.id) : undefined} />
                     {row.budget ? (
                       <>
                         <div className="relative mb-1 mt-2 h-1.5 rounded-full bg-muted" aria-hidden="true">
@@ -243,7 +254,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onRetry }: Com
             {sites.failedSites.map((site) => (
               <tr key={site.id} className="border-b" data-site={site.id} data-failed>
                 <th scope="row" className="py-2.5 pr-3.5 text-left align-top font-normal">
-                  <Name name={site.name} href={siteHref(site.id)} />
+                  <Name name={site.name} href={siteHref(site.id)} onOpen={onOpenSite ? () => onOpenSite(site.id) : undefined} />
                 </th>
                 <td colSpan={MONEY_COLS.length + 1} className="py-1 pl-2.5 align-middle text-left text-sm">
                   <span className="text-muted-foreground">{tState("error")}</span>

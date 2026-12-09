@@ -418,6 +418,7 @@ export default function DashboardPage() {
           selectProject(id);
           setScope("project");
         }}
+        canView={isCompanyAdmin(user?.companies, activeCompanyId, user?.permissions)}
       />
     );
   }

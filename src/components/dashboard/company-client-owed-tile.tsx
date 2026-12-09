@@ -17,6 +17,13 @@ import { formatDate, formatEURExact } from "@/lib/utils/formatters";
 import type { CompanyTilesModel } from "@/lib/dashboard/company-overview";
 import { keepTogether } from "@/lib/dashboard/keep-together";
 
+/**
+ * D1 1.l: "Quá hạn ·" and "Chưa đến hạn ·" are each kept whole, so both rows
+ * break after "·" the same way ("Chưa đến hạn ·" then "2 hóa đơn"): the
+ * spaces before the first "·" become no-break spaces. Spaces only.
+ */
+const headWhole = (text: string) => text.replace(/^[^·]*/, (head) => head.replace(/ /g, "\u00A0"));
+
 export interface CompanyClientOwedTileProps {
   /** null while the answer is loading. */
   model: CompanyTilesModel | null;
@@ -74,11 +81,11 @@ export function CompanyClientOwedTile({ model, asOf, onRetry }: CompanyClientOwe
       </h3>
       <dl className="mt-2">
         <div className="flex items-center gap-x-2 py-1.5" data-owed="overdue">
-          <dt className="text-sm">{keepTogether(t("overdue", { count: overdue.count }))}</dt>
+          <dt className="text-sm">{headWhole(keepTogether(t("overdue", { count: overdue.count })))}</dt>
           <dd className="ml-auto whitespace-nowrap tabular-nums">{formatEURExact(overdue.text)}</dd>
         </div>
         <div className="flex items-center gap-x-2 py-1.5" data-owed="notDue">
-          <dt className="text-sm">{keepTogether(t("notDue", { count: notDue.count }))}</dt>
+          <dt className="text-sm">{headWhole(keepTogether(t("notDue", { count: notDue.count })))}</dt>
           <dd className="ml-auto whitespace-nowrap tabular-nums">{formatEURExact(notDue.text)}</dd>
         </div>
         <div className="flex items-center gap-x-2 border-t py-1.5" data-owed="total">

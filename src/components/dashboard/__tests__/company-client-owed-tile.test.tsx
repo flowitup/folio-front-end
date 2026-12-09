@@ -39,8 +39,9 @@ describe("CompanyClientOwedTile", () => {
   it("never breaks inside a count or before a date, never opens a line on · (live look 1280)", () => {
     const { container } = show(ready());
     const NB = "\u00A0";
-    expect(container.querySelector('[data-owed="overdue"] dt')?.textContent).toBe(`Quá hạn${NB}· 2${NB}hóa${NB}đơn`);
-    expect(container.querySelector('[data-owed="notDue"] dt')?.textContent).toBe(`Chưa đến hạn${NB}· 2${NB}hóa${NB}đơn`);
+    // D1 1.l: "Quá hạn ·" and "Chưa đến hạn ·" whole; both rows break after "·" only.
+    expect(container.querySelector('[data-owed="overdue"] dt')?.textContent).toBe(`Quá${NB}hạn${NB}· 2${NB}hóa${NB}đơn`);
+    expect(container.querySelector('[data-owed="notDue"] dt')?.textContent).toBe(`Chưa${NB}đến${NB}hạn${NB}· 2${NB}hóa${NB}đơn`);
     expect(screen.getByText(/Hóa đơn đã gửi, chưa trả/).textContent).toBe(`Hóa đơn đã gửi, chưa trả${NB}· đến${NB}08/12/2026`);
   });
 

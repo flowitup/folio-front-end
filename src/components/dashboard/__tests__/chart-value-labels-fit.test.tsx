@@ -8,11 +8,9 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import viMessages from "@/messages/vi.json";
-import type { ProjectLaborInput } from "@/lib/projects/company-labor";
 import type { TypeMonthlyBucket } from "@/lib/dashboard/overview-metrics";
 import { labelBox, boxesOverlap } from "@/lib/dashboard/chart-labels";
 import { OverviewTypeMinis } from "../overview-type-minis";
-import { CompanyCharts } from "../company-charts";
 
 vi.mock("@/lib/api/invoice-api", () => ({
   fetchInvoicesWithMeta: vi.fn().mockResolvedValue({ invoices: [] }),
@@ -93,56 +91,5 @@ describe("Chi tiêu hàng tháng theo loại — value labels", () => {
     b[1].monthly[3] = point("2026-10", 66800);
     renderVi(<OverviewTypeMinis buckets={b} viewExpenseHref={null} />);
     expect(screen.queryByTestId("return-marker-legend")).toBeNull();
-  });
-});
-
-describe("Công & lương 6 tháng — value labels", () => {
-  function laborInput(months: { month: number; days: number; cost: number }[]): ProjectLaborInput {
-    return {
-      projectId: "p-1",
-      projectName: "Nhà 5 – Vitry",
-      monthly: {
-        rows: months.map(({ month, days, cost }) => ({
-          year: 2026,
-          month,
-          total_days: days,
-          total_cost: cost,
-          workers: [{ worker_id: "w", worker_name: "Thụ", days_worked: days, total_cost: cost }],
-        })),
-      },
-      payments: { months: [] },
-    } as unknown as ProjectLaborInput;
-  }
-
-  it("drops the days label that would touch the largest month, keeps the current month", () => {
-    // The owner's Oct (1 039,5 công) and Nov (1 011,5 công) at almost the same height.
-    renderVi(
-      <CompanyCharts
-        projects={[]}
-        laborInputs={[
-          laborInput([
-            { month: 9, days: 969, cost: 146000 },
-            { month: 10, days: 1039.5, cost: 158400 },
-            { month: 11, days: 1011.5, cost: 155700 },
-            { month: 12, days: 245.5, cost: 37400 },
-          ]),
-        ]}
-        cards={[]}
-      />,
-    );
-    const chart = screen.getByTestId("company-labor-chart");
-    expect(within(chart).getByTestId("company-labor-days-2026-10")).toBeInTheDocument();
-    expect(within(chart).getByTestId("company-labor-days-2026-12")).toBeInTheDocument();
-    expect(within(chart).queryByTestId("company-labor-days-2026-11")).toBeNull();
-    expect(within(chart).getByTestId("company-labor-days-2026-09")).toBeInTheDocument();
-    // The wages under the axis are 60 units apart: all of them fit.
-    for (const key of ["2026-09", "2026-10", "2026-11", "2026-12"])
-      expect(within(chart).getByTestId(`company-labor-earned-${key}`)).toBeInTheDocument();
-
-    const svg = chart.querySelector("svg")!;
-    expectNoOverlap(printed(svg, 10).filter((l) => l.id.startsWith("company-labor-days")));
-    // Nov's days are still in its tooltip.
-    const nov = within(chart).getByTestId("company-labor-month-2026-11");
-    expect(nov.querySelector("[data-tip]")!.getAttribute("data-tip")).toContain("1 011,5 công");
   });
 });

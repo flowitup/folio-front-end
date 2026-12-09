@@ -27,7 +27,7 @@ const PROJECTS = [
 function renderCharts() {
   return render(
     <NextIntlClientProvider locale="vi" messages={viMessages}>
-      <CompanyCharts projects={PROJECTS} laborInputs={[]} cards={[]} />
+      <CompanyCharts projects={PROJECTS} />
     </NextIntlClientProvider>,
   );
 }

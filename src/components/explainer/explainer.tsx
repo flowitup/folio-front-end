@@ -47,6 +47,12 @@ export interface ExplainerEquation {
   result: ExplainerTerm;
   /** The equation as one sentence, "Đọc là: …". */
   reading: string;
+  /**
+   * The operator drawn before each part: "−" (default: the start minus the
+   * parts) or "+" (the parts added up, as "Lương chưa trả": month + month =
+   * the total owed). The sentence says it in words either way.
+   */
+  operator?: "−" | "+";
 }
 
 export type ExplainerState =
@@ -223,11 +229,12 @@ export function Explainer({
   );
 }
 
-/** The boxes: start − part − part … = result. The operators are drawn, the sentence says them. */
+/** The boxes: start − part − part … = result (or start + part … = result). The operators are drawn, the sentence says them. */
 function EquationRow({ equation, testId }: { equation: ExplainerEquation; testId: string }) {
-  const boxes: { term: ExplainerTerm; op: "−" | "=" | null; result?: boolean }[] = [
+  const partOp = equation.operator ?? "−";
+  const boxes: { term: ExplainerTerm; op: "−" | "+" | "=" | null; result?: boolean }[] = [
     { term: equation.start, op: null },
-    ...equation.minus.map((term) => ({ term, op: "−" as const })),
+    ...equation.minus.map((term) => ({ term, op: partOp })),
     { term: equation.result, op: "=" as const, result: true },
   ];
   return (

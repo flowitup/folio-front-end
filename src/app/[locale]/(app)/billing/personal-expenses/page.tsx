@@ -1,9 +1,12 @@
 "use client";
 
 /**
- * /dashboard/personal-expenses?company=<id> (S5-WEB-2): what the tile "Chi
- * bằng tiền cá nhân" of the company page opens. The route answers company
- * administrators only; anyone else sees the "not allowed" line.
+ * /billing/personal-expenses?company=<id> (S5-WEB-2): what the tile "Chi
+ * bằng tiền cá nhân" of the company page opens. A company-wide page, so it
+ * sits beside the other pages that take `?company=<id>` (Hoàn tiền and its
+ * diagram) and not under /dashboard, where the sidebar marked the selected
+ * site's "Tổng quan". The route answers company administrators only; anyone
+ * else sees the "not allowed" line.
  */
 
 import { useCallback, useEffect, useState } from "react";

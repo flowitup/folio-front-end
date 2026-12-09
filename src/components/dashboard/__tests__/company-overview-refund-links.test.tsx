@@ -10,10 +10,14 @@ vi.mock("next-intl", () => ({
   useLocale: () => "vi",
   useTranslations: () => (key: string) => key,
 }));
-const seen = vi.hoisted(() => ({ refundHref: null as null | ((channel: "company" | "bank") => string) }));
+const seen = vi.hoisted(() => ({
+  refundHref: null as null | ((channel: "company" | "bank") => string),
+  personalHref: null as null | string,
+}));
 vi.mock("@/components/dashboard/company-overview-a", () => ({
-  CompanyOverviewA: (props: { refundHref: (channel: "company" | "bank") => string }) => {
+  CompanyOverviewA: (props: { refundHref: (channel: "company" | "bank") => string; personalHref?: string }) => {
     seen.refundHref = props.refundHref;
+    seen.personalHref = props.personalHref ?? null;
     return null;
   },
 }));
@@ -48,5 +52,14 @@ describe("Company page, the \"Chờ hoàn tiền\" links (PO W8-2)", () => {
     rerender(page("co-a"));
     expect(seen.refundHref?.("company")).toBe("/vi/billing/refundable-invoices?channel=company&company=co-a");
     expect(seen.refundHref?.("bank")).toBe("/vi/billing/refundable-invoices?channel=bank&company=co-a");
+  });
+
+  // S5-WEB-2: the tile "Chi bằng tiền cá nhân" opens the company's list, a
+  // company page beside Hoàn tiền (never under one site's /dashboard).
+  it("the personal-money tile opens the company's list on the company shown", () => {
+    const { rerender } = render(page("co-b"));
+    expect(seen.personalHref).toBe("/vi/billing/personal-expenses?company=co-b");
+    rerender(page("co-a"));
+    expect(seen.personalHref).toBe("/vi/billing/personal-expenses?company=co-a");
   });
 });

@@ -27,6 +27,12 @@ vi.mock("@/lib/dashboard/site-blocks-client", async (importOriginal) => {
   return { ...actual, fetchSiteBilling: vi.fn() };
 });
 
+// Block 3 (same budget right) is not under test here: no money flow, so it stays away and asks no server.
+vi.mock("@/lib/dashboard/site-blocks-flow", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/dashboard/site-blocks-flow")>();
+  return { ...actual, loadFlowBlock: vi.fn().mockResolvedValue({ kind: "absent" }) };
+});
+
 vi.mock("@/lib/dashboard/site-blocks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/dashboard/site-blocks")>();
   return { ...actual, fetchLaborByMonth: vi.fn(), fetchClosedMonths: vi.fn() };

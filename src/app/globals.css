@@ -304,8 +304,10 @@ table.ledger th::first-letter,
 
   /* Amounts and status labels stay readable inside the scaled content: at
      least 13.5px before the 0.9 zoom, about 12px on screen. Larger sizes
-     (headline figures) are left alone. */
-  .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):not([class*="text-["]):not(.text-xs):not(.stamp) {
+     (headline figures) are left alone from 1280 px, the app's xl; from 1024
+     to 1279 px the band rule after this block puts the floor back on them.
+     The two rules change together. */
+  .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):not([class*="text-["]):not([class*="text-step-4"]):not([class*="text-step-5"]):not([class*="text-step-6"]):not([class*="text-step-7"]):not(.text-xs):not(.stamp) {
     font-size: max(13.5px, 1em);
   }
   .app-zoom .stamp {
@@ -315,6 +317,15 @@ table.ledger th::first-letter,
       [class*="text-[9"], [class*="text-[10"], [class*="text-[11"], [class*="text-[12"],
       [class*="text-[13px"], [class*="text-[13."], .text-xs) {
     font-size: 13.5px;
+  }
+}
+/* From 1024 to 1279 px a headline step (text-step-4 to 7) keeps the floor
+   too: the purse tiles are too narrow there for a 20 px figure. Same floor
+   and exclusions as the amounts rule in the 1024 px block above; the two
+   rules change together. The band ends at 1280, where xl: classes start. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):is([class*="text-step-4"], [class*="text-step-5"], [class*="text-step-6"], [class*="text-step-7"]):not([class*="text-["]):not(.text-xs):not(.stamp) {
+    font-size: max(13.5px, 1em);
   }
 }
 .app-zoom { zoom: var(--app-zoom); --zoom-here: var(--app-zoom); }

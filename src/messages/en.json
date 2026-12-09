@@ -4199,6 +4199,11 @@
       "failedRows": "Figures incomplete: {count, plural, one {# site missing} other {# sites missing}}",
       "empty": "This company has no sites yet",
       "noBudget": "No budget yet"
+    },
+    "page": {
+      "noAccess": "You can't see this page",
+      "backToSite": "Back to the site overview",
+      "offline": "Could not load: no network"
     }
   }
 }

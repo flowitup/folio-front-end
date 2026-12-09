@@ -26,7 +26,8 @@ export interface CompanyOverviewTotals {
     spent: OverviewMoney;
     spent_on_budgeted: OverviewMoney;
     remaining: OverviewMoney;
-    used_pct: number;
+    /** null when no site has a budget (W3-1c). */
+    used_pct: number | null;
     site_count: number;
     budgeted_site_count: number;
   };

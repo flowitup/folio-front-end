@@ -4199,6 +4199,11 @@
       "failedRows": "Chưa đủ số: thiếu {count} công trình",
       "empty": "Công ty này chưa có công trình",
       "noBudget": "Chưa có ngân sách"
+    },
+    "page": {
+      "noAccess": "Bạn không xem được trang này",
+      "backToSite": "Về Tổng quan công trình",
+      "offline": "Không tải được vì mất mạng"
     }
   }
 }

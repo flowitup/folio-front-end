@@ -4199,6 +4199,11 @@
       "failedRows": "Chiffres incomplets : {count, plural, one {# chantier manque} other {# chantiers manquent}}",
       "empty": "Cette entreprise n’a pas encore de chantier",
       "noBudget": "Pas encore de budget"
+    },
+    "page": {
+      "noAccess": "Vous ne pouvez pas voir cette page",
+      "backToSite": "Retour à la vue d’ensemble du chantier",
+      "offline": "Chargement impossible : pas de réseau"
     }
   }
 }

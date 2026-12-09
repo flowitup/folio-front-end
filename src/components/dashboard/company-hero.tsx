@@ -14,6 +14,7 @@
  */
 
 import Link from "next/link";
+import type { ReactNode, RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { formatEURExact, formatPercent, splitMoney } from "@/lib/utils/formatters";
 import type { CompanyTilesModel } from "@/lib/dashboard/company-overview";
@@ -25,6 +26,9 @@ export interface CompanyHeroProps {
   /** Where today's "Chi bằng tiền cá nhân" tile leads, if anywhere. */
   personalHref?: string;
   onRetry?: () => void;
+  /** The (i) beside the title, and the box it measures from: both held by the page (PO W8-5, TL C12). */
+  explainer?: ReactNode;
+  figureRef?: RefObject<HTMLDivElement | null>;
 }
 
 const HERO = { background: "var(--hero)", color: "var(--hero-ink)" } as const;
@@ -44,7 +48,7 @@ function Block({ className }: { className: string }) {
   return <div className={`animate-pulse rounded-md ${className}`} style={{ background: "var(--hero-tile)" }} />;
 }
 
-export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) {
+export function CompanyHero({ model, personalHref, onRetry, explainer, figureRef }: CompanyHeroProps) {
   const t = useTranslations("companyTable.hero");
   const tState = useTranslations("dashboard.companyFunds");
 
@@ -138,10 +142,13 @@ export function CompanyHero({ model, personalHref, onRetry }: CompanyHeroProps) 
   return (
     <section className="@container rounded-2xl px-6 py-5" style={HERO} aria-labelledby="company-hero-title" data-testid="company-hero">
       <div className="grid items-end gap-x-7 gap-y-4 @[760px]:grid-cols-[auto_minmax(0,1fr)_250px]">
-        <div className="min-w-0">
+        <div className="min-w-0" ref={figureRef}>
+          <div className="flex items-center gap-2">
           <h2 id="company-hero-title" className="text-[13px] font-normal" style={MUTED}>
             {partial ? t("remainingBudgeted", { count: budgetedSites }) : t("remaining", { count: sites })}
           </h2>
+          {explainer}
+          </div>
           <p className="mt-1 whitespace-nowrap text-[40px] font-semibold leading-[1.1] tracking-tight tabular-nums">
             {big.main}
             <span className="text-[0.6em]">{big.rest}</span>

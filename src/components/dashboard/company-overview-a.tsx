@@ -9,7 +9,7 @@
  * grey blocks again, and reads the answer through `onAnswer` (the header
  * line and "Lương chưa trả" by site and month), so the route is asked once.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { getCompanyOverview, type CompanyOverviewResponse } from "@/lib/api/company-overview-api";
@@ -21,6 +21,8 @@ import { CompanyLaborTile } from "./company-labor-tile";
 import { CompanyClientOwedTile } from "./company-client-owed-tile";
 import { CompanyRefundsTile } from "./company-refunds-tile";
 import { CompanySitesTable } from "./company-sites-table";
+import { CompanyRemainingExplainer } from "@/components/explainer/company-remaining-explainer";
+import { formatEURExact } from "@/lib/utils/formatters";
 
 export interface CompanyOverviewAProps {
   companyId: string;
@@ -37,6 +39,7 @@ export interface CompanyOverviewAProps {
   refundHref?: (channel: "company" | "bank") => string;
   /** The answer once read (null while loading or failed, `failed` then true): the page's header line and wages block read it. */
   onAnswer?: (answer: CompanyOverviewResponse | null, failed: boolean) => void;
+  companyName?: string;
 }
 
 type Load =
@@ -44,10 +47,11 @@ type Load =
   | { kind: "ready"; answer: CompanyOverviewResponse }
   | { kind: "error"; offline: boolean };
 
-export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref, refundHref, onAnswer }: CompanyOverviewAProps) {
+export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref, refundHref, onAnswer, companyName }: CompanyOverviewAProps) {
   const t = useTranslations("companyTable.page");
   const tState = useTranslations("dashboard.companyFunds");
   const locale = useLocale();
+  const heroFigure = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -109,7 +113,25 @@ export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHre
   const asOf = answer?.as_of ?? "";
   return (
     <div className="space-y-3" data-testid="company-overview-a">
-      <CompanyHero model={tiles} personalHref={personalHref} onRetry={retry} />
+      <CompanyHero
+        model={tiles}
+        personalHref={personalHref}
+        onRetry={retry}
+        figureRef={heroFigure}
+        explainer={
+          answer && tiles?.status === "ready" ? (
+            <CompanyRemainingExplainer
+              input={answer}
+              figure={formatEURExact(tiles.tiles.hero.remaining.text)}
+              companyName={companyName ?? ""}
+              siteHref={siteHref}
+              onOpenSite={onOpenSite}
+              onRetry={retry}
+              anchorRef={heroFigure}
+            />
+          ) : undefined
+        }
+      />
       {/* D1 company-1024: the four tiles in two columns from 1024 (lg); one
           row of four from 1280 (xl), as drawn at 1280 and 1440. */}
       <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1.05fr_1.5fr]" data-testid="company-tiles">

@@ -92,6 +92,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           siteOverviewHref={`/${locale}/dashboard`}
           siteHref={(id) => `/${locale}/dashboard?project=${id}`}
           onOpenSite={onOpenProject}
+          companyName={companyName}
           refundHref={(channel) => `/${locale}/billing/refundable-invoices?channel=${channel}`}
           onAnswer={(a, failed) => setRead({ companyId, answer: a, failed })}
         />

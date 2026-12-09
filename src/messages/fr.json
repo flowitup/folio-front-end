@@ -301,6 +301,18 @@
       "cashAdvance": "La case « Caisse entreprise » indique Dépensé {tileSpent} car elle compte aussi {advance} d’avance en espèces. Une avance en espèces n’est pas encore une dépense : elle n’est pas dans {spent}.",
       "wages": "Les salaires ne comptent dans « Dépensé » qu’une fois payés. Salaires à payer {amount} : pas dans ce chiffre.",
       "seeExpenses": "Voir les dépenses"
+    },
+    "laborUnpaid": {
+      "figure": "Salaires impayés",
+      "monthOwed": "{month} · reste dû",
+      "monthOwedUntil": "{month} · reste dû · au {date}",
+      "readingPart": "reste dû {month} {amount}",
+      "readingJoin": "plus",
+      "reading": "Se lit : {parts}, égale {result}. Chaque ouvrier, chaque mois compte à part.",
+      "notInSum": "Pas dans l’addition :",
+      "paidInFull": "{month} payé en entier.",
+      "overpaid": "{month} payé en trop {amount} : le trop-payé d’un mois ne réduit pas la dette d’un autre mois, donc il ne diminue pas ce chiffre.",
+      "openLabor": "Ouvrir Main-d'œuvre"
     }
   },
   "projects": {

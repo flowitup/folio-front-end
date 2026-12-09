@@ -301,6 +301,18 @@
       "cashAdvance": "The “Company purse” tile shows Spent {tileSpent} because it also counts {advance} of cash advanced. A cash advance is not an expense yet, so it is not in {spent}.",
       "wages": "Wages count in “Spent” only once paid. Unpaid wages {amount} are not in this figure.",
       "seeExpenses": "See the expenses"
+    },
+    "laborUnpaid": {
+      "figure": "Unpaid wages",
+      "monthOwed": "{month} · still owed",
+      "monthOwedUntil": "{month} · still owed · to {date}",
+      "readingPart": "still owed {month} {amount}",
+      "readingJoin": "plus",
+      "reading": "Reads: {parts}, equals {result}. Each worker, each month on its own.",
+      "notInSum": "Not in the sum:",
+      "paidInFull": "{month} paid in full.",
+      "overpaid": "{month} overpaid {amount}: an overpayment in one month does not reduce what another month owes, so it does not lower this figure.",
+      "openLabor": "Open Labour"
     }
   },
   "projects": {

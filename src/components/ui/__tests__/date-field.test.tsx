@@ -240,6 +240,22 @@ describe("DateField: what is refused, and the message under the box", () => {
     expect(screen.getByText("Gõ ngày dạng 07/12/2026 hoặc chọn trên lịch.")).toBeInTheDocument();
   });
 
+  it("a call site's own hint stands where the help line would: kept with its id, replaced by a message, kept when disabled", () => {
+    const hint = { id: "own-hint", text: "Không bắt buộc." };
+    const { unmount } = render(<Harness hint={hint} />);
+    expect(screen.getByText("Không bắt buộc.").id).toBe("own-hint");
+    expect(box().getAttribute("aria-describedby")).toBe("own-hint");
+    expect(screen.queryByText("Gõ ngày dạng 07/12/2026 hoặc chọn trên lịch")).toBeNull();
+    fireEvent.change(box(), { target: { value: "31/11/2026" } });
+    fireEvent.blur(box());
+    expect(screen.queryByText("Không bắt buộc.")).toBeNull();
+    expect(screen.getByText("Ngày không có: tháng 11 chỉ có 30 ngày.")).toBeInTheDocument();
+    unmount();
+    render(<Harness hint={hint} disabled initial="2026-12-07" />);
+    expect(screen.getByText("Không bắt buộc.")).toBeInTheDocument();
+    expect(box().getAttribute("aria-describedby")).toBe("own-hint");
+  });
+
   it("fixing the text clears the message and unblocks", () => {
     const invalid = vi.fn();
     render(<Harness onInvalidChange={invalid} />);

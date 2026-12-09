@@ -70,6 +70,12 @@ export type DateFieldProps = {
   rangeMessage?: "field" | "form";
   /** The help line under a field that is alone in its row and has no hint. */
   helpLine?: boolean;
+  /**
+   * The call site's own hint under the box (po.md §7.2: inputs 11 and 12 keep
+   * theirs, no help line), with the id it had. It stands where the help line
+   * would, so a message replaces it too: never two lines under one field.
+   */
+  hint?: { id: string; text: string };
   /** True while the box holds text that is not a date the field accepts. */
   onInvalidChange?: (invalid: boolean) => void;
   /** Classes of the text box (keeps the call site's height and look). */
@@ -97,6 +103,7 @@ export function DateField({
   required,
   rangeMessage = "field",
   helpLine = false,
+  hint,
   onInvalidChange,
   className,
   "aria-invalid": callerInvalid,
@@ -110,7 +117,8 @@ export function DateField({
   const ownId = useId();
   const inputId = id ?? `${ownId}-input`;
   const errorId = `${ownId}-error`;
-  const helpId = `${ownId}-help`;
+  const helpId = hint?.id ?? `${ownId}-help`;
+  const helpText = hint?.text ?? (helpLine ? t("help") : null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pickedRef = useRef(false);
 
@@ -265,7 +273,7 @@ export function DateField({
   }
 
   const describedBy =
-    [errorShown ? errorId : helpLine ? helpId : null, callerDescribedBy]
+    [errorShown ? errorId : helpText ? helpId : null, callerDescribedBy]
       .filter(Boolean)
       .join(" ") || undefined;
 
@@ -279,7 +287,7 @@ export function DateField({
   );
 
   if (disabled) {
-    return (
+    const readOnlyBox = (
       <input
         id={inputId}
         name={name}
@@ -288,10 +296,23 @@ export function DateField({
         value={value ? formatDate(value) : ""}
         readOnly
         className={inputClass}
-        aria-describedby={callerDescribedBy}
+        aria-describedby={
+          [hint ? hint.id : null, callerDescribedBy].filter(Boolean).join(" ") || undefined
+        }
         data-testid={testId}
         data-field={dataField}
       />
+    );
+    // A call site's hint stays while the field waits (an upload running), so
+    // nothing under the box moves.
+    if (!hint) return readOnlyBox;
+    return (
+      <div className="flex flex-col">
+        {readOnlyBox}
+        <p id={hint.id} className="mt-1 text-[12px] text-[var(--muted)]">
+          {hint.text}
+        </p>
+      </div>
     );
   }
 
@@ -385,9 +406,9 @@ export function DateField({
           </p>
         ) : null}
       </div>
-      {!errorShown && helpLine ? (
+      {!errorShown && helpText ? (
         <p id={helpId} className="mt-1 text-[12px] text-[var(--muted)]">
-          {t("help")}
+          {helpText}
         </p>
       ) : null}
     </div>

@@ -779,7 +779,7 @@
         "sub": "{type}, {n} nơi bán đầu. Bấm một dòng để tìm tên đó trong Sổ chi.",
         "empty": "Chưa có khoản vật tư & dịch vụ nào ghi tên nơi bán."
       },
-      "elsewhere": "Số dư từng quỹ, tín dụng ngân hàng và sơ đồ dòng tiền không lặp lại ở đây:",
+      "elsewhere": "Tín dụng ngân hàng (Chưa giải ngân) và sơ đồ dòng tiền xem ở:",
       "links": {
         "overview": "Tổng quan công trình",
         "moneyFlow": "Sơ đồ dòng tiền",

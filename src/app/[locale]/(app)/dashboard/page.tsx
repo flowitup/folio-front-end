@@ -357,7 +357,8 @@ export default function DashboardPage() {
     Boolean(selectedProject?.company_id) &&
     isCompanyAdmin(user?.companies, selectedProject?.company_id, user?.permissions);
 
-  const viewExpenseHref = projectId ? `/${locale}/projects/${projectId}/invoices` : null;
+  // "Sổ chi": the list, not the charts the bare address opens (sprint 5).
+  const viewExpenseHref = projectId ? `/${locale}/projects/${projectId}/invoices?view=ledger` : null;
   const planningHref = projectId ? `/${locale}/projects/${projectId}/planning` : null;
   const projectSettingsHref = projectId ? `/${locale}/projects/${projectId}/settings` : null;
   const laborHref = projectId ? `/${locale}/projects/${projectId}/labor` : null;

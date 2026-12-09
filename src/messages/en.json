@@ -779,7 +779,7 @@
         "sub": "{type}, top {n} suppliers. Click a row to search that name in the ledger.",
         "empty": "No materials & services expense with a supplier name yet."
       },
-      "elsewhere": "Purse balances, bank credit and the money-flow diagram are not repeated here:",
+      "elsewhere": "Bank credit (not yet drawn) and the money-flow diagram are here:",
       "links": {
         "overview": "Site overview",
         "moneyFlow": "Money-flow diagram",

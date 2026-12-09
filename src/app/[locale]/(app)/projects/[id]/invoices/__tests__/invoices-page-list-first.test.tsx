@@ -136,7 +136,7 @@ beforeEach(() => {
   vi.mocked(useParams).mockReturnValue({ id: "proj-lf-1", locale: "en" });
   vi.mocked(useSearchParams).mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    { get: () => null, toString: () => "" } as any,
+    { get: (k: string) => (k === "view" ? "ledger" : null), toString: () => "view=ledger" } as any,
   );
   vi.mocked(useRouter).mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -300,7 +300,7 @@ describe("Chi phí list first — rows are not buttons (J1-015)", () => {
     // The open row lives in the URL (?invoice=…): the opener asks for it.
     const push = vi.mocked(useRouter).mock.results[0]?.value.push as ReturnType<typeof vi.fn>;
     fireEvent.click(opener);
-    expect(push).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?invoice=cedeo", { scroll: false });
+    expect(push).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?view=ledger&invoice=cedeo", { scroll: false });
   });
 
   it("says the row is open and points at its details when the URL opens it", async () => {

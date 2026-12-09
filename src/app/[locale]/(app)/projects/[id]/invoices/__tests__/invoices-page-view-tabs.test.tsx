@@ -1,7 +1,10 @@
 /**
- * S5-WEB-1 — Chi phí, the two views "Sổ chi" | "Biểu đồ":
- * - "Sổ chi" is the default, with the page as it was under it;
- * - ?view=charts opens "Biểu đồ"; choosing a tab writes or clears ?view in the URL;
+ * S5-WEB-1 — Chi phí, the two views "Biểu đồ" | "Sổ chi":
+ * - the bare address (the menu's "Chi phí") opens "Biểu đồ", with the purse
+ *   block on top; "Sổ chi" is the second tab, the page as it was under it;
+ * - ?view=ledger, a filter (?type, ?month, ?purse, ?q) or ?invoice= opens
+ *   "Sổ chi": a chart's click and the other pages' links land in the ledger;
+ * - choosing a tab writes ?view; a change made in the ledger keeps the ledger;
  * - a reader without project:view_budget (manager, member) sees no tab and
  *   no chart, whatever the URL says;
  * - ?q=<name>, what a payee row of the charts links to, starts the search box.
@@ -152,56 +155,107 @@ beforeEach(() => {
 const LEDGER = "invoices.viewTabs.ledger";
 const CHARTS = "invoices.viewTabs.charts";
 
-describe("Chi phí — Sổ chi | Biểu đồ", () => {
-  it("opens on Sổ chi: the ledger as it was, no chart", async () => {
+describe("Chi phí — Biểu đồ | Sổ chi", () => {
+  it("opens on Biểu đồ: the tab comes first, the purse block above the charts, no ledger table", async () => {
     open("");
-    expect(await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 })).toBeInTheDocument();
-    const tabs = within(screen.getByTestId("expense-view-tabs")).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual([LEDGER, CHARTS]);
-    expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: CHARTS })).toHaveAttribute("aria-selected", "false");
-    expect(screen.queryByTestId("expense-charts")).toBeNull();
-    expect(screen.queryByTestId("expense-charts-range")).toBeNull();
-    // The strip above the ledger keeps its "Chi tiết quỹ & loại" door and its label as it was.
-    expect(screen.getByTestId("expense-details-toggle")).toBeInTheDocument();
-    expect(screen.queryByTestId("expense-strip-month-below")).toBeNull();
-    // One read of the list, without a view in it.
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("opens Biểu đồ on ?view=charts: the charts, their range, no ledger table", async () => {
-    open("view=charts");
     expect(await screen.findByTestId("expense-charts", {}, { timeout: 5000 })).toBeInTheDocument();
+    const tabs = within(screen.getByTestId("expense-view-tabs")).getAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual([CHARTS, LEDGER]);
     expect(screen.getByRole("tab", { name: CHARTS })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "false");
     expect(screen.getByTestId("expense-charts-range")).toBeInTheDocument();
     expect(screen.queryByTestId("invoices-table-desktop")).toBeNull();
-    // The four figures stand above the charts too, without the ledger's details door.
-    expect(screen.getByTestId("expense-strip")).toBeInTheDocument();
+    // The four figures, then the two purses, then the charts.
+    const strip = screen.getByTestId("expense-strip");
+    const purses = screen.getByTestId("expense-purse-block");
+    const charts = screen.getByTestId("expense-charts");
+    expect(strip.compareDocumentPosition(purses) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(purses.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("purse-block-company")).toBeInTheDocument();
+    expect(screen.getByTestId("purse-block-personal")).toBeInTheDocument();
     expect(screen.queryByTestId("expense-details-toggle")).toBeNull();
     // Still one read: the charts are drawn from the list the ledger uses.
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("any other value of ?view is Sổ chi", async () => {
+  it("opens Biểu đồ on ?view=charts too, and on a value of ?view it does not know", async () => {
+    const first = open("view=charts");
+    expect(await screen.findByTestId("expense-charts", {}, { timeout: 5000 })).toBeInTheDocument();
+    first.unmount();
     open("view=anything");
-    expect(await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByTestId("expense-charts")).toBeNull();
+    expect(await screen.findByTestId("expense-charts", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: CHARTS })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("choosing Biểu đồ writes ?view=charts and keeps the other filters", async () => {
+  it("opens Sổ chi on ?view=ledger: the ledger as it was, no chart, no purse block", async () => {
+    open("view=ledger");
+    expect(await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: CHARTS })).toHaveAttribute("aria-selected", "false");
+    expect(screen.queryByTestId("expense-charts")).toBeNull();
+    expect(screen.queryByTestId("expense-charts-range")).toBeNull();
+    expect(screen.queryByTestId("expense-purse-block")).toBeNull();
+    // The strip above the ledger keeps its "Chi tiết quỹ & loại" door and its label as it was.
+    expect(screen.getByTestId("expense-details-toggle")).toBeInTheDocument();
+    expect(screen.queryByTestId("expense-strip-month-below")).toBeNull();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a month (a column of the charts)", "month=2026-06"],
+    ["a type (a bar of the charts)", "type=labor"],
+    ["a purse (a cell of the table)", "purse=company"],
+    ["a payee (a row of the top five)", "q=Cedeo"],
+    ["an expense to open (a link of Lương)", "invoice=cedeo"],
+    ["a filter with ?view=ledger (this page's own links)", "view=ledger&type=labor&purse=company"],
+  ])("a deep link with %s lands on Sổ chi", async (_what, query) => {
+    open(query);
+    // The ledger's own strip, with its "Chi tiết quỹ & loại" door (a filter may leave no row).
+    expect(await screen.findByTestId("expense-details-toggle", {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: LEDGER })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByTestId("expense-charts")).toBeNull();
+    expect(screen.queryByTestId("expense-purse-block")).toBeNull();
+  });
+
+  it("the charts' own links say Sổ chi, filter or not", async () => {
+    open("");
+    const charts = await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
+    const hrefs = [
+      ...within(charts).getAllByRole("link"),
+      ...within(screen.getByTestId("expense-purse-block")).getAllByRole("link"),
+    ]
+      .map((a) => a.getAttribute("href") ?? a.getAttribute("data-href") ?? "")
+      .filter((href) => href.includes("/projects/proj-lf-1/invoices") && !href.includes("/invoices/"));
+    expect(hrefs.length).toBeGreaterThan(3);
+    for (const href of hrefs) expect(href).toContain("/invoices?view=ledger");
+  });
+
+  it("choosing Sổ chi writes ?view=ledger", async () => {
+    open("");
+    await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: LEDGER }), { button: 0 });
+    expect(replace).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?view=ledger", { scroll: false });
+  });
+
+  it("choosing Biểu đồ from the ledger clears ?view when no filter stays", async () => {
+    open("view=ledger");
+    await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: CHARTS }), { button: 0 });
+    expect(replace).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices", { scroll: false });
+  });
+
+  it("choosing Biểu đồ from a filtered ledger writes ?view=charts and keeps the filter", async () => {
     open("type=labor");
     await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 });
     fireEvent.mouseDown(screen.getByRole("tab", { name: CHARTS }), { button: 0 });
     expect(replace).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?type=labor&view=charts", { scroll: false });
   });
 
-  it("choosing Sổ chi clears ?view", async () => {
-    open("view=charts");
-    await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
-    fireEvent.mouseDown(screen.getByRole("tab", { name: LEDGER }), { button: 0 });
-    expect(replace).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices", { scroll: false });
+  it("a filter cleared in the ledger keeps the ledger", async () => {
+    open("type=labor");
+    await screen.findByTestId("invoices-table-desktop", {}, { timeout: 5000 });
+    fireEvent.click(within(screen.getByTestId("expense-type-chips")).getAllByRole("button")[0]);
+    expect(replace).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?view=ledger", { scroll: false });
   });
 
   it.each([
@@ -217,7 +271,17 @@ describe("Chi phí — Sổ chi | Biểu đồ", () => {
     expect(screen.queryByTestId("expense-charts-loading")).toBeNull();
     // No new total either: the strip stays hidden as today.
     expect(screen.queryByTestId("expense-strip")).toBeNull();
+    expect(screen.queryByTestId("expense-purse-block")).toBeNull();
   });
+
+  it("a manager's page writes no ?view when a filter changes", async () => {
+    open("type=labor", ["project:manage_invoices", "project:manage_labor"]);
+    await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+    await screen.findAllByText("VIT-2026-0040");
+    fireEvent.click(within(screen.getByTestId("expense-type-chips")).getAllByRole("button")[0]);
+    expect(replace).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices", { scroll: false });
+  });
+
 
   it("starts the search box on ?q=<name>, what a payee row of the charts opens", async () => {
     open("q=Cedeo");

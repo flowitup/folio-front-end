@@ -93,8 +93,11 @@ interface ExpensePursesSummaryProps {
    * "strip": the four figures above the list (Chi phí list first, L45):
    * total spent, the month, "Chờ công ty hoàn", "Chờ ngân hàng hoàn". Same
    * sums as the full card, which moves under "Chi tiết quỹ & loại".
+   * "purses": the two purses alone, each as a small account (money in, spent
+   * with its cash-advance part, balance), at the top of the "Biểu đồ" tab.
+   * The figures are the full card's own: same meta, same sums, same rounding.
    */
-  variant?: "full" | "strip";
+  variant?: "full" | "strip" | "purses";
   /** Strip only: the "Chi tiết quỹ & loại" control, drawn at the strip's end. */
   detailsToggle?: React.ReactNode;
   /**
@@ -526,6 +529,154 @@ export function ExpensePursesSummary({
       </div>
     );
   };
+
+  if (variant === "purses") {
+    // The purse cards' own figures (see `purseCard`), written as an account:
+    // money in, spent, balance. Nothing is summed here that the full card does
+    // not sum; an unfunded purse (spent with nothing in) shows no balance, as
+    // the dial does.
+    const purseAccount = (
+      title: string,
+      dialColor: string,
+      released: number,
+      spent: number,
+      count: number,
+      purseKey: "company" | "personal",
+      cashAdvancedPart: number,
+      borderColor?: string
+    ) => {
+      const left = roundCents(released - spent);
+      const pct = released > 0 ? Math.min(100, (spent / released) * 100) : 0;
+      const unfunded = released <= 0 && spent > 0;
+      const purseHref = filterHref({ purse: purseKey });
+      const line = (testId: string, label: string, value: string) => (
+        <div className="flex items-baseline justify-between gap-3">
+          <dt style={{ color: "var(--muted)" }}>{label}</dt>
+          <dd className="num whitespace-nowrap font-medium" data-testid={testId}>
+            {value}
+          </dd>
+        </div>
+      );
+      return (
+        <section
+          className="folio-card flex min-w-0 flex-col gap-3 p-5"
+          style={borderColor ? { borderColor } : undefined}
+          aria-label={title}
+          data-testid={`purse-block-${purseKey}`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-step-3 min-w-0 truncate font-semibold" title={title}>
+              {purseHref ? (
+                <Link href={purseHref} scroll={false} className="rounded-[4px] hover:underline underline-offset-2">
+                  {title}
+                </Link>
+              ) : (
+                title
+              )}
+            </h2>
+            <span className="stamp flex-none">{t("invoiceCount", { n: count })}</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <PurseDial
+              percent={pct}
+              color={dialColor}
+              unfunded={unfunded}
+              centerValue={formatEURWhole(unfunded ? spent : left)}
+              centerValueColor={!unfunded && left < 0 ? "var(--negative)" : undefined}
+              centerLabel={unfunded ? t("summary.spent") : t("listFirst.purseBalance")}
+              dataTip={
+                unfunded
+                  ? `${title}|${formatEURWhole(spent)}|${t("summary.unfunded")} · ${t("summary.ofReleased", {
+                      amount: formatEURWhole(released),
+                    })}`
+                  : `${title}|${formatEURWhole(left)}|${t("summary.ofReleased", {
+                      amount: formatEURWhole(released),
+                    })}`
+              }
+            />
+            <dl className="text-step-2 flex min-w-0 flex-1 flex-col gap-1.5">
+              {line(`purse-block-${purseKey}-released`, t("summary.released"), formatEURWhole(released))}
+              {line(`purse-block-${purseKey}-spent`, t("summary.spent"), formatEURWhole(spent))}
+              {cashAdvancedPart > 0 && (
+                <div
+                  className="text-step-1 text-right"
+                  style={{ color: "var(--accent-ink)" }}
+                  data-testid={`purse-block-${purseKey}-cash-advance`}
+                  data-tip={`${title}|${formatEURWhole(cashAdvancedPart)}|${t("cashAdvance.label")}`}
+                >
+                  {t("summary.cashAdvance", { amount: formatEURWhole(cashAdvancedPart) })}
+                </div>
+              )}
+              <div
+                className="mt-1 flex items-baseline justify-between gap-3 border-t pt-2"
+                style={{ borderColor: "var(--line)" }}
+              >
+                <dt className="font-semibold">{capitalizeFirst(t("listFirst.purseBalance"), locale)}</dt>
+                <dd
+                  className="num text-step-5 whitespace-nowrap font-semibold"
+                  style={!unfunded && left < 0 ? { color: "var(--negative)" } : undefined}
+                  data-testid={`purse-block-${purseKey}-left`}
+                >
+                  {unfunded ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{t("summary.unfunded")}</span>
+                    </>
+                  ) : (
+                    formatEURWhole(left)
+                  )}
+                </dd>
+              </div>
+              {unfunded && (
+                <div className="text-step-1 text-right" style={{ color: "var(--muted)" }}>
+                  {t("summary.unfunded")}
+                </div>
+              )}
+            </dl>
+          </div>
+        </section>
+      );
+    };
+    return (
+      <div className="flex flex-col gap-2" {...tipHandlers} data-testid="expense-purse-block">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+          {purseAccount(
+            t("summary.companyPurse"),
+            "var(--ink)",
+            releasedCompany,
+            companySpent,
+            company.count,
+            "company",
+            cashAdvanced
+          )}
+          {purseAccount(
+            t("summary.personalPurse"),
+            "var(--accent)",
+            releasedPersonal,
+            meta.personalSpentTotal,
+            personal.count,
+            "personal",
+            0,
+            PERSONAL_CARD_BORDER
+          )}
+        </div>
+        {unassigned.count > 0 && (
+          <div
+            className="text-step-1 self-start"
+            style={{ color: "var(--muted)" }}
+            data-testid="purse-block-unassigned"
+            {...chartLink(
+              filterHref({ purse: "none" }),
+              t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })
+            )}
+          >
+            {t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })}
+          </div>
+        )}
+        {overlay}
+      </div>
+    );
+  }
 
   if (variant === "strip") {
     // The month cell says what the dark card's month line says: its total,

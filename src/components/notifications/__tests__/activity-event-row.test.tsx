@@ -63,7 +63,7 @@ describe("targetForActivity", () => {
       "/fr/projects/p1/invoices/i2"
     );
     expect(pathForActivity(make("invoice_deleted", { project_id: "p1", invoice_id: "i2" }), "fr")).toBe(
-      "/fr/projects/p1/invoices"
+      "/fr/projects/p1/invoices?view=ledger"
     );
   });
 

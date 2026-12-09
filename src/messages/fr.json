@@ -779,7 +779,7 @@
         "sub": "{type}, les {n} premiers fournisseurs. Cliquez sur une ligne pour chercher ce nom dans le journal.",
         "empty": "Aucune dépense de matériaux et services avec un nom de fournisseur."
       },
-      "elsewhere": "Les soldes des caisses, le crédit bancaire et le schéma des flux ne sont pas répétés ici :",
+      "elsewhere": "Le crédit bancaire (non débloqué) et le schéma des flux se lisent ici :",
       "links": {
         "overview": "Vue d'ensemble du chantier",
         "moneyFlow": "Schéma des flux",

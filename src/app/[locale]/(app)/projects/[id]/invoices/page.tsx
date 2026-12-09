@@ -60,7 +60,10 @@ import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 
 type TabType = "all" | InvoiceType;
-/** The page's two views (sprint 5, option B): the ledger, as it was, and the charts. */
+/**
+ * The page's two views (sprint 5, option B): the charts, which the bare address
+ * opens for those who see them, and the ledger, as it was.
+ */
 type PageView = "ledger" | "charts";
 // The view tabs as drawn in chi-phi-dash/B-1440: words on a line, the chosen
 // one underlined, 44 px high. Radix keeps roles and keys (ui/tabs).
@@ -142,6 +145,7 @@ export default function InvoicesPage() {
    */
   const setSelected = (next: string | null, isInitialOpen: boolean) => {
     const params = new URLSearchParams(searchParams.toString());
+    keepLedger(params);
     if (next) params.set("invoice", next);
     else params.delete("invoice");
     const qs = params.toString();
@@ -202,6 +206,7 @@ export default function InvoicesPage() {
   }
   const replaceQuery = (update: (params: URLSearchParams) => void) => {
     const next = new URLSearchParams(searchParams.toString());
+    keepLedger(next);
     update(next);
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
@@ -216,13 +221,33 @@ export default function InvoicesPage() {
       p.delete("purse");
     });
   const hasRowFilter = Boolean(urlFilters.month || urlFilters.purse);
-  // "Sổ chi" | "Biểu đồ" for those who see the totals strip today (project:view_budget):
-  // a manager and a member keep the page as it was, with no tab. "Sổ chi" is
-  // the default and what every link without ?view= opens, so a chart's click
-  // (a list link with a filter) lands in the ledger.
-  const view: PageView = canViewBudget && searchParams.get("view") === "charts" ? "charts" : "ledger";
+  // "Biểu đồ" | "Sổ chi" for those who see the totals strip today (project:view_budget):
+  // a manager and a member keep the page as it was, with no tab. The bare
+  // address (the menu's "Chi phí") opens "Biểu đồ". The ledger opens when the
+  // address asks for it: ?view=ledger, or anything that only the ledger can
+  // show (a type, a month, a purse, a search, an expense to open), so a chart's
+  // click and every filtered link of the other pages land in "Sổ chi".
+  const viewParam = searchParams.get("view");
+  const asksLedger =
+    viewParam === "ledger" ||
+    (viewParam !== "charts" &&
+      Boolean(urlFilters.type || urlFilters.month || urlFilters.purse || urlFilters.q || selectedInvoiceId));
+  const view: PageView = canViewBudget && !asksLedger ? "charts" : "ledger";
+  // A change made in the ledger (a chip, a filter cleared, a row closed) can
+  // leave the address bare: it then says "ledger" itself, or the page would
+  // jump to the charts. Never written for a reader without the tabs.
+  function keepLedger(params: URLSearchParams) {
+    if (canViewBudget && view === "ledger" && params.get("view") !== "ledger") params.set("view", "ledger");
+  }
   const setView = (next: string) =>
-    replaceQuery((p) => (next === "charts" ? p.set("view", "charts") : p.delete("view")));
+    replaceQuery((p) => {
+      if (next !== "charts") p.set("view", "ledger");
+      // The charts need saying only when a ledger filter stays in the address.
+      else if (p.has("type") || p.has("month") || p.has("purse") || p.has("q") || p.has("invoice")) p.set("view", "charts");
+      else p.delete("view");
+    });
+  // Every link of this page into the list says "ledger", filter or not.
+  const listHref = `/${locale}/projects/${projectId}/invoices?view=ledger`;
   const [exportOpen, setExportOpen] = useState(false);
   // Collapsed month sections on the "all" tab (keys "YYYY-MM"). Default empty
   // = every month expanded; collapsing is opt-in, session-only state.
@@ -514,7 +539,7 @@ export default function InvoicesPage() {
           variant="strip"
           invoices={summary.invoices}
           meta={summary.meta}
-          listHref={`/${locale}/projects/${projectId}/invoices`}
+          listHref={listHref}
           refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
           detailsToggle={
             <button
@@ -539,7 +564,7 @@ export default function InvoicesPage() {
           <ExpensePursesSummary
             invoices={summary.invoices}
             meta={summary.meta}
-            listHref={`/${locale}/projects/${projectId}/invoices`}
+            listHref={listHref}
             refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
           />
           {/* Bank draw-down — what the bank still holds of the project's credit.
@@ -549,7 +574,7 @@ export default function InvoicesPage() {
             bankCredit={summary.bankCredit}
             invoices={summary.invoices}
             settingsHref={`/${locale}/projects/${projectId}/settings`}
-            expensesHref={`/${locale}/projects/${projectId}/invoices`}
+            expensesHref={listHref}
             siteName={project?.name ?? null}
             onRetry={() => void loadInvoices()}
           />
@@ -1242,11 +1267,11 @@ export default function InvoicesPage() {
               className="gap-0 rounded-none bg-transparent p-0"
               data-testid="expense-view-tabs"
             >
-              <TabsTrigger value="ledger" className={VIEW_TAB_CLASS}>
-                {t("viewTabs.ledger")}
-              </TabsTrigger>
               <TabsTrigger value="charts" className={VIEW_TAB_CLASS}>
                 {t("viewTabs.charts")}
+              </TabsTrigger>
+              <TabsTrigger value="ledger" className={VIEW_TAB_CLASS}>
+                {t("viewTabs.ledger")}
               </TabsTrigger>
             </TabsList>
             {/* What the charts cover: the whole site, its months with expenses. */}
@@ -1256,23 +1281,29 @@ export default function InvoicesPage() {
               </p>
             ) : null}
           </div>
-          <TabsContent value="ledger" className="space-y-6">
-            {ledger}
-          </TabsContent>
           <TabsContent value="charts" className="space-y-5">
-            {/* The same four figures as above the ledger, then the charts.
-                Here the month's label keeps to one line and its comparison
-                goes under the figure. One fetch serves both views: a failed
-                load says so here too. */}
+            {/* The same four figures as above the ledger, then the two purses
+                (money in, spent, balance: the figures of "Chi tiết quỹ & loại"),
+                then the charts. Here the month's label keeps to one line and its
+                comparison goes under the figure. One fetch serves both views: a
+                failed load says so here too. */}
             {summary ? (
-              <ExpensePursesSummary
-                variant="strip"
-                invoices={summary.invoices}
-                meta={summary.meta}
-                listHref={`/${locale}/projects/${projectId}/invoices`}
-                refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
-                comparisonPlacement="below"
-              />
+              <>
+                <ExpensePursesSummary
+                  variant="strip"
+                  invoices={summary.invoices}
+                  meta={summary.meta}
+                  listHref={listHref}
+                  refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+                  comparisonPlacement="below"
+                />
+                <ExpensePursesSummary
+                  variant="purses"
+                  invoices={summary.invoices}
+                  meta={summary.meta}
+                  listHref={listHref}
+                />
+              </>
             ) : null}
             {error && !summary ? (
               <Alert variant="destructive">
@@ -1289,13 +1320,16 @@ export default function InvoicesPage() {
               <ExpenseCharts
                 invoices={summary ? summary.invoices : null}
                 spentByPurse={summary?.spentByPurse}
-                listHref={`/${locale}/projects/${projectId}/invoices`}
+                listHref={listHref}
                 refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
                 newExpenseHref={canManageInvoices ? `/${locale}/projects/${projectId}/invoices/new` : null}
                 overviewHref={`/${locale}/dashboard?project=${projectId}`}
                 moneyFlowHref={isCompanyAdmin(user?.companies, currentProject?.company_id ?? null, user?.permissions) ? `/${locale}/projects/${projectId}/diagrams/money-flow` : null}
               />
             )}
+          </TabsContent>
+          <TabsContent value="ledger" className="space-y-6">
+            {ledger}
           </TabsContent>
         </Tabs>
       ) : (

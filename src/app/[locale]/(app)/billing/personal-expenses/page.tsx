@@ -65,7 +65,7 @@ export default function CompanyPersonalExpensesPage() {
         error={companyId ? (current?.error ?? null) : "forbidden"}
         onRetry={retry}
         backHref={`/${locale}/dashboard`}
-        siteHref={(id) => `/${locale}/projects/${id}/invoices`}
+        siteHref={(id) => `/${locale}/projects/${id}/invoices?view=ledger`}
         expenseHref={(siteId, id) => `/${locale}/projects/${siteId}/invoices/${id}`}
       />
     </div>

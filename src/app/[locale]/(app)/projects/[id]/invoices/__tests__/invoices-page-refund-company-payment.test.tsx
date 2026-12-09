@@ -135,7 +135,7 @@ function setupNavigationMocks() {
   mockUseParams.mockReturnValue({ id: "proj-refund-1", locale: "en" });
   mockUseSearchParams.mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    { get: () => null, toString: () => "" } as any,
+    { get: (k: string) => (k === "view" ? "ledger" : null), toString: () => "view=ledger" } as any,
   );
   mockUseRouter.mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

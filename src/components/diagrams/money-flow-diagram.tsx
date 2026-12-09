@@ -81,11 +81,12 @@ export function MoneyFlowDiagram({ projectId, siteName }: { projectId: string; s
     void load();
   }, [load]);
 
+  // The server's business day of the answer (`money_flow.as_of`) once loaded; the Paris day of the clock before.
   const heading = (
     <DiagramHeading
       title={t("title")}
       site={siteName}
-      asOf={asOf}
+      asOf={(state.kind === "ready" && state.model.asOf) || asOf}
       subtitle={(site, date) => t("subtitle", { site, date })}
     />
   );
@@ -109,7 +110,8 @@ export function MoneyFlowDiagram({ projectId, siteName }: { projectId: string; s
         {width === null ? null : wide ? (
           <div className="space-y-6">
             <div className="folio-card space-y-6 p-6">
-              {!model.picture && <MoneyFlowBelowZeroNote />}
+              {/* W3-2: the sentence names the company purse below zero only; other cases without a picture have none. */}
+              {model.companyBelowZero !== null && <MoneyFlowBelowZeroNote />}
               <MoneyFlowTable model={model} />
               <MoneyFlowPending pending={pending} failed={pendingFailed} />
             </div>

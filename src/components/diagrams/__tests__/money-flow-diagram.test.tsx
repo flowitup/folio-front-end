@@ -117,6 +117,17 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     expect(screen.queryByTestId("money-flow-list")).toBeNull();
   });
 
+  it("prints the server's day (money_flow.as_of) in the heading once the answer is read, not the reader's clock", async () => {
+    width = 1145;
+    fetchInvoicesWithMeta.mockResolvedValue({ ...VITRY, money_flow: { ...VITRY.money_flow, as_of: "2026-11-30" } });
+    fetchRefundableExpenses.mockResolvedValue(VITRY_REFUNDS);
+    render(<MoneyFlowDiagram projectId="p1" siteName="Nhà 5 – Vitry" />);
+    await waitFor(() => expect(screen.getByTestId("money-flow-table")).toBeTruthy());
+    expect(screen.getByTestId("diagram-subtitle").textContent).toBe(
+      "Nhà 5 – Vitry · từ đầu công trình đến 30/11/2026 · đơn vị: euro"
+    );
+  });
+
   it("puts the one W3-2 sentence over Dạng bảng while the company purse is below zero, from 1 000 px only (Ivry)", async () => {
     width = 1145;
     fetchInvoicesWithMeta.mockResolvedValue(IVRY);

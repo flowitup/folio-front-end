@@ -29,13 +29,15 @@ export function DiagramHeading({
 }: {
   title: string;
   site: string;
-  asOf: Date;
+  /** The reader's clock (printed as its day in France), or the server's business day "YYYY-MM-DD", printed as it is. */
+  asOf: Date | string;
   /** A diagram's own line under the title (the money flow says "từ đầu công trình đến"); default: the shell's. */
   subtitle?: (site: string, date: string) => string;
 }) {
   const t = useTranslations("diagrams.shell");
-  // The day in France, never the reader's clock (TL 00:00Z): at 23:30Z on the 8th the heading says the 9th.
-  const date = formatDate(parisDayKey(asOf));
+  // The server's day when it gives one; else the day in France, never the reader's clock (TL 00:00Z):
+  // at 23:30Z on the 8th the heading says the 9th.
+  const date = formatDate(typeof asOf === "string" ? asOf : parisDayKey(asOf));
   return (
     <header className="space-y-1">
       <h1 className="font-serif text-step-6 font-semibold" style={{ color: "var(--ink)" }}>

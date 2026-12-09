@@ -6,7 +6,9 @@
  * - `month` — "YYYY-MM", the month the ledger files the expense under (labor by
  *   its service month);
  * - `purse` — company | personal | none, by the same rules as the purse cards
- *   (see `isCompanyPaidExpense` / `isPersonalExpense`).
+ *   (see `isCompanyPaidExpense` / `isPersonalExpense`);
+ * - `q`     — words for the list's search box (a supplier's name from the
+ *   "Biểu đồ" view).
  *
  * `expenseListHref` writes them, `readExpenseListFilters` reads them back and
  * `matchesExpenseFilters` applies month and purse to a row (type is the tab).
@@ -21,6 +23,8 @@ export interface ExpenseListFilters {
   type?: InvoiceType | null;
   month?: string | null;
   purse?: PurseFilter | null;
+  /** Seeds the search box; `matchesExpenseSearch` applies it. */
+  q?: string | null;
 }
 
 const TYPES: ReadonlySet<string> = new Set([
@@ -39,6 +43,7 @@ export function expenseListHref(base: string, filters: ExpenseListFilters): stri
   if (filters.type) params.set("type", filters.type);
   if (filters.month) params.set("month", filters.month);
   if (filters.purse) params.set("purse", filters.purse);
+  if (filters.q && filters.q.trim()) params.set("q", filters.q.trim());
   const qs = params.toString();
   return qs ? `${base}${base.includes("?") ? "&" : "?"}${qs}` : base;
 }
@@ -48,14 +53,18 @@ export function readExpenseListFilters(params: { get(name: string): string | nul
   type: InvoiceType | null;
   month: string | null;
   purse: PurseFilter | null;
+  q: string | null;
 } {
   const type = params.get("type");
   const month = params.get("month");
   const purse = params.get("purse");
+  const q = params.get("q")?.trim() ?? "";
   return {
     type: type && TYPES.has(type) ? (type as InvoiceType) : null,
     month: month && MONTH_RE.test(month) ? month : null,
     purse: purse && PURSES.has(purse) ? (purse as PurseFilter) : null,
+    // A search is short: an over-long value is not one the app wrote.
+    q: q && q.length <= 120 ? q : null,
   };
 }
 

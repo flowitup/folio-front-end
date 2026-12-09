@@ -711,6 +711,59 @@
     }
   },
   "invoices": {
+    "viewTabs": {
+      "label": "Cách xem chi phí",
+      "ledger": "Sổ chi",
+      "charts": "Biểu đồ"
+    },
+    "filterCounts": "{expenses, plural, other {# khoản chi}} · {rows, plural, other {# mục}}",
+    "charts": {
+      "range": "Cả công trình · {range}",
+      "empty": "Chưa có khoản chi nào",
+      "expenseCount": "{n, plural, other {# khoản chi}}",
+      "belowOne": "< 1 %",
+      "openLedger": "mở Sổ chi",
+      "byMonth": {
+        "title": "Chi theo tháng",
+        "sub": "Tháng nào chi nhiều, vào việc gì? Bấm một cột để mở Sổ chi của tháng đó.",
+        "ledgerRows": "sổ: {n, plural, other {# mục}}",
+        "toDate": "{month} tính đến {day}.",
+        "note": "“sổ: {n} mục” là số dòng Sổ chi hiện ra khi bấm cột đó: ngoài khoản chi, sổ còn đếm vốn giải ngân, ứng tiền mặt và trả hàng.",
+        "noteSame": "“sổ: … mục” là số dòng Sổ chi hiện ra khi bấm cột đó."
+      },
+      "byType": {
+        "title": "Chi theo loại",
+        "sub": "Tiền đi vào việc gì?",
+        "returns": "Đã trừ {n, plural, other {# khoản trả hàng}} ({sum}).",
+        "note": "Bấm một thanh để mở Sổ chi theo loại đó.",
+        "othersNote": "“{type}” trong sổ là {rows} mục: {n} khoản chi + {cash} lần ứng tiền mặt."
+      },
+      "refunds": {
+        "title": "Đang chờ hoàn",
+        "separate": "Hai số riêng, không cộng: một khoản có thể chờ cả hai nơi."
+      },
+      "table": {
+        "title": "Loại chi × quỹ trả",
+        "sub": "Quỹ nào trả cho việc gì? Bấm một ô để mở Sổ chi đã lọc.",
+        "type": "Loại chi",
+        "total": "Tổng",
+        "landingCell": "ô “{type} × {purse}” hiện {n} mục",
+        "landingColumn": "tổng cột “{purse}” hiện {n} mục",
+        "note": "Khi mở sổ, {list} (sổ còn đếm ứng tiền mặt và trả hàng); các ô khác hiện đúng số khoản chi ghi ở đây.",
+        "noteSame": "Khi mở sổ, mỗi ô hiện đúng số khoản chi ghi ở đây."
+      },
+      "suppliers": {
+        "title": "Chi nhiều nhất cho ai",
+        "sub": "{type}, {n} nơi bán đầu. Bấm một dòng để tìm tên đó trong Sổ chi.",
+        "empty": "Chưa có khoản vật tư & dịch vụ nào ghi tên nơi bán."
+      },
+      "elsewhere": "Số dư từng quỹ, tín dụng ngân hàng và sơ đồ dòng tiền không lặp lại ở đây:",
+      "links": {
+        "overview": "Tổng quan công trình",
+        "moneyFlow": "Sơ đồ dòng tiền",
+        "refunds": "Hoàn tiền"
+      }
+    },
     "title": "Chi phí",
     "newInvoice": "Chi phí mới",
     "invoiceNumber": "Mã",

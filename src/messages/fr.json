@@ -711,6 +711,59 @@
     }
   },
   "invoices": {
+    "viewTabs": {
+      "label": "Vue des dépenses",
+      "ledger": "Journal",
+      "charts": "Graphiques"
+    },
+    "filterCounts": "{expenses, plural, one {# dépense} other {# dépenses}} · {rows, plural, one {# ligne} other {# lignes}}",
+    "charts": {
+      "range": "Tout le chantier · {range}",
+      "empty": "Aucune dépense pour l'instant",
+      "expenseCount": "{n, plural, one {# dépense} other {# dépenses}}",
+      "belowOne": "< 1 %",
+      "openLedger": "ouvrir le journal",
+      "byMonth": {
+        "title": "Dépenses par mois",
+        "sub": "Quel mois a coûté le plus, et pour quoi ? Cliquez sur une colonne pour ouvrir le journal de ce mois.",
+        "ledgerRows": "journal : {n, plural, one {# ligne} other {# lignes}}",
+        "toDate": "{month} jusqu'au {day}.",
+        "note": "« journal : {n} lignes » est le nombre de lignes que le journal affiche après un clic sur cette colonne : en plus des dépenses, il compte les fonds débloqués, les avances en espèces et les retours.",
+        "noteSame": "« journal : … lignes » est le nombre de lignes que le journal affiche après un clic sur cette colonne."
+      },
+      "byType": {
+        "title": "Dépenses par type",
+        "sub": "Où va l'argent ?",
+        "returns": "{n, plural, one {# retour déduit} other {# retours déduits}} ({sum}).",
+        "note": "Cliquez sur une barre pour ouvrir le journal de ce type.",
+        "othersNote": "« {type} » compte {rows} lignes dans le journal : {n} dépenses + {cash} avances en espèces."
+      },
+      "refunds": {
+        "title": "En attente de remboursement",
+        "separate": "Deux montants distincts, jamais additionnés : une dépense peut attendre des deux côtés."
+      },
+      "table": {
+        "title": "Type de dépense × caisse",
+        "sub": "Quelle caisse a payé quoi ? Cliquez sur une case pour ouvrir le journal filtré.",
+        "type": "Type de dépense",
+        "total": "Total",
+        "landingCell": "la case « {type} × {purse} » affiche {n} lignes",
+        "landingColumn": "le total de la colonne « {purse} » affiche {n} lignes",
+        "note": "Dans le journal, {list} (il compte aussi les avances en espèces et les retours) ; les autres cases affichent le nombre de dépenses indiqué ici.",
+        "noteSame": "Dans le journal, chaque case affiche le nombre de dépenses indiqué ici."
+      },
+      "suppliers": {
+        "title": "Les plus gros bénéficiaires",
+        "sub": "{type}, les {n} premiers fournisseurs. Cliquez sur une ligne pour chercher ce nom dans le journal.",
+        "empty": "Aucune dépense de matériaux et services avec un nom de fournisseur."
+      },
+      "elsewhere": "Les soldes des caisses, le crédit bancaire et le schéma des flux ne sont pas répétés ici :",
+      "links": {
+        "overview": "Vue d'ensemble du chantier",
+        "moneyFlow": "Schéma des flux",
+        "refunds": "Remboursements"
+      }
+    },
     "title": "Dépenses",
     "newInvoice": "Nouvelle dépense",
     "invoiceNumber": "Facture #",

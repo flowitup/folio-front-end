@@ -7,6 +7,10 @@ import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { can, isCompanyAdmin } from "@/lib/auth/permissions";
 import { Loader2, Trash2, ChevronRight, ChevronDown, Download, Lock, X, Search, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ExpenseCharts } from "@/components/invoices/expense-charts";
+import type { SpentByPurse } from "@/lib/api/invoice-api";
+import { buildExpenseMonths, expenseChartRange } from "@/lib/invoices/expense-charts";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -56,6 +60,13 @@ import { formatDate, formatEUR, formatMonthYear } from "@/lib/utils/formatters";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 
 type TabType = "all" | InvoiceType;
+/** The page's two views (sprint 5, option B): the ledger, as it was, and the charts. */
+type PageView = "ledger" | "charts";
+// The view tabs as drawn in chi-phi-dash/B-1440: words on a line, the chosen
+// one underlined, 44 px high. Radix keeps roles and keys (ui/tabs).
+const VIEW_TAB_CLASS =
+  "min-h-[calc(44px/var(--zoom-here))] -mb-px rounded-none border-b-2 border-transparent px-[calc(20px/var(--zoom-here))] text-step-4 " +
+  "data-[state=active]:border-[var(--ink)] data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:shadow-none";
 type SortKey = "date" | "payee" | "amount";
 
 // Tabs that show a TVA column (computed from invoice items). Labor and "all" are excluded:
@@ -205,6 +216,13 @@ export default function InvoicesPage() {
       p.delete("purse");
     });
   const hasRowFilter = Boolean(urlFilters.month || urlFilters.purse);
+  // "Sổ chi" | "Biểu đồ" for those who see the totals strip today (project:view_budget):
+  // a manager and a member keep the page as it was, with no tab. "Sổ chi" is
+  // the default and what every link without ?view= opens, so a chart's click
+  // (a list link with a filter) lands in the ledger.
+  const view: PageView = canViewBudget && searchParams.get("view") === "charts" ? "charts" : "ledger";
+  const setView = (next: string) =>
+    replaceQuery((p) => (next === "charts" ? p.set("view", "charts") : p.delete("view")));
   const [exportOpen, setExportOpen] = useState(false);
   // Collapsed month sections on the "all" tab (keys "YYYY-MM"). Default empty
   // = every month expanded; collapsing is opt-in, session-only state.
@@ -214,6 +232,8 @@ export default function InvoicesPage() {
     meta: ExpenseSummaryMeta;
     /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
     bankCredit: BankCreditMeta;
+    /** The server's type × purse table for the "Biểu đồ" view; null on an older API. */
+    spentByPurse: Record<"company" | "personal" | "unassigned", SpentByPurse> | null;
   } | null>(null);
   // The table's rows are derived from the one unfiltered list, so switching tabs
   // never refetches and a slow response can never land under the wrong tab. Tabs
@@ -223,7 +243,15 @@ export default function InvoicesPage() {
   const filterPurse = urlFilters.purse;
   // L46: the search box filters the list (payee, code, amount). The strip
   // above and the export ignore it, as they ignore the tab and the filters.
-  const [query, setQuery] = useState("");
+  // A supplier row of the "Biểu đồ" view opens the list with ?q=<name>: the
+  // box starts on it, and follows it when the URL brings another one.
+  const urlQuery = urlFilters.q ?? "";
+  const [query, setQuery] = useState(urlQuery);
+  const [queryFromUrl, setQueryFromUrl] = useState(urlQuery);
+  if (urlQuery !== queryFromUrl) {
+    setQueryFromUrl(urlQuery);
+    setQuery(urlQuery);
+  }
   const searching = query.trim() !== "";
   // Rows of every type that pass the URL filters and the search: the chips
   // count them per tab, the table shows the active tab's share.
@@ -347,6 +375,7 @@ export default function InvoicesPage() {
           companyCashAdvancedTotal: sum.company_cash_advanced_total ?? 0,
         },
         bankCredit: readBankCreditMeta(sum),
+        spentByPurse: sum.spent_by_purse_and_type ?? null,
       });
     } catch (err) {
       // 403/404: a project the caller cannot open (not on it, or another
@@ -474,9 +503,8 @@ export default function InvoicesPage() {
           },
         ];
 
-  return (
-    <div className="fade-up space-y-6 px-4 pb-12 lg:px-8">
-      {confirmDialog}
+  const ledger = (
+    <>
       {/* List first (L45): four figures in one strip — project-level, fed by
           the unfiltered fetch so the tab, the filters and the search below never
           change them — then the list. Every figure of the former summary is
@@ -597,6 +625,14 @@ export default function InvoicesPage() {
           <span style={{ color: "var(--muted)" }}>{t("filters.label")}</span>
           {urlFilters.month && <span className="stamp">{monthLabel(urlFilters.month)}</span>}
           {urlFilters.purse && <span className="stamp">{t(`filters.purse.${urlFilters.purse}`)}</span>}
+          {/* What a chart counted and what the list holds, side by side: the
+              list also has returns, fund releases and cash advances. */}
+          <span className="num" style={{ color: "var(--muted)" }} data-testid="expense-filter-counts">
+            {t("filterCounts", {
+              expenses: invoices.filter((inv) => inv.type !== "released_funds" && inv.type !== "return").length,
+              rows: invoices.length,
+            })}
+          </span>
           <button
             type="button"
             onClick={clearFilters}
@@ -1186,6 +1222,81 @@ export default function InvoicesPage() {
           </>
         )}
         </>
+      )}
+    </>
+  );
+
+  const chartRange = view === "charts" && summary ? expenseChartRange(buildExpenseMonths(summary.invoices)) : null;
+
+  return (
+    <div className="fade-up space-y-6 px-4 pb-12 lg:px-8">
+      {confirmDialog}
+      {canViewBudget ? (
+        <Tabs value={view} onValueChange={setView} className="gap-6">
+          <div
+            className="flex flex-wrap items-end justify-between gap-x-4 border-b"
+            style={{ borderColor: "var(--line-2)" }}
+          >
+            <TabsList
+              aria-label={t("viewTabs.label")}
+              className="gap-0 rounded-none bg-transparent p-0"
+              data-testid="expense-view-tabs"
+            >
+              <TabsTrigger value="ledger" className={VIEW_TAB_CLASS}>
+                {t("viewTabs.ledger")}
+              </TabsTrigger>
+              <TabsTrigger value="charts" className={VIEW_TAB_CLASS}>
+                {t("viewTabs.charts")}
+              </TabsTrigger>
+            </TabsList>
+            {/* What the charts cover: the whole site, its months with expenses. */}
+            {view === "charts" && chartRange ? (
+              <p className="text-step-2 num py-2" style={{ color: "var(--muted)" }} data-testid="expense-charts-range">
+                {t("charts.range", { range: chartRange })}
+              </p>
+            ) : null}
+          </div>
+          <TabsContent value="ledger" className="space-y-6">
+            {ledger}
+          </TabsContent>
+          <TabsContent value="charts" className="space-y-5">
+            {/* The same four figures as above the ledger, then the charts.
+                One fetch serves both views: a failed load says so here too. */}
+            {summary ? (
+              <ExpensePursesSummary
+                variant="strip"
+                invoices={summary.invoices}
+                meta={summary.meta}
+                listHref={`/${locale}/projects/${projectId}/invoices`}
+                refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+              />
+            ) : null}
+            {error && !summary ? (
+              <Alert variant="destructive">
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                  <span>{error}</span>
+                  {loadFailed && !isLoading && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => void loadInvoices()}>
+                      {tErrors("retry")}
+                    </Button>
+                  )}
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <ExpenseCharts
+                invoices={summary ? summary.invoices : null}
+                spentByPurse={summary?.spentByPurse}
+                listHref={`/${locale}/projects/${projectId}/invoices`}
+                refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+                newExpenseHref={canManageInvoices ? `/${locale}/projects/${projectId}/invoices/new` : null}
+                overviewHref={`/${locale}/dashboard?project=${projectId}`}
+                moneyFlowHref={isCompanyAdmin(user?.companies, currentProject?.company_id ?? null, user?.permissions) ? `/${locale}/projects/${projectId}/diagrams/money-flow` : null}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
+      ) : (
+        ledger
       )}
     </div>
   );

@@ -711,6 +711,59 @@
     }
   },
   "invoices": {
+    "viewTabs": {
+      "label": "Expense view",
+      "ledger": "Ledger",
+      "charts": "Charts"
+    },
+    "filterCounts": "{expenses, plural, one {# expense} other {# expenses}} · {rows, plural, one {# row} other {# rows}}",
+    "charts": {
+      "range": "Whole site · {range}",
+      "empty": "No expenses yet",
+      "expenseCount": "{n, plural, one {# expense} other {# expenses}}",
+      "belowOne": "< 1 %",
+      "openLedger": "open the ledger",
+      "byMonth": {
+        "title": "Spend by month",
+        "sub": "Which month cost most, and on what? Click a column to open that month in the ledger.",
+        "ledgerRows": "ledger: {n, plural, one {# row} other {# rows}}",
+        "toDate": "{month} up to {day}.",
+        "note": "“ledger: {n} rows” is the number of rows the ledger shows after a click on that column: besides expenses it also lists released funds, cash advances and returns.",
+        "noteSame": "“ledger: … rows” is the number of rows the ledger shows after a click on that column."
+      },
+      "byType": {
+        "title": "Spend by type",
+        "sub": "What did the money go on?",
+        "returns": "{n, plural, one {# return} other {# returns}} deducted ({sum}).",
+        "note": "Click a bar to open that type in the ledger.",
+        "othersNote": "“{type}” is {rows} rows in the ledger: {n} expenses + {cash} cash advances."
+      },
+      "refunds": {
+        "title": "Waiting for refund",
+        "separate": "Two separate figures, never added: one expense can wait on both sides."
+      },
+      "table": {
+        "title": "Expense type × paying purse",
+        "sub": "Which purse paid for what? Click a cell to open the filtered ledger.",
+        "type": "Expense type",
+        "total": "Total",
+        "landingCell": "the cell “{type} × {purse}” shows {n} rows",
+        "landingColumn": "the column total “{purse}” shows {n} rows",
+        "note": "In the ledger, {list} (it also lists cash advances and returns); the other cells show the number of expenses given here.",
+        "noteSame": "In the ledger, each cell shows the number of expenses given here."
+      },
+      "suppliers": {
+        "title": "Who gets the most",
+        "sub": "{type}, top {n} suppliers. Click a row to search that name in the ledger.",
+        "empty": "No materials & services expense with a supplier name yet."
+      },
+      "elsewhere": "Purse balances, bank credit and the money-flow diagram are not repeated here:",
+      "links": {
+        "overview": "Site overview",
+        "moneyFlow": "Money-flow diagram",
+        "refunds": "Refunds"
+      }
+    },
     "title": "Expenses",
     "newInvoice": "New expense",
     "invoiceNumber": "Invoice #",

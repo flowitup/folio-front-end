@@ -58,8 +58,9 @@ const SUMMARY: RefundableSummary = {
   refunded_by_bank: 1382.52,
   refunded_by_both: 0,
   bank_outstanding: 12029.19,
-  flagged_total: 13411.71,
-  flagged_count: 25,
+  // The list served below holds three items, whole: the summary counts the same three (a1 + a2 + b1).
+  flagged_total: 1215.96,
+  flagged_count: 3,
 };
 
 function item(id: string, project_id: string, total_amount: number): RefundableExpense {
@@ -123,7 +124,7 @@ describe("RefundsCompanyDiagram", () => {
     expect(lane2.textContent).toContain("22 khoản · 7 công trình");
     expect(document.body.textContent).not.toMatch(/24\s?398/);
     // The base line is the summary's flagged pair (gate C7), not a sum of the loaded rows.
-    expect(screen.getByTestId("refunds-company-total").textContent).toMatch(/^13\s411,71\s€$/);
+    expect(screen.getByTestId("refunds-company-total").textContent).toMatch(/^1\s215,96\s€$/);
     expect(mockGet).toHaveBeenCalledWith("/companies/minh-an/overview");
   });
 

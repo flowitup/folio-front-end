@@ -70,7 +70,8 @@ function refundedByBank(e: RefundableExpense): boolean {
 
 /**
  * Null when the API's answer lacks a lane figure (an older API without the
- * summary or `bank_outstanding`): the page then says "Không tải được", never
+ * summary or `bank_outstanding`), or when the summary's `flagged_count` and
+ * the list's own `total` disagree: the page then says "Không tải được", never
  * "0,00 €" for a figure it does not have (§17.2 rule 8).
  */
 export function buildRefundLanes(
@@ -103,6 +104,9 @@ export function buildRefundLanes(
     typeof summary.flagged_total === "number" && typeof summary.flagged_count === "number"
       ? { count: summary.flagged_count, total: summary.flagged_total }
       : null;
+  // `flagged_count` and the list's `total` are two server counts of the same rows: if they disagree, the page
+  // cannot say which is right, so it shows "Không tải được", never "mới tải 5 trên 6" on a whole list (TL 00:08Z).
+  if (flagged && flagged.count !== all.total) return null;
   const counted = (lane: "company" | "bank") =>
     statesKnown ? rows.filter((r) => r[lane] === "refunded").length : null;
 

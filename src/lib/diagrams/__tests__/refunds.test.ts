@@ -42,7 +42,12 @@ const SUMMARY: RefundableSummary = {
   flagged_total: 1977.96,
   flagged_count: 5,
 };
-const answer = (items: RefundableExpense[], total = items.length): RefundListAnswer => ({ items, total, summary: SUMMARY });
+/** A list answer whose summary counts the same rows as the list (the server's two counts agree). */
+const answer = (items: RefundableExpense[], total = items.length): RefundListAnswer => ({
+  items,
+  total,
+  summary: { ...SUMMARY, flagged_count: total },
+});
 const ALL = answer(VITRY);
 const COMPANY = answer(VITRY.filter((e) => e.refundable_status !== "refunded"));
 const BANK = answer(VITRY);
@@ -56,9 +61,14 @@ describe("buildRefundLanes (Vitry, 08/12/2026)", () => {
   });
 
   it("never adds the rows: the heading amount is `flagged_total` even when the loaded rows add up to another figure", () => {
-    const lanes = buildRefundLanes({ ...ALL, summary: { ...SUMMARY, flagged_total: 2000, flagged_count: 6 } }, COMPANY, BANK)!;
+    const lanes = buildRefundLanes({ ...ALL, summary: { ...SUMMARY, flagged_total: 2000 } }, COMPANY, BANK)!;
     expect(lanes.total).toBe(2000);
-    expect(lanes.count).toBe(6);
+    expect(lanes.count).toBe(5);
+  });
+
+  it("returns null when the summary's flagged_count and the list's own total disagree (TL 00:08Z)", () => {
+    expect(buildRefundLanes({ ...ALL, summary: { ...SUMMARY, flagged_count: 6 } }, COMPANY, BANK)).toBeNull();
+    expect(buildRefundLanes({ ...answer(VITRY, 205), summary: SUMMARY }, COMPANY, BANK)).toBeNull();
   });
 
   it("on an older API without the pair: the list's own count and no amount", () => {

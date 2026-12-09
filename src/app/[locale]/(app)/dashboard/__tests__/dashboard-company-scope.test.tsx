@@ -122,6 +122,26 @@ describe("DashboardPage — company scope", () => {
     expect(screen.queryByTestId("overview-scope-toggle")).toBeNull();
   });
 
+  it("opens the site named by ?project= (a site name of the company page opened in a new tab), then drops it from the URL", async () => {
+    window.localStorage.setItem("folio.overview.scope", "company");
+    window.history.pushState({}, "", "/en/dashboard?project=p-2");
+    renderDashboard();
+    await vi.waitFor(() => expect(mockSelectProject).toHaveBeenCalledWith("p-2"));
+    expect(window.localStorage.getItem("folio.overview.scope")).toBe("project");
+    expect(window.location.search).toBe("");
+    expect(screen.queryByTestId("company-overview")).toBeNull();
+    window.history.pushState({}, "", "/");
+  });
+
+  it("ignores ?project= naming a site the user does not have", async () => {
+    window.localStorage.setItem("folio.overview.scope", "company");
+    window.history.pushState({}, "", "/en/dashboard?project=p-x");
+    renderDashboard();
+    expect(await screen.findByTestId("company-overview")).toBeInTheDocument();
+    expect(mockSelectProject).not.toHaveBeenCalled();
+    window.history.pushState({}, "", "/");
+  });
+
   it("lists only the companies the user administers", async () => {
     mockUser = {
       permissions: ["project:view_budget"],

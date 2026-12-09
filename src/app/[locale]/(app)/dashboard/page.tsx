@@ -155,6 +155,27 @@ export default function DashboardPage() {
   // a stored "company" without the right falls back to the project view.
   const scope: OverviewScope =
     scopePref === undefined || !canSeeCompany ? "project" : (scopePref ?? "company");
+  // A site name of "Tổng quan công ty" opened in a new tab (S3-WEB-17):
+  // /dashboard?project=<id> opens that site, as a plain click does in place.
+  // Read after mount like the stored scope; an id not in the list is ignored.
+  const [linkedProject, setLinkedProject] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL is read after mount, as the stored scope is
+    setLinkedProject(new URLSearchParams(window.location.search).get("project"));
+  }, []);
+  useEffect(() => {
+    if (!linkedProject || !projectList.some((p) => p.id === linkedProject)) return;
+    selectProject(linkedProject);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hand-over from the link, then the URL is plain again
+    setScopePref("project");
+    try {
+      window.localStorage.setItem(SCOPE_KEY, "project");
+    } catch {
+      // storage blocked: the choice lasts for this visit only
+    }
+    setLinkedProject(null);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [linkedProject, projectList, selectProject]);
   // The Topbar breadcrumb names the company while the company view is shown,
   // not the selected project (D1-013). Same condition as the render below.
   const companyViewName =

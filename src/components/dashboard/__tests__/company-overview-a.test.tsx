@@ -105,6 +105,11 @@ describe("CompanyOverviewA", () => {
     const table = container.querySelector('[data-testid="company-sites"]') as HTMLElement;
     expect(table.querySelectorAll("tbody tr")).toHaveLength(9);
     expect(plain(table.querySelector("[data-total] th")?.textContent)).toBe("9 công trình");
+    // D1 company-1024: the four tiles in two columns from 1024, one row of four from 1280.
+    const tilesGrid = screen.getByTestId("company-tiles");
+    expect(tilesGrid.children).toHaveLength(4);
+    expect(tilesGrid.className.split(" ")).toEqual(expect.arrayContaining(["lg:grid-cols-2", "xl:grid-cols-[1.25fr_1fr_1.05fr_1.5fr]"]));
+    expect(tilesGrid.className).not.toMatch(/(?:^|\s)lg:grid-cols-\[/);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

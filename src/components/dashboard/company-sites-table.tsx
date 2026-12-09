@@ -135,6 +135,24 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
         ? t("reasonNear") // PO W5-4: the percent already stands in the name cell
         : keepTogether(t("reasonOverdue", { count: reason.count, amount: eur(reason.amount.text) }));
 
+  // The pills of "Cần chú ý", or "Ổn": in their column from 1280, under the name below.
+  const reasons = (list: SiteReason[]) =>
+    list.length > 0 ? (
+      <ul className="flex flex-col items-start gap-1">
+        {list.map((reason) => (
+          <li
+            key={reason.kind}
+            className="rounded-xl px-2 py-1 text-xs font-semibold leading-snug [overflow-wrap:normal]"
+            style={{ background: "var(--negative-tint)", color: "var(--negative-ink)" }}
+          >
+            {reasonText(reason)}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <span className="text-muted-foreground">{t("fine")}</span>
+    );
+
   // PO W5-2: the figure is always `all`. All of it overdue: negative ink over
   // "quá hạn N ngày", as drawn. A part overdue: plain ink over "quá hạn
   // {overdue}" (the total row's form), no days. Compared in cents, nothing added.
@@ -208,7 +226,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                   {t(col.key)}
                 </th>
               ))}
-              <th scope="col" className={`${PILL_COL} pb-2 pl-4 text-left align-bottom font-medium`}>
+              <th scope="col" className={`${PILL_COL} hidden pb-2 pl-4 text-left align-bottom font-medium xl:table-cell`} data-attention-col>
                 {t("colAttention")}
               </th>
             </tr>
@@ -236,6 +254,12 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                         {t("noBudget")}
                       </span>
                     )}
+                    {/* Below 1280 (D1 company-1024) "Cần chú ý" has no column: the
+                        same pills, or "Ổn", stand under the name (TL C2: in the
+                        name cell, not a second table row). */}
+                    <div className="mt-1.5 xl:hidden" data-reasons-inline>
+                      {reasons(row.reasons)}
+                    </div>
                   </th>
                   <td className={CELL}>
                     <span className={AMOUNT}>{eur(row.labor.text)}</span>
@@ -247,22 +271,8 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                     <span className={AMOUNT}>{eur(row.purses.company.text)}</span>
                     <span className={SUB}>{t("personalPurse", { amount: eur(row.purses.personal.text) })}</span>
                   </td>
-                  <td className="py-2.5 pl-4 align-top text-left" data-reasons>
-                    {row.reasons.length > 0 ? (
-                      <ul className="flex flex-col items-start gap-1">
-                        {row.reasons.map((reason) => (
-                          <li
-                            key={reason.kind}
-                            className="rounded-xl px-2 py-1 text-xs font-semibold leading-snug [overflow-wrap:normal]"
-                            style={{ background: "var(--negative-tint)", color: "var(--negative-ink)" }}
-                          >
-                            {reasonText(reason)}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <span className="text-muted-foreground">{t("fine")}</span>
-                    )}
+                  <td className="hidden py-2.5 pl-4 align-top text-left xl:table-cell" data-reasons>
+                    {reasons(row.reasons)}
                   </td>
                 </tr>
               );
@@ -275,7 +285,10 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                 <th scope="row" className="py-2.5 pr-3.5 text-left align-top font-normal">
                   <Name id={`site-name-${site.id}`} name={site.name} href={siteHref(site.id)} onOpen={onOpenSite ? () => onOpenSite(site.id) : undefined} />
                 </th>
-                <td colSpan={MONEY_COLS.length + 1} className="py-1 pl-2.5 align-middle text-left text-sm">
+                {/* The five money columns; the "Cần chú ý" cell after it shows from
+                    1280, as its column does, so the row never makes a column the
+                    header does not have at 1024 (D1 company-1024). */}
+                <td colSpan={MONEY_COLS.length} className="py-1 pl-2.5 align-middle text-left text-sm">
                   <span className="text-muted-foreground">{tState("error")}</span>
                   {onRetry ? (
                     <button
@@ -289,6 +302,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                     </button>
                   ) : null}
                 </td>
+                <td className="hidden xl:table-cell" />
               </tr>
             ))}
           </tbody>
@@ -318,7 +332,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
                   <span className="mt-1.5 block text-xs font-semibold">{t("personalHeading")}</span>
                   <span className="block text-xs font-normal">{fundLines(totals.funds.personal)}</span>
                 </td>
-                <td />
+                <td className="hidden xl:table-cell" />
               </tr>
             </tfoot>
           ) : null}

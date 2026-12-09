@@ -224,10 +224,31 @@ describe("CompanySitesTable", () => {
       "−22 682,68 €cá nhân −757,60 €",
       "1 hóa đơn khách quá hạn · 27 600,00 €",
     ]);
-    expect(plain(within(row).getByRole("rowheader"))).toBe("Montreuil – Boulangerie55 % ngân sách · còn 41 259,72 €");
+    // Below 1280 the same pill stands under the name (D1 company-1024); the column shows from 1280.
+    expect(plain(within(row).getByRole("rowheader"))).toBe("Montreuil – Boulangerie55 % ngân sách · còn 41 259,72 €1 hóa đơn khách quá hạn · 27 600,00 €");
     const other = container.querySelector('[data-site="s-sm"]') as HTMLElement;
     expect(plain(within(other).getAllByRole("cell")[1])).toBe("48 117,80 €chưa đến hạn");
     expect(plain(within(other).getAllByRole("cell")[5])).toBe("Ổn");
+  });
+
+  it("D1 company-1024: 'Cần chú ý' is a column from 1280 only; below it the same pills, or 'Ổn', stand under the name, never a second row", () => {
+    const { container } = show(companySites(answer([montreuil, saintMaur])));
+    const head = container.querySelector("th[data-attention-col]") as HTMLElement;
+    expect(plain(head)).toBe("Cần chú ý");
+    expect(head.className.split(" ")).toEqual(expect.arrayContaining(["hidden", "xl:table-cell"]));
+    const mo = container.querySelector('[data-site="s-mo"]') as HTMLElement;
+    const cell = mo.querySelector("[data-reasons]") as HTMLElement;
+    expect(cell.className.split(" ")).toEqual(expect.arrayContaining(["hidden", "xl:table-cell"]));
+    const inline = mo.querySelector("th [data-reasons-inline]") as HTMLElement;
+    expect(inline.className.split(" ")).toContain("xl:hidden");
+    expect(plain(inline)).toBe(plain(cell));
+    expect(plain(inline)).toBe("1 hóa đơn khách quá hạn · 27 600,00 €");
+    const sm = container.querySelector('[data-site="s-sm"]') as HTMLElement;
+    expect(plain(sm.querySelector("th [data-reasons-inline]"))).toBe("Ổn");
+    // One row per site: the pill is in the name cell, not in a row of its own.
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+    const lastTotal = container.querySelector("[data-total] td:last-child") as HTMLElement;
+    expect(lastTotal.className.split(" ")).toEqual(expect.arrayContaining(["hidden", "xl:table-cell"]));
   });
 
   it("PO W5-2: 'Khách còn nợ' is always all; red with days only when all of it is late, else plain over 'quá hạn {overdue}'", () => {
@@ -267,7 +288,7 @@ describe("CompanySitesTable", () => {
     const { container } = show(companySites(answer([near])));
     const row = container.querySelector('[data-site="s-ne"]') as HTMLElement;
     expect(plain(within(row).getAllByRole("cell")[5])).toBe("Gần hết ngân sách (từ 90 %)");
-    expect(plain(within(row).getByRole("rowheader"))).toBe("Near90 % ngân sách · còn 100,00 €");
+    expect(plain(within(row).getByRole("rowheader"))).toBe("Near90 % ngân sách · còn 100,00 €Gần hết ngân sách (từ 90 %)");
   });
 
   it("W3-1b: a site without a budget says 'Chưa có ngân sách' where the meter stands, no percent, same order", () => {
@@ -298,6 +319,12 @@ describe("CompanySitesTable", () => {
     expect(within(failed as HTMLElement).getByRole("link", { name: "27 rue Marat, 94200 Ivry-sur-Seine" })).toHaveAttribute("href", "/vi/projects/s-iv");
     expect(plain(failed.querySelector("td"))).toBe("Không tải đượcThử lại");
     expect(failed.textContent).not.toMatch(/€/);
+    // D1 company-1024: the message spans the five money columns; the "Cần chú ý" cell
+    // after it shows from 1280 only, as its column does, so no row has a column more.
+    const cells = failed.querySelectorAll("td");
+    expect(cells).toHaveLength(2);
+    expect(cells[0]).toHaveAttribute("colspan", "5");
+    expect(cells[1].className.split(" ")).toEqual(expect.arrayContaining(["hidden", "xl:table-cell"]));
     fireEvent.click(within(failed as HTMLElement).getByRole("button", { name: "Thử lại 27 rue Marat, 94200 Ivry-sur-Seine" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(container.querySelector("[data-total]")).toBeNull();

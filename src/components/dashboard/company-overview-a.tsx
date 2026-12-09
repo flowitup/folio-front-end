@@ -110,7 +110,9 @@ export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHre
   return (
     <div className="space-y-3" data-testid="company-overview-a">
       <CompanyHero model={tiles} personalHref={personalHref} onRetry={retry} />
-      <div className="grid gap-3 lg:grid-cols-[1.25fr_1fr_1.05fr_1.5fr]">
+      {/* D1 company-1024: the four tiles in two columns from 1024 (lg); one
+          row of four from 1280 (xl), as drawn at 1280 and 1440. */}
+      <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1.05fr_1.5fr]" data-testid="company-tiles">
         <CompanyFundsTile model={tiles} asOf={asOf} onRetry={retry} />
         <CompanyLaborTile model={tiles} asOf={asOf} />
         <CompanyClientOwedTile model={tiles} asOf={asOf} />

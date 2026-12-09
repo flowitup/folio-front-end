@@ -168,7 +168,7 @@ function WagesSteps({ strip }: { strip: WagesStrip }) {
               style={{ background: "var(--card)", borderColor: "var(--line)" }}
               data-testid={`wages-step-${s.key}`}
             >
-              <p className="flex items-start gap-2 text-step-3 font-semibold" style={{ color: "var(--ink)" }}>
+              <p className="flex items-start gap-2 text-step-4 font-semibold" style={{ color: "var(--ink)" }}>
                 <span
                   aria-hidden
                   className="inline-flex size-[22px] flex-none items-center justify-center rounded-full text-step-1 font-semibold"
@@ -178,8 +178,10 @@ function WagesSteps({ strip }: { strip: WagesStrip }) {
                 </span>
                 <span className="min-w-0">{s.title}</span>
               </p>
-              <p className="num mt-1.5 text-step-4 font-semibold whitespace-nowrap" style={{ color: "var(--ink)" }}>
-                {s.value}
+              {/* `num` sits on the span: on desktop globals.css sets any `.num` inside the zoomed content to
+                  max(13.5px, 1em), above the step class; the span's 1em is the paragraph's 20 px. */}
+              <p className="mt-1.5 text-step-5 font-semibold whitespace-nowrap" style={{ color: "var(--ink)" }}>
+                <span className="num">{s.value}</span>
               </p>
               <p className="mt-0.5 text-step-1" style={{ color: "var(--muted)" }}>
                 {s.sub}

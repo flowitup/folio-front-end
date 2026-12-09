@@ -164,12 +164,13 @@ describe("CompanySitesTable", () => {
     expect(plain(personal)).toBe("perso −153 878,77 €");
     expect(personal.className).toContain("whitespace-nowrap");
     const moneyHeads = Array.from(container.querySelectorAll("th[data-money-col]"));
-    expect(moneyHeads.map((th) => th.className.match(/w-\[[\d.]+rem\]/)?.[0])).toEqual([
-      "w-[8.5rem]",
+    // From 1440 px the widths of C1; below, four are one step narrower so a name keeps two lines at 1280.
+    expect(moneyHeads.map((th) => (th.className.match(/(?:^|\s)((?:min-\[1440px\]:)?w-\[[\d.]+rem\])/g) ?? []).map((w) => w.trim()).join(" "))).toEqual([
+      "w-[7.5rem] min-[1440px]:w-[8.5rem]",
       "w-[9rem]",
-      "w-[8.5rem]",
-      "w-[8.5rem]",
-      "w-[10rem]",
+      "w-[7.5rem] min-[1440px]:w-[8.5rem]",
+      "w-[7.5rem] min-[1440px]:w-[8.5rem]",
+      "w-[9rem] min-[1440px]:w-[10rem]",
     ]);
     expect(plain(container)).not.toMatch(/société/i);
   });

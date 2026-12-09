@@ -36,13 +36,18 @@ export interface CompanySitesTableProps {
   onRetry?: () => void;
 }
 
-/** Fixed minimum widths of the money columns (C1); the name column takes the rest. */
+/**
+ * Fixed minimum widths of the money columns (C1); the name column takes the rest.
+ * Below 1440 px four of them are one step narrower (still room for
+ * "−153 878,77 €" on one line), so that at 1280 the name column keeps the
+ * width it has at 1440 and a name wraps on at most two lines (§17.5).
+ */
 const MONEY_COLS = [
-  { key: "colLabor", width: "w-[8.5rem]" },
+  { key: "colLabor", width: "w-[7.5rem] min-[1440px]:w-[8.5rem]" },
   { key: "colClientOwed", width: "w-[9rem]" },
-  { key: "colCompanyRefund", width: "w-[8.5rem]" },
-  { key: "colBankRefund", width: "w-[8.5rem]" },
-  { key: "colCompanyPurse", width: "w-[10rem]" },
+  { key: "colCompanyRefund", width: "w-[7.5rem] min-[1440px]:w-[8.5rem]" },
+  { key: "colBankRefund", width: "w-[7.5rem] min-[1440px]:w-[8.5rem]" },
+  { key: "colCompanyPurse", width: "w-[9rem] min-[1440px]:w-[10rem]" },
 ] as const;
 const PILL_COL = "w-[13rem]";
 const CELL = "py-2.5 pl-2.5 align-top text-right tabular-nums";

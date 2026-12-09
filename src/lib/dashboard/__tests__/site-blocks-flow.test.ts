@@ -167,7 +167,7 @@ describe("buildFlowBlock (S3-WEB-18 block 3)", () => {
     expect(off.inflows).toEqual(ready(model).inflows);
   });
 
-  it("on an answer without the six fields: 'Đã chi' as one row, no 'Quỹ công ty' row, the Paris day for the date", () => {
+  it("is absent on an answer without the six fields of S3-BE-11, or without company_spent_with_cash (an older API; TL 01:08Z)", () => {
     const flow: MoneyFlow = { ...VITRY };
     delete flow.purse_in;
     delete flow.spent_by_type;
@@ -175,10 +175,42 @@ describe("buildFlowBlock (S3-WEB-18 block 3)", () => {
     delete flow.cash_advanced_count;
     delete flow.company_spent_with_cash;
     delete flow.as_of;
-    const view = ready(buildMoneyFlow(flow, VITRY_SPENT));
-    expect(view.asOf).toBeNull();
-    expect(view.where[0]).toEqual({ key: "spent", amount: 94724.3 });
-    expect(view.purses.map((row) => row.key)).toEqual(["personal", "unassigned"]);
+    expect(buildFlowBlock(buildMoneyFlow(flow, VITRY_SPENT))).toEqual({ kind: "absent" });
+    const noCompanyTotal: MoneyFlow = { ...VITRY };
+    delete noCompanyTotal.company_spent_with_cash;
+    expect(buildFlowBlock(buildMoneyFlow(noCompanyTotal, VITRY_SPENT))).toEqual({ kind: "absent" });
+  });
+
+  it("takes the Paris day when the answer has no as_of", () => {
+    const flow: MoneyFlow = { ...VITRY };
+    delete flow.as_of;
+    expect(ready(buildMoneyFlow(flow, VITRY_SPENT)).asOf).toBeNull();
+  });
+
+  it("is absent on a site with no money yet: no drawing has three empty boxes (TL 01:08Z)", () => {
+    const zero = (count = 0) => ({ total: "0.00", count });
+    const flow: MoneyFlow = {
+      inflows: [],
+      in_total: "0.00",
+      unassigned: "0.00",
+      company_below_zero: "0.00",
+      spent: "0.00",
+      cash_advanced: "0.00",
+      company_left: "0.00",
+      personal_left: "0.00",
+      purses: { company: "0.00", personal: "0.00" },
+      balanced: true,
+      purse_in: { company: "0.00", personal: "0.00" },
+      spent_by_type: { labor: zero(), materials_services: zero(), others: zero() },
+      credit_notes: zero(),
+      cash_advanced_count: 0,
+      company_spent_with_cash: "0.00",
+      as_of: "2026-12-09",
+    };
+    const empty = purse(0, 0, [0, 0], [0, 0], [0, 0]);
+    const model = buildMoneyFlow(flow, { company: empty, personal: empty, unassigned: empty });
+    expect(model.status).toBe("ok");
+    expect(buildFlowBlock(model)).toEqual({ kind: "absent" });
   });
 
   it("leaves out a type whose amount is 0,00 € even when it has rows (an invoice and its credit note)", () => {

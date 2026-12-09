@@ -15,9 +15,13 @@
  *   (with its count) are the purse cells of `spent_by_purse_and_type` (W4-9).
  * - The three type rows are `spent_by_type` (the model's node labels),
  *   printed only when the model's `typesAddUp` is true; the block never redoes
- *   that sum (TL 00:50Z). Otherwise (types not adding up to "đã chi", one below
- *   zero, or no node labels on an older API) the column prints `spent` as one
- *   row, "Đã chi": what one field holds, never the error state (TL 00:12Z).
+ *   that sum (TL 00:50Z). When it is false (the types miss "đã chi" by a cent,
+ *   or one is below zero) the column prints `spent` as one row, "Đã chi": what
+ *   one field holds, never the error state (TL 00:12Z, 01:08Z).
+ * - The block needs the six fields of S3-BE-11: an answer without the node
+ *   labels or without `company_spent_with_cash` (an older API) gives no block,
+ *   as no `money_flow` does (TL 01:08Z). A site with no money yet (every row at
+ *   0,00 €) has no drawing: no block either, never three empty boxes.
  * - "Quỹ công ty đang âm" stands outside the income column (W4-1).
  * - The server's flag `balanced` false, an inflow kind the web does not know
  *   (a flagged "Giải ngân" until its row is built, W4-6) or an unreadable
@@ -71,6 +75,7 @@ function part(terms: FlowIdentityTerm[], key: IdentityKey): number | null {
 export function buildFlowBlock(model: MoneyFlowModel): FlowBlockResult {
   if (model.status === "hidden") return { kind: "absent" };
   if (model.status !== "ok") return { kind: "error" };
+  if (!model.nodes || model.companySpentWithCash === null) return { kind: "absent" };
 
   const identity = {
     left: model.identity.left.map(({ key, amount }) => ({ key, amount })),
@@ -97,7 +102,7 @@ export function buildFlowBlock(model: MoneyFlowModel): FlowBlockResult {
   }
 
   const where: FlowWhereRow[] = [];
-  if (model.typesAddUp === true && model.nodes) {
+  if (model.typesAddUp === true) {
     for (const row of model.nodes.types) {
       if (shown(row.amount)) where.push({ key: row.key, amount: row.amount });
     }
@@ -110,13 +115,18 @@ export function buildFlowBlock(model: MoneyFlowModel): FlowBlockResult {
     if (shown(amount)) where.push({ key, amount });
   }
 
+  const belowZero = shown(model.companyBelowZero) ? model.companyBelowZero : null;
+  if (inflows.length === 0 && purses.length === 0 && where.length === 0 && belowZero === null) {
+    return { kind: "absent" };
+  }
+
   return {
     kind: "ready",
     view: {
       asOf: model.asOf,
       identity,
       inflows,
-      belowZero: shown(model.companyBelowZero) ? model.companyBelowZero : null,
+      belowZero,
       purses,
       where,
     },

@@ -213,7 +213,7 @@ function Row({
     >
       <span className="inline-flex min-w-0 items-baseline gap-[calc(6px/var(--zoom-here))] text-step-2 text-[var(--ink)]">
         {swatch ? (
-          <i
+          <span
             aria-hidden
             className={cn("inline-block size-[calc(10px/var(--zoom-here))] shrink-0 self-center rounded-[calc(3px/var(--zoom-here))]", swatch)}
           />

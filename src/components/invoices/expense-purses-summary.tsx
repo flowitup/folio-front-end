@@ -11,6 +11,7 @@ import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type ExpenseListFilters } from "@/lib/invoices/expense-filters";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
+import { cn } from "@/lib/utils";
 import {
   EXPENSE_TYPES,
   ExpenseTypeBreakdown,
@@ -96,6 +97,14 @@ interface ExpensePursesSummaryProps {
   variant?: "full" | "strip";
   /** Strip only: the "Chi tiết quỹ & loại" control, drawn at the strip's end. */
   detailsToggle?: React.ReactNode;
+  /**
+   * Strip only: where the month's comparison ("−61 % so với 1–9 Tháng 11")
+   * stands. "label" (default, the strip above Sổ chi as it is): in the label,
+   * between the month and the count. "below": the label is "Tháng 12 · 7 chi
+   * phí" on one line and the comparison a quieter line under the figure (the
+   * "Biểu đồ" tab, where the long label wrapped over three lines at 1440).
+   */
+  comparisonPlacement?: "label" | "below";
 }
 
 const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
@@ -133,6 +142,7 @@ export function ExpensePursesSummary({
   referenceDate,
   variant = "full",
   detailsToggle = null,
+  comparisonPlacement = "label",
 }: ExpensePursesSummaryProps) {
   const t = useTranslations("invoices");
   const locale = useLocale();
@@ -542,19 +552,32 @@ export function ExpensePursesSummary({
                   month: monthOnly.format(monthDate(prevMonth.key)),
                 })
             : null;
+    // "below": every label keeps to one line (cut with "…", the full text in
+    // its title) and a cell may carry one quieter line under its figure.
+    const comparisonBelow = comparisonPlacement === "below";
     const cell = (
       testId: string,
       label: React.ReactNode,
       value: string,
       href: string | null,
-      linkLabel: string
+      linkLabel: string,
+      below: React.ReactNode = null
     ) => {
       const body = (
         <>
-          <span className="text-step-1 block" style={{ color: "var(--muted)" }}>
+          <span
+            className={cn("text-step-1 block", comparisonBelow && "truncate")}
+            style={{ color: "var(--muted)" }}
+            data-testid={`${testId}-label`}
+          >
             {label}
           </span>
           <span className="num text-step-5 mt-1 block whitespace-nowrap font-semibold">{value}</span>
+          {below ? (
+            <span className="text-step-1 mt-0.5 block truncate" style={{ color: "var(--muted)" }} data-testid={`${testId}-below`}>
+              {below}
+            </span>
+          ) : null}
         </>
       );
       return (
@@ -579,7 +602,12 @@ export function ExpensePursesSummary({
     const bankLabel = t("listFirst.strip.awaitingBank");
     return (
       <div
-        className="folio-card grid grid-cols-2 items-center lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className={cn(
+          "folio-card grid grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]",
+          // With a line under one figure the four labels stay on one line of sight
+          // and the rules between the cells run the whole height.
+          comparisonBelow ? "items-stretch" : "items-center"
+        )}
         data-testid="expense-strip"
       >
         {cell(
@@ -594,22 +622,32 @@ export function ExpensePursesSummary({
         {lastMonth
           ? cell(
               "expense-strip-month",
-              <>
-                {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
-                {monthComparisonText ? ` · ${monthComparisonText}` : null}
-                {comparison === "noBase" ? (
-                  <>
-                    {" · "}
-                    <span aria-hidden="true">—</span>
-                    <span className="sr-only">{t("summary.noComparison")}</span>
-                  </>
-                ) : null}
-                {" · "}
-                {t("invoiceCount", { n: lastMonth.count })}
-              </>,
+              comparisonBelow ? (
+                <>
+                  {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
+                  {" · "}
+                  {t("invoiceCount", { n: lastMonth.count })}
+                </>
+              ) : (
+                <>
+                  {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
+                  {monthComparisonText ? ` · ${monthComparisonText}` : null}
+                  {comparison === "noBase" ? (
+                    <>
+                      {" · "}
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{t("summary.noComparison")}</span>
+                    </>
+                  ) : null}
+                  {" · "}
+                  {t("invoiceCount", { n: lastMonth.count })}
+                </>
+              ),
               formatEURWhole(lastMonth.total),
               filterHref({ month: lastMonth.key }),
-              `${capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)} · ${formatEURWhole(lastMonth.total)}`
+              `${capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)} · ${formatEURWhole(lastMonth.total)}`,
+              // The same words as in the label, under the figure; an empty base says so in words.
+              comparisonBelow ? (monthComparisonText ?? (comparison === "noBase" ? t("summary.noComparison") : null)) : null
             )
           : null}
         {cell(

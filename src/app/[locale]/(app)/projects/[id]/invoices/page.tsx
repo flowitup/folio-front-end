@@ -1261,7 +1261,9 @@ export default function InvoicesPage() {
           </TabsContent>
           <TabsContent value="charts" className="space-y-5">
             {/* The same four figures as above the ledger, then the charts.
-                One fetch serves both views: a failed load says so here too. */}
+                Here the month's label keeps to one line and its comparison
+                goes under the figure. One fetch serves both views: a failed
+                load says so here too. */}
             {summary ? (
               <ExpensePursesSummary
                 variant="strip"
@@ -1269,6 +1271,7 @@ export default function InvoicesPage() {
                 meta={summary.meta}
                 listHref={`/${locale}/projects/${projectId}/invoices`}
                 refundableHref={`/${locale}/billing/refundable-invoices?project=${projectId}`}
+                comparisonPlacement="below"
               />
             ) : null}
             {error && !summary ? (

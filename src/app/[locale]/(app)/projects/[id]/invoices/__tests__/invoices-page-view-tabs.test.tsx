@@ -293,45 +293,17 @@ describe("Chi phí — Biểu đồ | Sổ chi", () => {
   });
 
   // Owner 09/12: the period of "Biểu đồ" and the site's three other figures.
-  it("offers the period beside the tabs: from the first entry (chosen), then one option per year with an expense", async () => {
+  it("draws the months from the first entry only: no year choice (owner 10/12)", async () => {
     open("");
     await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
     const period = screen.getByTestId("expense-charts-period");
-    const options = within(period).getAllByRole("button");
-    expect(options.map((o) => o.textContent)).toEqual([
-      "invoices.charts.period.all",
-      'invoices.charts.period.year {"year":"2026"}',
-    ]);
-    expect(options[0]).toHaveAttribute("aria-pressed", "true");
-    expect(options[1]).toHaveAttribute("aria-pressed", "false");
+    expect(within(period).queryAllByRole("button")).toHaveLength(0);
+    expect(period.textContent).toContain("invoices.charts.period.all");
     // From the month of the first expense (May 2026), not a fixed text.
     expect(screen.getByTestId("expense-charts-range").textContent).toMatch(/^05\/2026/);
+    expect(screen.queryByTestId("expense-charts-period-2026")).toBeNull();
     expect(screen.queryByTestId("expense-chart-month-2026-01")).toBeNull();
     expect(screen.getByTestId("expense-chart-month-2026-05")).toBeInTheDocument();
-  });
-
-  it("choosing a year draws its twelve months; the strip and the purses stay whole-site; a column opens its month", async () => {
-    const push = vi.fn();
-    vi.mocked(useRouter).mockReturnValue(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      { push, replace, refresh: vi.fn() } as any,
-    );
-    open("");
-    await screen.findByTestId("expense-charts", {}, { timeout: 5000 });
-    const stripBefore = screen.getByTestId("expense-strip").textContent;
-    const pursesBefore = screen.getByTestId("expense-purse-block").textContent;
-    fireEvent.click(screen.getByTestId("expense-charts-period-2026"));
-    expect(screen.getByTestId("expense-charts-period-2026")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("expense-charts-range").textContent).toBe("01/2026 → 12/2026");
-    for (let m = 1; m <= 12; m++) {
-      expect(screen.getByTestId(`expense-chart-month-2026-${String(m).padStart(2, "0")}`)).toBeInTheDocument();
-    }
-    expect(screen.getByTestId("expense-strip").textContent).toBe(stripBefore);
-    expect(screen.getByTestId("expense-purse-block").textContent).toBe(pursesBefore);
-    fireEvent.click(screen.getByTestId("expense-chart-month-2026-06"));
-    expect(push).toHaveBeenCalledWith("/en/projects/proj-lf-1/invoices?view=ledger&month=2026-06", expect.anything());
-    // The period is the page's own state: nothing is written to the address.
-    expect(replace).not.toHaveBeenCalled();
   });
 
   it("?year=2026, what a type bar of a year's charts opens, lands on Sổ chi filtered to that year", async () => {

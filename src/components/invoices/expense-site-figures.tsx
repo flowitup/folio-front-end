@@ -25,9 +25,18 @@ import { useTranslations } from "next-intl";
 import type { Invoice } from "@/types/invoice";
 import { BankRemainingExplainer } from "@/components/explainer/bank-remaining-explainer";
 import { ApiError } from "@/lib/api/http";
-import { bankCardMetrics, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
-import { computeBudgetMetrics, computeSpentTotal } from "@/lib/dashboard/overview-metrics";
-import { buildWagesBlock, fetchLaborByMonth } from "@/lib/dashboard/site-blocks";
+import {
+  bankCardMetrics,
+  type BankCreditMeta,
+} from "@/lib/dashboard/bank-release-metrics";
+import {
+  computeBudgetMetrics,
+  computeSpentTotal,
+} from "@/lib/dashboard/overview-metrics";
+import {
+  buildWagesBlock,
+  fetchLaborByMonth,
+} from "@/lib/dashboard/site-blocks";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
 import { formatEURExact, formatMoney } from "@/lib/utils/formatters";
 
@@ -49,7 +58,11 @@ export interface ExpenseSiteFiguresProps {
   onRetry?: () => void;
 }
 
-type Wages = { kind: "loading" } | { kind: "ready"; owed: string } | { kind: "error" } | { kind: "absent" };
+type Wages =
+  | { kind: "loading" }
+  | { kind: "ready"; owed: string; earned: string }
+  | { kind: "error" }
+  | { kind: "absent" };
 
 export function ExpenseSiteFigures({
   projectId,
@@ -74,32 +87,69 @@ export function ExpenseSiteFigures({
       .then((data) => {
         if (!live) return;
         const view = buildWagesBlock(data);
-        setWages(view ? { kind: "ready", owed: formatMoney(view.totals.owed) } : { kind: "absent" });
+        setWages(
+          view
+            ? {
+                kind: "ready",
+                owed: formatMoney(view.totals.owed),
+                earned: formatMoney(view.totals.earned),
+              }
+            : { kind: "absent" },
+        );
       })
       .catch((error) => {
         if (!live) return;
-        setWages(error instanceof ApiError && error.status === 403 ? { kind: "absent" } : { kind: "error" });
+        setWages(
+          error instanceof ApiError && error.status === 403
+            ? { kind: "absent" }
+            : { kind: "error" },
+        );
       });
     return () => {
       live = false;
     };
   }, [projectId]);
 
-  const remaining = computeBudgetMetrics(budget, computeSpentTotal(invoices), fundsReleasedTotal);
+  const remaining = computeBudgetMetrics(
+    budget,
+    computeSpentTotal(invoices),
+    fundsReleasedTotal,
+  );
   const bank = bankCardMetrics(budget, bankCredit);
   const overDrawn = bank.remaining < 0;
   const bankFigure = formatEURExact(Math.abs(bank.remaining));
-  const releasesHref = listHref ? expenseListHref(listHref, { type: "released_funds" }) : null;
+  const releasesHref = listHref
+    ? expenseListHref(listHref, { type: "released_funds" })
+    : null;
 
   const tile = (
     key: string,
     label: string,
     figure: string,
-    { negative = false, info = null, sub = t("explained") }: { negative?: boolean; info?: React.ReactNode; sub?: string } = {}
+    {
+      negative = false,
+      info = null,
+      sub = t("explained"),
+      total = null,
+    }: {
+      negative?: boolean;
+      info?: React.ReactNode;
+      sub?: string;
+      /** "/ the whole": the budget, the credit or the wages earned (owner, 10/12). */
+      total?: string | null;
+    } = {},
   ) => (
-    <section className="folio-card flex min-w-0 flex-col p-4" aria-label={label} data-testid={`site-figure-${key}`}>
+    <section
+      className="folio-card flex min-w-0 flex-col p-4"
+      aria-label={label}
+      data-testid={`site-figure-${key}`}
+    >
       <div className="flex min-h-[calc(32px/var(--zoom-here))] items-center gap-1.5">
-        <h2 className="text-step-2 min-w-0 truncate font-medium" style={{ color: "var(--muted)" }} title={label}>
+        <h2
+          className="text-step-2 min-w-0 truncate font-medium"
+          style={{ color: "var(--muted)" }}
+          title={label}
+        >
           {label}
         </h2>
         {info}
@@ -107,15 +157,26 @@ export function ExpenseSiteFigures({
       <Link
         href={overviewHref}
         className="group block min-w-0 rounded-[6px]"
-        aria-label={`${label} · ${figure} · ${sub}`}
+        aria-label={`${label} · ${figure}${total ? ` / ${total}` : ""} · ${sub}`}
         data-testid={`site-figure-${key}-link`}
       >
-        <span
-          className="num text-step-5 block whitespace-nowrap font-semibold"
-          style={negative ? { color: "var(--negative)" } : undefined}
-          data-testid={`site-figure-${key}-value`}
-        >
-          {figure}
+        <span className="flex flex-wrap items-baseline gap-x-1.5">
+          <span
+            className="num text-step-5 whitespace-nowrap font-semibold"
+            style={negative ? { color: "var(--negative)" } : undefined}
+            data-testid={`site-figure-${key}-value`}
+          >
+            {figure}
+          </span>
+          {total ? (
+            <span
+              className="num text-step-2 whitespace-nowrap"
+              style={{ color: "var(--muted)" }}
+              data-testid={`site-figure-${key}-total`}
+            >
+              / {total}
+            </span>
+          ) : null}
         </span>
         <span
           className="text-step-1 mt-0.5 block underline-offset-2 group-hover:underline"
@@ -131,30 +192,46 @@ export function ExpenseSiteFigures({
   if (remaining.hasBaseline) {
     tiles.push(
       <React.Fragment key="remaining">
-        {tile("remaining", tProjects("remainingToSpend"), formatEURExact(remaining.left), { negative: remaining.left < 0 })}
-      </React.Fragment>
+        {tile(
+          "remaining",
+          tProjects("remainingToSpend"),
+          formatEURExact(remaining.left),
+          {
+            negative: remaining.left < 0,
+            total: formatEURExact(remaining.denominator),
+          },
+        )}
+      </React.Fragment>,
     );
   }
   if (bank.hasCredit) {
     tiles.push(
       <React.Fragment key="bank">
-        {tile("bank", overDrawn ? `${t("bankCredit")} · ${tBank("resultOver")}` : `${t("bankCredit")} · ${tBank("figure")}`, bankFigure, {
-          negative: overDrawn,
-          info: (
-            <BankRemainingExplainer
-              credit={budget}
-              bankCredit={bankCredit}
-              invoices={invoices}
-              figure={bankFigure}
-              siteName={siteName}
-              releasesHref={releasesHref}
-              clientPaymentsHref={releasesHref}
-              onRetry={onRetry}
-              variant="icon"
-            />
-          ),
-        })}
-      </React.Fragment>
+        {tile(
+          "bank",
+          overDrawn
+            ? `${t("bankCredit")} · ${tBank("resultOver")}`
+            : `${t("bankCredit")} · ${tBank("figure")}`,
+          bankFigure,
+          {
+            negative: overDrawn,
+            total: formatEURExact(budget ?? 0),
+            info: (
+              <BankRemainingExplainer
+                credit={budget}
+                bankCredit={bankCredit}
+                invoices={invoices}
+                figure={bankFigure}
+                siteName={siteName}
+                releasesHref={releasesHref}
+                clientPaymentsHref={releasesHref}
+                onRetry={onRetry}
+                variant="icon"
+              />
+            ),
+          },
+        )}
+      </React.Fragment>,
     );
   }
   if (wages.kind !== "absent") {
@@ -164,9 +241,11 @@ export function ExpenseSiteFigures({
           "wages",
           tWages("figure"),
           wages.kind === "ready" ? wages.owed : "—",
-          wages.kind === "error" ? { sub: t("wagesFailed") } : {}
+          wages.kind === "error"
+            ? { sub: t("wagesFailed") }
+            : { total: wages.kind === "ready" ? wages.earned : null },
         )}
-      </React.Fragment>
+      </React.Fragment>,
     );
   }
   if (tiles.length === 0) return null;

@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ExpenseCharts } from "@/components/invoices/expense-charts";
 import type { SpentByPurse } from "@/lib/api/invoice-api";
 import { ExpenseSiteFigures } from "@/components/invoices/expense-site-figures";
-import { buildExpenseMonths, expenseChartRange, expenseYears, type ChartPeriod } from "@/lib/invoices/expense-charts";
+import { buildExpenseMonths, expenseChartRange, type ChartPeriod } from "@/lib/invoices/expense-charts";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -255,8 +255,7 @@ export default function InvoicesPage() {
   // Every link of this page into the list says "ledger", filter or not.
   const listHref = `/${locale}/projects/${projectId}/invoices?view=ledger`;
   const [exportOpen, setExportOpen] = useState(false);
-  // The period of "Biểu đồ" ("all" or a year) and the day its months run to.
-  const [chartPeriod, setChartPeriod] = useState<ChartPeriod>("all");
+  // The day the months of "Biểu đồ" run to.
   const [chartToday] = useState(() => parisDayKey());
   // Collapsed month sections on the "all" tab (keys "YYYY-MM"). Default empty
   // = every month expanded; collapsing is opt-in, session-only state.
@@ -1267,11 +1266,9 @@ export default function InvoicesPage() {
     </>
   );
 
-  // What "Biểu đồ" covers: the whole site from its first expense (the default)
-  // or one of the years that hold an expense. A year that left the list (the
-  // site changed) falls back to the whole site.
-  const chartYears = summary ? expenseYears(summary.invoices) : [];
-  const period: ChartPeriod = chartPeriod !== "all" && chartYears.includes(chartPeriod) ? chartPeriod : "all";
+  // What "Biểu đồ" covers: the whole site from its first expense entered
+  // (owner, 2026-12-10: no year choice).
+  const period: ChartPeriod = "all";
   const chartRange =
     view === "charts" && summary
       ? expenseChartRange(buildExpenseMonths(summary.invoices, { period, today: chartToday }))
@@ -1298,27 +1295,14 @@ export default function InvoicesPage() {
                 {t("viewTabs.ledger")}
               </TabsTrigger>
             </TabsList>
-            {/* What the charts cover: from the first expense entered, or one year. */}
+            {/* What the charts cover: from the first expense entered to this month. */}
             {view === "charts" && chartRange ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5" data-testid="expense-charts-period">
-                <div className="seg" role="group" aria-label={t("charts.period.label")}>
-                  {(["all", ...chartYears] as ChartPeriod[]).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={period === option ? "on" : ""}
-                      aria-pressed={period === option}
-                      onClick={() => setChartPeriod(option)}
-                      data-testid={`expense-charts-period-${option}`}
-                    >
-                      {option === "all" ? t("charts.period.all") : t("charts.period.year", { year: option })}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-step-2 num" style={{ color: "var(--muted)" }} data-testid="expense-charts-range">
+              <p className="text-step-2 py-1.5" style={{ color: "var(--muted)" }} data-testid="expense-charts-period">
+                {t("charts.period.all")} ·{" "}
+                <span className="num" data-testid="expense-charts-range">
                   {chartRange}
                 </span>
-              </div>
+              </p>
             ) : null}
           </div>
           <TabsContent value="charts" className="space-y-5">

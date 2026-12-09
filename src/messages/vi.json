@@ -4048,7 +4048,7 @@
       "legendEarned": "Phát sinh (chấm công × đơn giá)",
       "legendOverpaid": "Trả dư",
       "row": "Phát sinh {earned} · đã trả {paid}",
-      "rowOverpaid": "trả dư {amount}, không trừ sang tháng khác",
+      "rowOverpaid": "trả\u00a0dư\u00a0{amount}, không trừ sang tháng khác",
       "rowUntil": "đến {date}",
       "paidInFull": "Đã trả đủ",
       "owed": "Còn nợ {amount}",

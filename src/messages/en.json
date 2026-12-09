@@ -4048,7 +4048,7 @@
       "legendEarned": "Earned (attendance × rate)",
       "legendOverpaid": "Overpaid",
       "row": "Earned {earned} · paid {paid}",
-      "rowOverpaid": "overpaid {amount}, not carried to another month",
+      "rowOverpaid": "overpaid\u00a0{amount}, not carried to another month",
       "rowUntil": "to {date}",
       "paidInFull": "Paid in full",
       "owed": "Still owed {amount}",

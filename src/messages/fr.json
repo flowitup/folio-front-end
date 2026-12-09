@@ -4048,7 +4048,7 @@
       "legendEarned": "Dû (pointage × tarif)",
       "legendOverpaid": "Trop-payé",
       "row": "Dû {earned} · payé {paid}",
-      "rowOverpaid": "trop-payé {amount}, non reporté sur un autre mois",
+      "rowOverpaid": "trop\u2011payé\u00a0{amount}, non reporté sur un autre mois",
       "rowUntil": "au {date}",
       "paidInFull": "Payé en entier",
       "owed": "Reste dû {amount}",

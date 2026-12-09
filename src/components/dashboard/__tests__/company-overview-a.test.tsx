@@ -4,7 +4,7 @@
  * error, ready) from one answer of `GET /companies/<id>/overview`.
  */
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import vi_messages from "@/messages/vi.json";
 import { CompanyOverviewA } from "../company-overview-a";
@@ -138,5 +138,91 @@ describe("CompanyOverviewA", () => {
     expect(plain(bank?.textContent)).toContain("12 029,19 €");
     await vi.waitFor(() => expect(onAnswer).toHaveBeenLastCalledWith(answer, false));
     expect(getCompanyOverview).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * S3-WEB-20, the mount (PO W8-5, TL C12): the (i) "Số này tính thế nào: Còn
+ * lại để chi" stands beside the hero's title only once the overview answer is
+ * read; never while it loads, never when it failed (offline, an error, or a
+ * site that could not be read), so the dialog never opens on a guessed figure.
+ */
+describe("CompanyOverviewA, the (i) of 'Còn lại để chi' in the hero", () => {
+  const NAME = "Số này tính thế nào: Còn lại để chi";
+  /** The nine sites add up to the served totals, so the dialog reads them (8 × 117 000 + 125 000 = 1 061 000). */
+  const read = {
+    ...answer,
+    sites: sites.map((s, i) => ({
+      ...s,
+      budget:
+        i === 8
+          ? { total: "125000.00", spent: "73427.01", remaining: "51572.99", used_pct: 58.74 }
+          : { total: "117000.00", spent: "67000.00", remaining: "50000.00", used_pct: 57.26 },
+    })),
+  };
+  function later<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+  function showNamed() {
+    return render(
+      <NextIntlClientProvider locale="vi" messages={vi_messages}>
+        <CompanyOverviewA companyId="c-1" canView siteOverviewHref="/vi/dashboard" siteHref={(id) => `/vi/projects/${id}`} companyName="Folio Demo SARL" />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("not while the answer loads; once it is read, beside the title, and it opens on the served figures", async () => {
+    const first = later<typeof read>();
+    getCompanyOverview.mockReturnValueOnce(first.promise);
+    const { container } = showNamed();
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
+
+    first.resolve(read);
+    const button = await screen.findByRole("button", { name: NAME });
+    const hero = screen.getByTestId("company-hero");
+    const title = hero.querySelector("#company-hero-title") as HTMLElement;
+    expect(plain(title.textContent)).toBe("Còn lại để chi · 9 công trình");
+    // In the title's own row, right after it (PO W8-5).
+    expect(title.parentElement?.contains(button)).toBe(true);
+    expect(screen.getAllByRole("button", { name: NAME })).toHaveLength(1);
+
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog", { name: NAME });
+    expect(within(dialog).getByText("Folio Demo SARL · 9 công trình · đến 08/12/2026")).toBeTruthy();
+    expect(plain(within(dialog).getByTestId("company-explainer-part-budget").textContent)).toContain("1 061 000,00 €");
+    expect(plain(within(dialog).getByTestId("company-explainer-part-spent").textContent)).toContain("609 427,01 €");
+    // The result is the hero's figure, as printed beside the (i).
+    expect(plain(within(dialog).getByTestId("company-explainer-result-amount").textContent)).toBe("451 572,99 €");
+    expect(plain(hero.textContent)).toContain("451 572,99 €");
+  });
+
+  it("not when the answer failed; 'Thử lại' brings it back only once the new answer is read", async () => {
+    getCompanyOverview.mockRejectedValueOnce(new Error("500"));
+    showNamed();
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
+
+    const again = later<typeof read>();
+    getCompanyOverview.mockReturnValueOnce(again.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(getCompanyOverview).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
+    again.resolve(read);
+    expect(await screen.findByRole("button", { name: NAME })).toBeInTheDocument();
+  });
+
+  it("not when one site could not be read: the hero says the figure is short, no (i)", async () => {
+    getCompanyOverview.mockResolvedValueOnce({ ...read, totals: null, failed_sites: [{ id: "s-3", name: "Site 3" }] });
+    showNamed();
+    const title = await screen.findByText("Còn lại để chi", { selector: "#company-hero-title" });
+    expect(plain(title.closest("section")?.textContent)).toContain("Chưa đủ số: thiếu 1 công trình");
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
   });
 });

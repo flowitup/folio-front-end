@@ -107,4 +107,31 @@ describe("CompanyOverviewA", () => {
     expect(plain(table.querySelector("[data-total] th")?.textContent)).toBe("9 công trình");
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("the two 'chờ hoàn' rows open the refundable list on their own channel, and the answer reaches the page once", async () => {
+    getCompanyOverview.mockResolvedValueOnce(answer);
+    const onAnswer = vi.fn();
+    render(
+      <NextIntlClientProvider locale="vi" messages={vi_messages}>
+        <CompanyOverviewA
+          companyId="c-1"
+          canView
+          siteOverviewHref="/vi/dashboard"
+          siteHref={(id) => `/vi/projects/${id}`}
+          refundHref={(channel) => `/vi/billing/refundable-invoices?channel=${channel}`}
+          onAnswer={onAnswer}
+        />
+      </NextIntlClientProvider>,
+    );
+    await screen.findByTestId("company-overview-a");
+    const company = document.querySelector('[data-refund="company"] a');
+    const bank = document.querySelector('[data-refund="bank"] a');
+    expect(company).toHaveAttribute("href", "/vi/billing/refundable-invoices?channel=company");
+    expect(bank).toHaveAttribute("href", "/vi/billing/refundable-invoices?channel=bank");
+    // Two rows, never one sum: each link names its own row.
+    expect(plain(company?.textContent)).toContain("12 368,91 €");
+    expect(plain(bank?.textContent)).toContain("12 029,19 €");
+    await vi.waitFor(() => expect(onAnswer).toHaveBeenLastCalledWith(answer, false));
+    expect(getCompanyOverview).toHaveBeenCalledTimes(1);
+  });
 });

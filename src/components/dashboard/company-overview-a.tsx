@@ -6,8 +6,8 @@
  * trình"), with its states and roles (design/company-overview, States, Roles).
  *
  * The page gives it `key={companyId}`, so another company starts from the
- * grey blocks again, and reads the answer through `onAnswer` ("Lương chưa
- * trả" by site and month), so the route is asked once.
+ * grey blocks again, and reads the answer through `onAnswer` (the header
+ * line and "Lương chưa trả" by site and month), so the route is asked once.
  */
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -33,7 +33,9 @@ export interface CompanyOverviewAProps {
   onOpenSite?: (siteId: string) => void;
   /** Where today's "Chi bằng tiền cá nhân" tile leads (B13). */
   personalHref?: string;
-  /** The answer once read (null while loading or failed, `failed` then true): the page's wages block reads it. */
+  /** The two "chờ hoàn" rows open the refundable list on their channel (§17.5 item 3). */
+  refundHref?: (channel: "company" | "bank") => string;
+  /** The answer once read (null while loading or failed, `failed` then true): the page's header line and wages block read it. */
   onAnswer?: (answer: CompanyOverviewResponse | null, failed: boolean) => void;
 }
 
@@ -42,7 +44,7 @@ type Load =
   | { kind: "ready"; answer: CompanyOverviewResponse }
   | { kind: "error"; offline: boolean };
 
-export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref, onAnswer }: CompanyOverviewAProps) {
+export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref, refundHref, onAnswer }: CompanyOverviewAProps) {
   const t = useTranslations("companyTable.page");
   const tState = useTranslations("dashboard.companyFunds");
   const locale = useLocale();
@@ -112,7 +114,7 @@ export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHre
         <CompanyFundsTile model={tiles} asOf={asOf} onRetry={retry} />
         <CompanyLaborTile model={tiles} asOf={asOf} />
         <CompanyClientOwedTile model={tiles} asOf={asOf} />
-        <CompanyRefundsTile model={tiles} asOf={asOf} />
+        <CompanyRefundsTile model={tiles} asOf={asOf} companyHref={refundHref?.("company")} bankHref={refundHref?.("bank")} />
       </div>
       <CompanySitesTable sites={sites} tiles={tiles} asOf={asOf} siteHref={siteHref} onOpenSite={onOpenSite} onRetry={retry} />
     </div>

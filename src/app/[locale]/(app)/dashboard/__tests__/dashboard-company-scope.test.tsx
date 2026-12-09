@@ -201,10 +201,12 @@ describe("DashboardPage — company scope", () => {
     }
   });
 
-  it("prints 'Lương chưa trả' by site and month from the one answer", async () => {
+  it("prints the header line and 'Lương chưa trả' by site and month from the one answer", async () => {
     vi.mocked(getCompanyOverview).mockResolvedValueOnce(wagesAnswer as unknown as CompanyOverviewResponse);
     renderDashboard();
-    await vi.waitFor(() => expect(screen.getByTestId("company-wages-by-site").querySelectorAll("[data-wages-site]").length).toBeGreaterThan(0));
+    // §17.5 item 1: "Tổng quan công ty" and "{weekday} {date} · {company} · {n} sites" from as_of and site_count.
+    expect(await screen.findByTestId("company-context")).toHaveTextContent(/^Wednesday 09\/12\/2026 · AVN · 9 sites$/);
+    expect(screen.getByRole("heading", { name: "Company overview" })).toBeInTheDocument();
     const wages = screen.getByTestId("company-wages-by-site");
     expect(wages.querySelectorAll("[data-wages-site]")).toHaveLength(8);
     // "Mở Nhân công": the Nhân công page of the site open in the sidebar, which is of this company.
@@ -219,6 +221,7 @@ describe("DashboardPage — company scope", () => {
     expect(await screen.findByTestId("company-overview-error")).toBeInTheDocument();
     // The page hears of the failure in an effect after the top's render.
     await waitFor(() => expect(screen.queryByTestId("company-wages-by-site")).toBeNull());
+    expect(screen.queryByTestId("company-context")).toBeNull();
   });
 
   it("keeps one chart on the company view: spend by type", async () => {

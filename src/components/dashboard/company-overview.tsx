@@ -2,7 +2,8 @@
 
 /**
  * "Tổng quan công ty" (S3-WEB-17, option A; sprint-3 po.md §17.5). From the
- * top: the header (the scope switch and the company picker), the page top
+ * top: the header ("Tổng quan công ty", the line "{thứ} {ngày} · {công ty} ·
+ * {n} công trình", the scope switch and the company picker), the page top
  * from one answer of the overview route (`CompanyOverviewA`: hero, four
  * tiles, the table "Các công trình"), "Chi tiêu hàng tháng theo loại", then
  * "Lương chưa trả" by site and month from the same answer.
@@ -18,6 +19,8 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Project } from "@/types/project";
 import type { CompanyOverviewResponse } from "@/lib/api/company-overview-api";
+import { formatWeekdayDate } from "@/lib/utils/formatters";
+import { keepTogether } from "@/lib/dashboard/keep-together";
 import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/overview-scope-toggle";
 import { CompanyCharts } from "@/components/dashboard/company-charts";
 import { CompanyOverviewA } from "@/components/dashboard/company-overview-a";
@@ -38,8 +41,9 @@ export interface CompanyOverviewProps {
 
 export function CompanyOverview({ projects, companies, companyId, onCompanyChange, onScopeChange, onOpenProject, canView, laborHref }: CompanyOverviewProps) {
   const t = useTranslations("dashboard.company");
+  const tPage = useTranslations("companyTable.page");
   const locale = useLocale();
-  // The answer `CompanyOverviewA` read, for the wages block.
+  // The answer `CompanyOverviewA` read, for the header line and the wages block.
   const [read, setRead] = useState<{ companyId: string; answer: CompanyOverviewResponse | null; failed: boolean } | null>(null);
   const current = read && read.companyId === companyId ? read : null;
   const answer = current?.answer ?? null;
@@ -49,7 +53,17 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
   return (
     <div className="fade-up space-y-5 px-4 pb-12 lg:px-8" data-testid="company-overview">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="min-w-0 font-display text-[22px] font-semibold leading-tight tracking-tight">{companyName || t("title")}</h2>
+        <div className="min-w-0">
+          <h2 className="font-display text-[22px] font-semibold leading-tight tracking-tight">{t("title")}</h2>
+          {answer ? (
+            <p className="mt-1 text-[13.5px]" style={{ color: "var(--muted)" }} data-testid="company-context">
+              {keepTogether(
+                // "Thứ Tư 09/12/2026": the day of the answer, its weekday in the page's language.
+                tPage("context", { day: formatWeekdayDate(answer.as_of, locale), company: companyName, count: answer.site_count }),
+              )}
+            </p>
+          ) : null}
+        </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <OverviewScopeToggle scope="company" onChange={onScopeChange} />
           {companies.length > 1 && (
@@ -78,6 +92,7 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           siteOverviewHref={`/${locale}/dashboard`}
           siteHref={(id) => `/${locale}/dashboard?project=${id}`}
           onOpenSite={onOpenProject}
+          refundHref={(channel) => `/${locale}/billing/refundable-invoices?channel=${channel}`}
           onAnswer={(a, failed) => setRead({ companyId, answer: a, failed })}
         />
       )}

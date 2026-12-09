@@ -4204,7 +4204,8 @@
       "noAccess": "Bạn không xem được trang này",
       "backToSite": "Về Tổng quan công trình",
       "offline": "Không tải được vì mất mạng",
-      "wagesCaption": "{shown} trên {total} thợ · cùng một thợ ở nhiều công trình được cộng lại."
+      "wagesCaption": "{shown} trên {total} thợ · cùng một thợ ở nhiều công trình được cộng lại.",
+      "context": "{day} · {company} · {count} công trình"
     },
     "wages": {
       "title": "Lương chưa trả",

@@ -4204,7 +4204,8 @@
       "noAccess": "You can't see this page",
       "backToSite": "Back to the site overview",
       "offline": "Could not load: no network",
-      "wagesCaption": "{shown} of {total} workers · one worker on several sites is added up."
+      "wagesCaption": "{shown} of {total} workers · one worker on several sites is added up.",
+      "context": "{day} · {company} · {count, plural, one {# site} other {# sites}}"
     },
     "wages": {
       "title": "Unpaid wages",

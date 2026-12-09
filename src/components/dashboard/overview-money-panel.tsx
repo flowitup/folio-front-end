@@ -330,8 +330,17 @@ export function OverviewMoneyPanel({
               </div>
             </div>
             {!loading && sparkPts.length > 0 && (
-              <div {...tipHandlers}>
-                <svg width={158} height={40} viewBox="0 0 158 40" role="group" aria-label={t("money.spentThisMonth")}>
+              // 158 px wide where there is room; at 390 it shrinks with its
+              // viewBox, so its last month stays inside the card.
+              <div className="min-w-0" data-testid="overview-spark" {...tipHandlers}>
+                <svg
+                  width={158}
+                  height={40}
+                  viewBox="0 0 158 40"
+                  role="group"
+                  aria-label={t("money.spentThisMonth")}
+                  className="h-auto max-w-full"
+                >
                   <path d={sparkArea} fill="rgba(232,132,60,0.14)" />
                   <polyline points={sparkLine} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
                   {sparkPts.map((p, i) => (

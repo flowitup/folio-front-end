@@ -321,26 +321,29 @@ export function OverviewTypeMinis({ buckets, viewExpenseHref, unavailable = fals
                   ) : null
                 )}
               </svg>
-              {/* Screen readers also get the months as a table. */}
+              {/* Screen readers also get the months as a table. The 1 px box is a
+                  div: a table does not shrink to it and widened the page at 390. */}
               {!unavailable && (
-                <table className="sr-only">
-                  <caption>{tInvoices(`types.${bucket.type}`)}</caption>
-                  <tbody>
-                    {bucket.monthly.map((p) => (
-                      <tr key={p.key}>
-                        <th scope="row">{monthYearFmt.format(monthKeyToDate(p.key))}</th>
-                        <td>{formatEURWhole(p.total)}</td>
-                        <td>
-                          {tInvoices("invoiceCount", { n: p.count })}
-                          {p.creditCount > 0 &&
-                            ` · ${tInvoices("summary.returnsReceived", { n: p.creditCount })} ${formatEURWhole(
-                              p.credited
-                            )}`}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="sr-only" data-testid={`overview-type-sr-${bucket.type}`}>
+                  <table>
+                    <caption>{tInvoices(`types.${bucket.type}`)}</caption>
+                    <tbody>
+                      {bucket.monthly.map((p) => (
+                        <tr key={p.key}>
+                          <th scope="row">{monthYearFmt.format(monthKeyToDate(p.key))}</th>
+                          <td>{formatEURWhole(p.total)}</td>
+                          <td>
+                            {tInvoices("invoiceCount", { n: p.count })}
+                            {p.creditCount > 0 &&
+                              ` · ${tInvoices("summary.returnsReceived", { n: p.creditCount })} ${formatEURWhole(
+                                p.credited
+                              )}`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           );

@@ -54,6 +54,38 @@ const VITRY_SPENT = {
   unassigned: purse(1861.2, 6, [0, 0], [1861.2, 6], [0, 0], [-94.8, 1]),
 };
 
+/** "15 rue des Fontenelles" (site 10), live on :5100 at 01:49Z: the personal purse got nothing and spent nothing. */
+const FONTENELLES: MoneyFlow = {
+  inflows: [
+    { source: "client_payments", purse: "company", total: "39200.00", count: 1 },
+    { source: "releases", purse: "company", total: "16800.00", count: 1 },
+  ],
+  in_total: "56000.00",
+  unassigned: "47.52",
+  company_below_zero: "0.00",
+  spent: "47131.90",
+  cash_advanced: "0.00",
+  company_left: "8915.62",
+  personal_left: "0.00",
+  purses: { company: "8915.62", personal: "0.00" },
+  balanced: true,
+  purse_in: { company: "56000.00", personal: "0.00" },
+  spent_by_type: {
+    labor: { total: "39920.00", count: 29 },
+    materials_services: { total: "7094.40", count: 8 },
+    others: { total: "117.50", count: 2 },
+  },
+  credit_notes: { total: "0.00", count: 0 },
+  cash_advanced_count: 0,
+  company_spent_with_cash: "47084.38",
+  as_of: "2026-12-09",
+};
+const FONTENELLES_SPENT = {
+  company: purse(47084.38, 38, [39920, 29], [7046.88, 7], [117.5, 2]),
+  personal: purse(0, 0, [0, 0], [0, 0], [0, 0]),
+  unassigned: purse(47.52, 1, [0, 0], [47.52, 1], [0, 0]),
+};
+
 function vitry(): MoneyFlowRows {
   const model = buildMoneyFlow(VITRY, VITRY_SPENT);
   if (model.status !== "ok") throw new Error(model.status);
@@ -121,6 +153,41 @@ describe("layoutMoneyFlow (S3-WEB-19 picture, approved money-flow-1280)", () => 
     const model = vitry();
     expect(layoutMoneyFlow({ ...model, picture: false })).toBeNull();
     expect(layoutMoneyFlow({ ...model, nodes: null })).toBeNull();
+  });
+
+  it("leaves out a purse box whose 'vào' is 0,00 € and that no ribbon leaves; the box under it moves up (D3 01:45Z, site 10)", () => {
+    const model = buildMoneyFlow(FONTENELLES, FONTENELLES_SPENT);
+    if (model.status !== "ok") throw new Error(model.status);
+    expect(model.picture).toBe(true);
+    const layout = layoutMoneyFlow(model);
+    if (!layout) throw new Error("no layout");
+    expect(layout.purses.map((p) => p.key)).toEqual(["company", "unassigned"]);
+    const [company, unassigned] = layout.purses;
+    expect(unassigned.y).toBeCloseTo(company.y + company.h + PICTURE.gap, 6);
+    expect(layout.links.some((l) => l.from === "personal" || l.to === "personal")).toBe(false);
+    // Every other node and ribbon stays: 2 into the company purse, 4 out of it, 1 from no purse.
+    expect(layout.links.filter((l) => l.tone === "in").map((l) => l.from)).toEqual([
+      "client_payments:company",
+      "releases:company",
+    ]);
+    expect(layout.links.filter((l) => l.from === "company").map((l) => l.to)).toEqual([
+      "labor",
+      "materials_services",
+      "others",
+      "company_left",
+    ]);
+    expect(layout.links.filter((l) => l.from === "unassigned").map((l) => l.to)).toEqual(["materials_services"]);
+  });
+
+  it("keeps a purse box that reads 'vào 0,00 €' while a ribbon leaves it (D3 01:45Z: only an empty box goes)", () => {
+    const model = buildMoneyFlow(FONTENELLES, FONTENELLES_SPENT);
+    if (model.status !== "ok") throw new Error(model.status);
+    const layout = layoutMoneyFlow({
+      ...model,
+      fromPersonal: [{ key: "personal_left", amount: 10, count: null }],
+    });
+    if (!layout) throw new Error("no layout");
+    expect(layout.purses.map((p) => p.key)).toEqual(["company", "personal", "unassigned"]);
   });
 
   it("draws a ribbon as two cubic edges through the middle x, closed", () => {

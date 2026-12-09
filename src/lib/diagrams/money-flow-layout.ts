@@ -4,7 +4,15 @@
  * curves. Geometry only: every figure printed beside it is one served field of the model; the
  * sums here place shapes, they are never printed. Drawn only when `model.picture` is true.
  */
-import type { FlowRow, InflowSource, MoneyFlowRows, OutflowKey, Purse, SpendPurse } from "@/lib/diagrams/money-flow";
+import type {
+  FlowRow,
+  InflowSource,
+  MoneyFlowNodes,
+  MoneyFlowRows,
+  OutflowKey,
+  Purse,
+  SpendPurse,
+} from "@/lib/diagrams/money-flow";
 
 export const PICTURE = {
   width: 1000,
@@ -76,6 +84,17 @@ export function ribbon(x0: number, y0: number, x1: number, y1: number, w: number
   );
 }
 
+/**
+ * D3 (01:45Z): a purse box is not drawn when its "vào" (`purse_in`) is 0,00 € and no ribbon leaves it
+ * (a source row into that purse keeps the box too, so no ribbon is ever left without its box).
+ * The picture draws only money that moves; "Dạng bảng" is unchanged.
+ */
+function emptyPurse(model: MoneyFlowRows, nodes: MoneyFlowNodes, key: Purse, rows: FlowRow<OutflowKey>[]): boolean {
+  return (
+    Math.round(nodes.purseIn[key] * 100) === 0 && rows.length === 0 && !model.inflows.some((row) => row.purse === key)
+  );
+}
+
 const TARGET_ORDER: TargetKey[] = [
   "labor",
   "materials_services",
@@ -88,6 +107,7 @@ const TARGET_ORDER: TargetKey[] = [
 /** Places the nodes and ribbons of the picture; null when the model says it cannot be drawn. */
 export function layoutMoneyFlow(model: MoneyFlowRows): MoneyFlowPictureLayout | null {
   if (!model.picture || !model.nodes) return null;
+  const nodes = model.nodes;
   const total = model.identity.left.reduce((sum, part) => sum + part.amount, 0);
   if (!(total > 0)) return null;
   const k = PICTURE.scale / total;
@@ -100,10 +120,11 @@ export function layoutMoneyFlow(model: MoneyFlowRows): MoneyFlowPictureLayout | 
   ];
 
   // Middle column: each purse as tall as the larger of what goes in and what goes out (at least 48).
+  // An empty box is left out and the ones under it move up, in the same order (D3 01:45Z).
   const purses: PicturePurse[] = [];
   let y = PICTURE.top;
   for (const [key, rows] of outByPurse) {
-    if (key === "unassigned" && rows.length === 0) continue;
+    if (key === "unassigned" ? rows.length === 0 : emptyPurse(model, nodes, key, rows)) continue;
     const inH = model.inflows.filter((row) => row.purse === key).reduce((sum, row) => sum + band(row.amount), 0);
     const outH = rows.reduce((sum, row) => sum + band(row.amount), 0);
     const h = Math.max(inH, outH, PICTURE.purseMinHeight);
@@ -131,7 +152,7 @@ export function layoutMoneyFlow(model: MoneyFlowRows): MoneyFlowPictureLayout | 
   for (const [, rows] of outByPurse) {
     for (const row of rows) targetH.set(row.key, (targetH.get(row.key) ?? 0) + band(row.amount));
   }
-  for (const row of model.nodes.types) targetAmount.set(row.key, row.amount);
+  for (const row of nodes.types) targetAmount.set(row.key, row.amount);
   for (const row of [...model.fromCompany, ...model.fromPersonal]) {
     if (row.key === "cash_advanced" || row.key === "company_left" || row.key === "personal_left") {
       targetAmount.set(row.key, row.amount);

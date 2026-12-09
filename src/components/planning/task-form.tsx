@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -96,6 +97,9 @@ export function TaskForm({
   const [labelsError, setLabelsError] = useState<string | null>(null);
   const [status, setStatus] = useState<TaskStatus | undefined>(defaultStatus);
   const [dueDateError, setDueDateError] = useState(false);
+  // True while the due-date box holds a text that is not a date (S3-WEB-23):
+  // the form does not save then.
+  const [dueDateInvalid, setDueDateInvalid] = useState(false);
 
   // Someone the member list does not name (an admin who is not on the team,
   // a person since removed) stays selectable, so saving does not unassign them.
@@ -128,7 +132,10 @@ export function TaskForm({
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    // Same bounds as the API; a 5-digit year typed by mistake is caught here.
+    // A typed text that is not a date: the field says why under the box.
+    if (dueDateInvalid) return;
+    // Same bounds as the API; a year typed outside them (1999, 2101) goes up
+    // from the field (form mode) and gets this form's own message.
     if (dueDate && (dueDate < MIN_DUE_DATE || dueDate > MAX_DUE_DATE)) {
       setDueDateError(true);
       return;
@@ -205,15 +212,22 @@ export function TaskForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="due-date">{t("dueDateLabel")}</Label>
-          <Input
+          <DateField
             id="due-date"
-            type="date"
             min={MIN_DUE_DATE}
             max={MAX_DUE_DATE}
             value={dueDate}
-            onChange={(e) => {
-              setDueDate(e.target.value);
+            onChange={(next) => {
+              setDueDate(next);
               setDueDateError(false);
+            }}
+            // The form words its own years (errors.dueDate), as the invoice
+            // form does (po.md §7.2, W4-13); the field words a non-date.
+            rangeMessage="form"
+            onInvalidChange={(invalid) => {
+              setDueDateInvalid(invalid);
+              // One message at a time: the field's replaces the form's.
+              if (invalid) setDueDateError(false);
             }}
             aria-invalid={dueDateError || undefined}
             aria-describedby={dueDateError ? "due-date-error" : undefined}
@@ -288,7 +302,7 @@ export function TaskForm({
         <Button type="button" variant="ghost" onClick={onCancel} disabled={isSaving}>
           {t("cancel")}
         </Button>
-        <Button type="submit" disabled={isSaving || !title.trim()}>
+        <Button type="submit" disabled={isSaving || !title.trim() || dueDateInvalid}>
           {isSaving ? t("saving") : t("save")}
         </Button>
       </div>

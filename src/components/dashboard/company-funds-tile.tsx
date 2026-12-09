@@ -96,7 +96,7 @@ export function CompanyFundsTile({ model, asOf, onRetry }: CompanyFundsTileProps
 
 function FundRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 py-1.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 py-0.5">
       <dt className="text-sm">{label}</dt>
       <dd className="ml-auto font-semibold tabular-nums">{value}</dd>
     </div>

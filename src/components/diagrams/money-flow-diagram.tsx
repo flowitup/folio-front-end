@@ -10,8 +10,9 @@
  * Forms (C9, a container rule): below 1 000 px of content width the list
  * form; from 1 000 px "Dạng bảng". While the company purse is below zero
  * there is no picture (C8) and, from 1 000 px only, the one sentence of W3-2
- * stands over "Dạng bảng". The ribbon picture itself is not built yet: until
- * it is, a wide page shows "Dạng bảng" alone.
+ * stands over "Dạng bảng". Otherwise, from 1 000 px, the ribbon picture opens
+ * one card with "Dạng bảng", "Chờ hoàn tiền" and the legend (D3 01:58Z);
+ * "Đọc thế nào" and "Cộng lại khớp từng xu" are the two cards under it.
  *
  * States (§17.2 rule 8): loading block, "Không tải được" (or offline) with
  * "Thử lại"; the server's `balanced: false`, an unknown kind of money or an
@@ -110,13 +111,10 @@ export function MoneyFlowDiagram({ projectId, siteName }: { projectId: string; s
       <div ref={boxRef} data-testid="money-flow-box" data-form={width === null ? "unmeasured" : wide ? "wide" : "list"}>
         {width === null ? null : wide ? (
           <div className="space-y-6">
-            {/* The picture when the model says it can be drawn; "Dạng bảng" under it is its text alternative. */}
-            {model.picture && (
-              <div className="folio-card p-6">
-                <MoneyFlowPicture model={model} site={siteName} />
-              </div>
-            )}
+            {/* One card as drawn (D3 01:58Z): the picture when the model says it can be drawn, then "Dạng bảng",
+                its text alternative, "Chờ hoàn tiền" and the legend. Without a picture "Dạng bảng" opens it. */}
             <div className="folio-card space-y-6 p-6">
+              {model.picture && <MoneyFlowPicture model={model} site={siteName} />}
               {/* W3-2: the sentence names the company purse below zero only; other cases without a picture have none. */}
               {model.companyBelowZero !== null && <MoneyFlowBelowZeroNote />}
               <MoneyFlowTable model={model} withPicture={model.picture} />

@@ -131,7 +131,14 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     await waitFor(() => expect(screen.getByTestId("money-flow-table")).toBeTruthy());
     expect(fetchRefundableExpenses).toHaveBeenCalledWith({ projectId: "p1", limit: 1 });
     expect(screen.getByTestId("diagram-subtitle").textContent).toMatch(/^Nhà 5 – Vitry · từ đầu công trình đến \d\d\/\d\d\/\d{4} · đơn vị: euro$/);
-    expect(text(screen.getByTestId("money-flow-in-releases"))).toMatch(/Giải ngânQuỹ cá nhân1 lần1\s500,00\s€/);
+    // The detail of a row into a purse stands under "Từ" (D3 01:58Z): "Giải ngân" / "1 lần".
+    const [releasesFrom, releasesTo] = Array.from(screen.getByTestId("money-flow-in-releases").querySelectorAll("td"));
+    expect(text(releasesFrom)).toBe("Giải ngân1 lần");
+    expect(text(releasesTo)).toBe("Quỹ cá nhân");
+    // The detail of a row going out stays under "Đến": "Nhân công" / "lương đã trả".
+    const [laborFrom, laborTo] = Array.from(screen.getByTestId("money-flow-row-company-labor").querySelectorAll("td"));
+    expect(text(laborFrom)).toBe("Quỹ công ty");
+    expect(text(laborTo)).toBe("Nhân cônglương đã trả");
     expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
     expect(text(screen.getByTestId("money-flow-pending-company"))).toMatch(/^Chờ công ty hoàn 1\s584,60\s€ · 3 khoản · công ty còn nợ người đã chi$/);
     expect(text(screen.getByTestId("money-flow-identity"))).toMatch(/= 94\s724,30\s€ đã chi\+ 900,00\s€ tiền mặt ứng trước/);
@@ -161,6 +168,12 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     await waitFor(() => expect(screen.getByTestId("money-flow-picture")).toBeTruthy());
     expect(screen.getByTestId("money-flow-table")).toBeTruthy();
     expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
+    // One card as drawn (D3 01:58Z): the picture, "Dạng bảng", "Chờ hoàn tiền" and the legend.
+    const card = screen.getByTestId("money-flow-picture").closest(".folio-card");
+    expect(card).not.toBeNull();
+    expect(screen.getByTestId("money-flow-table").closest(".folio-card")).toBe(card);
+    expect(screen.getByTestId("money-flow-pending").closest(".folio-card")).toBe(card);
+    expect(screen.getByTestId("money-flow-legend").closest(".folio-card")).toBe(card);
     // PO W6-6: the drawn texts that go with the picture, as D3 drew them.
     expect(screen.getByTestId("money-flow-table-note").textContent).toBe("Cùng các dòng tiền của hình.");
     const legend = screen.getByTestId("money-flow-legend");
@@ -198,7 +211,7 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     expect(screen.getByTestId("money-flow-below-zero-note").textContent).toBe(
       "Quỹ công ty đang âm nên sơ đồ không vẽ được: bảng dưới đây có đủ các dòng tiền."
     );
-    expect(text(screen.getByTestId("money-flow-in-bank_refunds"))).toMatch(/Ngân hàng hoàn chi phíQuỹ cá nhân1 lần273,00\s€/);
+    expect(text(screen.getByTestId("money-flow-in-bank_refunds"))).toMatch(/Ngân hàng hoàn chi phí1 lầnQuỹ cá nhân273,00\s€/);
     expect(text(screen.getByTestId("money-flow-row-below-zero"))).toMatch(/Quỹ công ty đang âmQuỹ công ty53\s878,77\s€/);
     expect(screen.queryByTestId("money-flow-legend")).toBeNull();
     expect(screen.queryByTestId("money-flow-read-how")).toBeNull();

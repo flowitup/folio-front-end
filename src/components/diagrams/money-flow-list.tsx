@@ -36,6 +36,8 @@ interface LinkRow {
   from: string;
   to: string;
   detail?: string;
+  /** "Dạng bảng" puts the detail under the name it stands under in the picture (D3 01:58Z): "Từ" for the rows into a purse. */
+  detailUnder: "from" | "to";
   amount: number;
 }
 
@@ -65,6 +67,7 @@ function linkRows(t: T, model: MoneyFlowRows): LinkRow[] {
     testId: `money-flow-in-${row.key}`,
     from: t(`source.${row.key}`),
     to: purse(row.purse),
+    detailUnder: "from",
     detail:
       row.key === "personal_added"
         ? t("detail.personal_added")
@@ -81,6 +84,7 @@ function linkRows(t: T, model: MoneyFlowRows): LinkRow[] {
       testId: "money-flow-row-below-zero",
       from: t("sections.belowZero"),
       to: purse("company"),
+      detailUnder: "to",
       amount: model.companyBelowZero,
     });
   }
@@ -92,6 +96,7 @@ function linkRows(t: T, model: MoneyFlowRows): LinkRow[] {
         from: purse(p),
         to: t(`row.${row.key}`),
         detail: outflowDetail(t, p, row, model.nodes?.cashAdvancedCount ?? null),
+        detailUnder: "to",
         amount: row.amount,
       })
     );
@@ -173,7 +178,10 @@ export function MoneyFlowList({
   );
 }
 
-/** "Dạng bảng" (from 1 000 px): one row per link, Từ / Đến / Số tiền, the detail under "Đến". */
+/**
+ * "Dạng bảng" (from 1 000 px): one row per link, Từ / Đến / Số tiền; the detail under "Từ" for the rows
+ * into a purse and under "Đến" for the rows going out, as in the picture (D3 01:58Z).
+ */
 export function MoneyFlowTable({ model, withPicture = false }: { model: MoneyFlowRows; withPicture?: boolean }) {
   const t = useTranslations("diagrams.moneyFlow");
   const rows = linkRows(t, model);
@@ -210,18 +218,17 @@ export function MoneyFlowTable({ model, withPicture = false }: { model: MoneyFlo
               style={{ borderColor: "var(--line)" }}
               data-testid={row.testId}
             >
-              <td className="py-3 pr-4" style={{ color: "var(--ink)" }}>
-                {row.from}
+              <td className="py-3 pr-4">
+                <span className="block" style={{ color: "var(--ink)" }}>
+                  {row.from}
+                </span>
+                {row.detail && row.detailUnder === "from" && <Detail text={row.detail} />}
               </td>
               <td className="py-3 pr-4">
                 <span className="block" style={{ color: "var(--ink)" }}>
                   {row.to}
                 </span>
-                {row.detail && (
-                  <span className="block text-sm" style={{ color: "var(--muted)" }}>
-                    {row.detail}
-                  </span>
-                )}
+                {row.detail && row.detailUnder === "to" && <Detail text={row.detail} />}
               </td>
               <td className="py-3 text-right">
                 <Amount value={row.amount} strong={false} />
@@ -231,6 +238,14 @@ export function MoneyFlowTable({ model, withPicture = false }: { model: MoneyFlo
         </tbody>
       </table>
     </section>
+  );
+}
+
+function Detail({ text }: { text: string }) {
+  return (
+    <span className="block text-sm" style={{ color: "var(--muted)" }}>
+      {text}
+    </span>
   );
 }
 

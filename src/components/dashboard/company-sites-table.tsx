@@ -127,7 +127,7 @@ export function CompanySitesTable({ sites, tiles, asOf, siteHref, onOpenSite, on
     reason.kind === "over"
       ? t("reasonOver")
       : reason.kind === "near"
-        ? t("reasonNear", { pct: formatPercent(reason.pct) })
+        ? t("reasonNear") // PO W5-4: the percent already stands in the name cell
         : keepTogether(t("reasonOverdue", { count: reason.count, amount: eur(reason.amount.text) }));
 
   // PO W5-2: the figure is always `all`. All of it overdue: negative ink over

@@ -127,7 +127,8 @@ describe("DashboardPage — company scope", () => {
     window.history.pushState({}, "", "/en/dashboard?project=p-2");
     renderDashboard();
     await vi.waitFor(() => expect(mockSelectProject).toHaveBeenCalledWith("p-2"));
-    expect(window.localStorage.getItem("folio.overview.scope")).toBe("project");
+    // For this visit only: the stored choice stays.
+    expect(window.localStorage.getItem("folio.overview.scope")).toBe("company");
     expect(window.location.search).toBe("");
     expect(screen.queryByTestId("company-overview")).toBeNull();
     window.history.pushState({}, "", "/");

@@ -4188,7 +4188,7 @@
       "items": "{count, plural, one {# item} other {# items}}",
       "personalPurse": "personal {amount}",
       "reasonOver": "Over budget",
-      "reasonNear": "{pct} of budget used",
+      "reasonNear": "Budget nearly used up (from 90%)",
       "reasonOverdue": "{count, plural, one {# client invoice overdue} other {# client invoices overdue}} · {amount}",
       "fine": "OK",
       "totalSites": "{count, plural, one {# site} other {# sites}}",

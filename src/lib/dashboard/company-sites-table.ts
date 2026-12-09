@@ -129,13 +129,11 @@ export function companySites(answer: unknown, locale = "vi"): CompanySitesModel 
       if (f?.status === "failed" && !failedIds.has(f.id as string)) return { status: "error" };
     }
     const rows = read.map(row).sort((x, y) => compareSiteRows(x, y, locale));
-    // A count comes from the server, never from what was loaded (TL 00:46Z): with
-    // totals, the rows and the failed sites are exactly its n sites.
-    const totals = a.totals as Record<string, Record<string, unknown>> | null | undefined;
-    if (totals) {
-      const n = totals.budget?.site_count;
-      if (typeof n !== "number" || rows.length + failedSites.length !== n) return { status: "error" };
-    }
+    // A count comes from the server, never from what was loaded (TL 00:46Z): the
+    // rows and the failed sites are exactly the answer's own `site_count`, served
+    // with or without totals (totals are null exactly when a site failed).
+    const n = a.site_count;
+    if (typeof n !== "number" || rows.length + failedSites.length !== n) return { status: "error" };
     return { status: "ready", rows, failed: failedSites.length, failedSites };
   } catch (e) {
     if (e instanceof Unreadable) return { status: "error" };

@@ -50,7 +50,12 @@ const saintMaur = site("s-sm", "Saint-Maur – Pavillon", {
 });
 const nanterre = site("s-na", "15 rue des Fontenelles, 92000 Nanterre");
 
-const answer = (sites: unknown[], failed: unknown[] = []) => ({ sites, failed_sites: failed });
+/** The answer as served: `site_count` is every site, the failed ones included. */
+const answer = (sites: unknown[], failed: unknown[] = []) => ({
+  site_count: sites.filter((s) => (s as { status?: string }).status !== "failed").length + failed.length,
+  sites,
+  failed_sites: failed,
+});
 /** A site the server could not read, as `sites[]` carries it (overview.py `_failed_row`). */
 const failedRow = (id: string, name: string) => ({
   id,
@@ -134,11 +139,17 @@ describe("companySites", () => {
     expect(companySites(answer([montreuil, failedRow("s-x", "X")]))).toEqual({ status: "error" });
   });
 
-  it("refuses an answer whose rows and failed sites are not the server's n sites (a count comes from the server)", () => {
-    const withN = (n: number) => ({ ...answer([montreuil, boulogne]), totals: { site_count: n, budget: { site_count: n } } });
+  it("refuses an answer whose rows and failed sites are not the answer's own site_count, with or without totals", () => {
+    const withN = (n: number) => ({ ...answer([montreuil, boulogne]), site_count: n });
     expect(companySites(withN(2)).status).toBe("ready");
     expect(companySites(withN(3))).toEqual({ status: "error" });
-    expect(companySites({ ...answer([montreuil]), totals: { budget: {} } })).toEqual({ status: "error" });
+    // A site failed: no totals, and the count still holds (2 rows + 1 failed = 3).
+    const iv = { id: "s-iv", name: "27 rue Marat, 94200 Ivry-sur-Seine" };
+    const failedAnswer = { ...answer([montreuil, failedRow(iv.id, iv.name), boulogne], [iv]), totals: null };
+    expect(failedAnswer.site_count).toBe(3);
+    expect(companySites(failedAnswer).status).toBe("ready");
+    expect(companySites({ ...failedAnswer, site_count: 2 })).toEqual({ status: "error" });
+    expect(companySites({ sites: [montreuil], failed_sites: [] })).toEqual({ status: "error" });
   });
 });
 
@@ -248,6 +259,14 @@ describe("CompanySitesTable", () => {
     // A site's own purse never has a "+"; the two sides of a purse are never netted.
     expect(plain(container.querySelector("tbody"))).not.toContain("+");
     for (const net of ["30 531,15", "13 128,89", "43 660,04"]) expect(plain(container)).not.toContain(net);
+  });
+
+  it("PO W5-4: a site from 90 % reads 'Gần hết ngân sách (từ 90 %)'; its percent stays in the name cell", () => {
+    const near = site("s-ne", "Near", { budget: { remaining: "100.00", spent: "900.00", total: "1000.00", used_pct: 90 } });
+    const { container } = show(companySites(answer([near])));
+    const row = container.querySelector('[data-site="s-ne"]') as HTMLElement;
+    expect(plain(within(row).getAllByRole("cell")[5])).toBe("Gần hết ngân sách (từ 90 %)");
+    expect(plain(within(row).getByRole("rowheader"))).toBe("Near90 % ngân sách · còn 100,00 €");
   });
 
   it("W3-1b: a site without a budget says 'Chưa có ngân sách' where the meter stands, no percent, same order", () => {

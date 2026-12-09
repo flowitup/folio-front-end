@@ -4188,7 +4188,7 @@
       "items": "{count} khoản",
       "personalPurse": "cá nhân {amount}",
       "reasonOver": "Vượt ngân sách",
-      "reasonNear": "Đã dùng {pct} ngân sách",
+      "reasonNear": "Gần hết ngân sách (từ 90\u00a0%)",
       "reasonOverdue": "{count} hóa đơn khách quá hạn · {amount}",
       "fine": "Ổn",
       "totalSites": "{count} công trình",

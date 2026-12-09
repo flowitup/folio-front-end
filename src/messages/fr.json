@@ -4188,7 +4188,7 @@
       "items": "{count, plural, one {# dépense} other {# dépenses}}",
       "personalPurse": "perso {amount}",
       "reasonOver": "Budget dépassé",
-      "reasonNear": "{pct} du budget utilisé",
+      "reasonNear": "Budget presque épuisé (dès 90\u00a0%)",
       "reasonOverdue": "{count, plural, one {# facture client en retard} other {# factures client en retard}} · {amount}",
       "fine": "OK",
       "totalSites": "{count, plural, one {# chantier} other {# chantiers}}",

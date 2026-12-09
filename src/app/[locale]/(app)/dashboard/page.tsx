@@ -166,14 +166,11 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!linkedProject || !projectList.some((p) => p.id === linkedProject)) return;
     selectProject(linkedProject);
+    // The site for this visit only: the stored choice is not written.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hand-over from the link, then the URL is plain again
     setScopePref("project");
-    try {
-      window.localStorage.setItem(SCOPE_KEY, "project");
-    } catch {
-      // storage blocked: the choice lasts for this visit only
-    }
     setLinkedProject(null);
+    // Next keeps its router in step with history.replaceState (no RSC round trip).
     window.history.replaceState(window.history.state, "", window.location.pathname);
   }, [linkedProject, projectList, selectProject]);
   // The Topbar breadcrumb names the company while the company view is shown,

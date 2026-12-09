@@ -2,10 +2,11 @@
  * DashboardPage — the Project / Company switch and the company view.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import enMessages from "@/messages/en.json";
 import type { Project } from "@/types/project";
+import { getCompanyOverview } from "@/lib/api/company-overview-api";
 import DashboardPage from "../page";
 
 vi.mock("@/lib/api/invoice-api", () => ({
@@ -25,6 +26,9 @@ vi.mock("@/lib/api/labor", () => ({
     projectId === "p-1" ? Promise.resolve([{ project_id: "p-1", month: "2026-07", edits: [] }]) : Promise.reject(new Error("403")),
   ),
 }));
+// The company page's top asks one route (S3-WEB-17); left pending, this test is about the switch.
+// A caller who is not a company admin never asks it (PO W5-9).
+vi.mock("@/lib/api/company-overview-api", () => ({ getCompanyOverview: vi.fn(() => new Promise(() => {})) }));
 
 const mockSelectProject = vi.fn();
 const project = (id: string, name: string, budget: number | null, spent: number): Project =>
@@ -89,6 +93,7 @@ describe("DashboardPage — company scope", () => {
     window.localStorage.setItem("folio.overview.scope", "company");
     renderDashboard();
     expect(await screen.findByTestId("company-overview")).toBeInTheDocument();
+    await waitFor(() => expect(getCompanyOverview).toHaveBeenCalledWith("c-1"));
   });
 
   it("opens an admin with several projects on the company view when nothing is stored", async () => {
@@ -111,6 +116,7 @@ describe("DashboardPage — company scope", () => {
     expect(screen.queryByTestId("overview-scope-toggle")).toBeNull();
     expect(screen.queryByTestId("company-overview")).toBeNull();
     expect(screen.queryByText("All wages for this month are paid.")).toBeNull();
+    expect(getCompanyOverview).not.toHaveBeenCalled();
   });
 
   it("falls back to the project view when a member has 'company' stored", async () => {
@@ -120,6 +126,7 @@ describe("DashboardPage — company scope", () => {
     expect(await screen.findByTestId("overview-member-finances")).toBeInTheDocument();
     expect(screen.queryByTestId("company-overview")).toBeNull();
     expect(screen.queryByTestId("overview-scope-toggle")).toBeNull();
+    expect(getCompanyOverview).not.toHaveBeenCalled();
   });
 
   it("opens the site named by ?project= (a site name of the company page opened in a new tab), then drops it from the URL", async () => {

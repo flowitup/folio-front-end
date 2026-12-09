@@ -159,6 +159,27 @@ describe("addSlashes: slashes added while typing digits", () => {
     expect(addSlashes("07/12/2026", "07/12/202", false)).toBe("07/12/202");
   });
 
+  it("D3 rule 1b (PO W5-5): a month's first digit 2 to 9 is a whole month; 0 and 1 wait", () => {
+    expect(typeKeys("07/5")).toBe("07/05/");
+    expect(typeKeys("075")).toBe("07/05/");
+    expect(typeKeys("07/9")).toBe("07/09/");
+    expect(typeKeys("07/5/")).toBe("07/05/");
+    expect(typeKeys("0752026")).toBe("07/05/2026");
+    expect(typeKeys("07/52026")).toBe("07/05/2026");
+    expect(parseTypedDate(typeKeys("0752026"))).toEqual({ kind: "date", value: "2026-05-07" });
+    expect(typeKeys("07/1")).toBe("07/1");
+    expect(typeKeys("07/0")).toBe("07/0");
+    expect(typeKeys("07/12")).toBe("07/12/");
+    // Digits only after the "/" was deleted: the same rule at the end of the text.
+    expect(addSlashes("07", "075")).toBe("07/05/");
+    // A deletion adds nothing back.
+    expect(addSlashes("07/05/", "07/05")).toBe("07/05");
+    expect(addSlashes("07/05", "07/0")).toBe("07/0");
+    // A pasted text is left as it is: "07/13/2026" keeps the month message.
+    expect(addSlashes("", "07/13/2026")).toBe("07/13/2026");
+    expect(parseTypedDate(addSlashes("", "07/13/2026"))).toEqual({ kind: "invalid", problem: { code: "badMonth" } });
+  });
+
   it("leaves other text and deletions alone", () => {
     expect(addSlashes("", "2026-12-07")).toBe("2026-12-07");
     expect(addSlashes("07/12/2", "07/12/")).toBe("07/12/");

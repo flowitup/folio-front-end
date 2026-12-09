@@ -112,8 +112,10 @@ export function checkRange(
  * "07122026" → "07/12/2026", "07" → "07/", "071" → "07/1", "07/123" →
  * "07/12/3". D3's typing rules (`date-field-typing-1280`, J3 DF-3a/3b): the
  * "/" is put as soon as the day (and the month) is whole, a "/" typed right
- * after a "/" at the end is dropped (never "07//"; "." and "-" too), and a first digit 4 to 9
- * is a whole day ("5" → "05/"). Only while text is inserted (`inserted`, from
+ * after a "/" at the end is dropped (never "07//"; "." and "-" too), a first digit 4 to 9
+ * is a whole day ("5" → "05/") and a month's first digit 2 to 9 is a whole month
+ * ("07/5" → "07/05/"; D3 rule 1b, PO W5-5); "0" to "3" in the day and "0", "1"
+ * in the month wait for the next key. Only while text is inserted (`inserted`, from
  * the input event; without it, a text that grows); a deletion, "7/12/2026",
  * "07.12.2026" or a pasted "2026-12-07" are left as typed, and extra digits
  * are kept for the parser to refuse.
@@ -128,14 +130,18 @@ export function addSlashes(previous: string, next: string, inserted?: boolean): 
   const dayFirst = /^(\d{2})\/(\d{3,})$/.exec(next);
   if (dayFirst) return `${dayFirst[1]}/${dayFirst[2].slice(0, 2)}/${dayFirst[2].slice(2)}`;
   if (/^\d{2}\/\d{2}$/.test(next)) return `${next}/`;
+  const wholeMonth = /^(\d{2})\/([2-9])$/.exec(next);
+  if (wholeMonth) return `${wholeMonth[1]}/0${wholeMonth[2]}/`;
   return next;
 }
 
-/** "5" → "05/", "07" → "07/", "071" → "07/1", "0712" → "07/12/", "07122026" → "07/12/2026". */
+/** "5" → "05/", "07" → "07/", "071" → "07/1", "075" → "07/05/", "0712" → "07/12/", "07122026" → "07/12/2026". */
 function slashDigits(digits: string): string {
   if (digits.length === 1) return /[4-9]/.test(digits) ? `0${digits}/` : digits;
   if (digits.length === 2) return `${digits}/`;
-  if (digits.length === 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  if (digits.length === 3) {
+    return /[2-9]/.test(digits[2]) ? `${digits.slice(0, 2)}/0${digits[2]}/` : `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  }
   if (digits.length === 4) return `${digits.slice(0, 2)}/${digits.slice(2)}/`;
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }

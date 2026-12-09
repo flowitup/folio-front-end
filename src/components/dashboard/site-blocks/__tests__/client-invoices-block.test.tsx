@@ -289,12 +289,13 @@ describe("ClientInvoicesBlock — wave 4 (TL should-fix 23:38Z, stacked bar, PO 
     expect(parts.map((p) => p.style.width)).toEqual(["30%", "70%"]);
   });
 
-  it("draws the stacked bar from the server's buckets, named by the rows (Vitry)", async () => {
+  it("draws the stacked bar from the server's buckets, hidden from screen readers (the rows say it) (Vitry)", async () => {
     mockBilling.mockResolvedValue(vitry());
     renderVi(<ClientInvoicesBlock projectId="vitry" />);
     const bar = await screen.findByTestId("site-block-client-bar");
-    expect(bar.getAttribute("role")).toBe("img");
-    expect(bar.getAttribute("aria-labelledby")).toBe(screen.getByTestId("site-block-client-rows").id);
+    expect(bar.getAttribute("aria-hidden")).toBe("true");
+    expect(bar.getAttribute("role")).toBeNull();
+    expect(bar.getAttribute("aria-labelledby")).toBeNull();
     const parts = within(bar).getAllByTestId(/^site-block-client-bar-/);
     expect(parts.map((p) => p.getAttribute("data-testid")?.replace("site-block-client-bar-", ""))).toEqual([
       "paid",

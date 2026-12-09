@@ -193,15 +193,15 @@ function Swatch({ part }: { part: ClientBarSegment["key"] }) {
 /**
  * The stacked bar: one part per server bucket, its width that bucket's share
  * of the parts' sum (the accepted total while the invoices stay under it).
- * No percentage is printed; its text is the rows under it (`labelledBy`).
+ * No percentage is printed. The rows right under it say the same in words,
+ * so a screen reader skips the bar (TL 00:03Z): the rows are heard once.
  */
-function ClientBar({ parts, labelledBy }: { parts: ClientBarSegment[]; labelledBy: string }) {
+function ClientBar({ parts }: { parts: ClientBarSegment[] }) {
   const sum = parts.reduce((acc, p) => acc + p.cents, 0);
   if (parts.length === 0 || !(sum > 0)) return null;
   return (
     <div
-      role="img"
-      aria-labelledby={labelledBy}
+      aria-hidden="true"
       data-testid="site-block-client-bar"
       className="flex h-[calc(14px/var(--zoom-here))] w-full gap-[2px] overflow-hidden rounded-[calc(4px/var(--zoom-here))]"
     >
@@ -219,7 +219,6 @@ function ClientBar({ parts, labelledBy }: { parts: ClientBarSegment[]; labelledB
 
 function ClientBody({ view }: { view: ReadyView }) {
   const t = useTranslations("siteBlocks.client");
-  const rowsId = React.useId();
   if (!view.accepted && view.documents.length === 0) {
     return (
       <p className="text-step-2 text-[var(--muted)]" data-testid="site-block-client-empty">
@@ -237,8 +236,8 @@ function ClientBody({ view }: { view: ReadyView }) {
           <p className="text-step-5 font-semibold tabular-nums text-[var(--ink)]">{formatMoney(view.accepted.total)}</p>
         ) : null}
       </div>
-      <ClientBar parts={view.bar} labelledBy={rowsId} />
-      <ul id={rowsId} data-testid="site-block-client-rows" className="flex flex-col">
+      <ClientBar parts={view.bar} />
+      <ul data-testid="site-block-client-rows" className="flex flex-col">
         {view.rows.map((row) => {
           const danger = row.key === "overdue" && (row.count ?? 0) > 0;
           return (

@@ -16,6 +16,7 @@ import { CompanyPersonalExpenses } from "@/components/dashboard/company-personal
 import { ApiError } from "@/lib/api/http";
 import { fetchCompanyPersonalExpenses, type CompanyPersonalExpensesResponse } from "@/lib/api/company-personal-expenses-api";
 import { useOptionalAuth } from "@/context/AuthContext";
+import { setOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
 
 type Read = { companyId: string; answer: CompanyPersonalExpensesResponse | null; error: "forbidden" | "failed" | null };
 
@@ -27,6 +28,13 @@ export default function CompanyPersonalExpensesPage() {
   const adminCompanies = (companies ?? []).filter((c) => c.role === "admin");
   const companyId = asked ?? (adminCompanies.length === 1 ? adminCompanies[0].id : null);
   const companyName = (companies ?? []).find((c) => c.id === companyId)?.legal_name ?? "";
+
+  // The page's title is the top bar's, as on the other pages; its breadcrumb
+  // names this company ("<company> › Tổng quan công ty › Chi bằng tiền cá nhân").
+  useEffect(() => {
+    setOverviewCompanyCrumb(companyName);
+    return () => setOverviewCompanyCrumb(null);
+  }, [companyName]);
 
   const [read, setRead] = useState<Read | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -51,12 +59,11 @@ export default function CompanyPersonalExpensesPage() {
 
   const current = read && read.companyId === companyId ? read : null;
   return (
-    <div className="p-4 md:p-6">
+    <div className="fade-up px-4 pb-12 lg:px-8">
       <CompanyPersonalExpenses
         answer={current?.answer ?? null}
         error={companyId ? (current?.error ?? null) : "forbidden"}
         onRetry={retry}
-        companyName={companyName}
         backHref={`/${locale}/dashboard`}
         siteHref={(id) => `/${locale}/projects/${id}/invoices`}
         expenseHref={(siteId, id) => `/${locale}/projects/${siteId}/invoices/${id}`}

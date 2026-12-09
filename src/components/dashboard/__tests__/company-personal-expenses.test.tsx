@@ -46,7 +46,6 @@ function show(props: Partial<CompanyPersonalExpensesProps> = {}, locale = "vi", 
     <NextIntlClientProvider locale={locale} messages={messages as Record<string, unknown>}>
       <CompanyPersonalExpenses
         answer={answer}
-        companyName="Folio Demo SARL"
         backHref="/vi/dashboard"
         siteHref={(id) => `/vi/projects/${id}/invoices`}
         expenseHref={(siteId, id) => `/vi/projects/${siteId}/invoices/${id}`}
@@ -62,6 +61,24 @@ describe("CompanyPersonalExpenses", () => {
     const total = screen.getByTestId("company-personal-total");
     expect(plain(total)).toContain("5 446,96 €");
     expect(plain(total)).toContain("3 khoản chi · 2 công trình");
+  });
+
+  it("draws the company total as the page's large figure, like the company overview's", () => {
+    show();
+    const figure = screen.getByTestId("company-personal-total-figure");
+    expect(plain(figure)).toBe("5 446,96 €");
+    // 40 px, the size of "Còn lại để chi" on the company overview; no subtotal is as large.
+    expect(figure).toHaveClass("text-[40px]", "whitespace-nowrap");
+    for (const sub of screen.getAllByTestId("company-personal-site-total")) expect(sub).not.toHaveClass("text-[40px]");
+  });
+
+  it("leaves the title to the top bar and keeps a way back under 1024 px", () => {
+    show();
+    // One h1 per page: the top bar's (display face, with the breadcrumb).
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    const back = screen.getByTestId("company-personal-back");
+    expect(back).toHaveAttribute("href", "/vi/dashboard");
+    expect(back).toHaveClass("lg:hidden");
   });
 
   it("groups by site with a subtotal and the site's expenses, dates as dd/mm/yyyy", () => {
@@ -105,9 +122,9 @@ describe("CompanyPersonalExpenses", () => {
 
   it("reads in French and English too", () => {
     const fr = show({}, "fr", fr_messages);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Payé avec de l’argent personnel");
+    expect(plain(screen.getByTestId("company-personal-total"))).toContain("Total de l’entreprise");
     fr.unmount();
     show({}, "en", en_messages);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Paid with personal money");
+    expect(plain(screen.getByTestId("company-personal-total"))).toContain("Whole company");
   });
 });

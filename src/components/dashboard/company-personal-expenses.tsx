@@ -2,10 +2,15 @@
 
 /**
  * "Chi bằng tiền cá nhân" of one company (S5-WEB-2): the list behind the tile
- * of the company page. The total on top is the tile's figure; below, one block
- * per site with its subtotal and its expenses, newest first. Read only: every
- * figure comes from `GET /companies/<id>/personal-expenses`, nothing is
- * computed here but the display.
+ * of the company page. The total on top is the tile's figure, in the ink band
+ * of the company overview; below, one block per site with its subtotal and its
+ * expenses, newest first. Read only: every figure comes from
+ * `GET /companies/<id>/personal-expenses`, nothing is computed here but the
+ * display.
+ *
+ * The title, its context line and the breadcrumb back to the company overview
+ * are the top bar's, as on the other pages (Topbar, `companyPersonalExpenses`).
+ * The breadcrumb shows from 1024 px; under it the way back is the link here.
  */
 
 import Link from "next/link";
@@ -15,7 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatEUR } from "@/lib/utils/formatters";
+import { formatDate, formatEUR, splitMoney } from "@/lib/utils/formatters";
 import type { CompanyPersonalExpensesResponse } from "@/lib/api/company-personal-expenses-api";
 
 const EXPENSE_TYPES = ["labor", "materials_services", "others", "return", "released_funds"] as const;
@@ -27,8 +32,7 @@ export interface CompanyPersonalExpensesProps {
   /** "forbidden": the reader is not an administrator of the company. */
   error?: "forbidden" | "failed" | null;
   onRetry?: () => void;
-  companyName: string;
-  /** The company page, for the way back. */
+  /** The company page, for the way back under 1024 px (above, the top bar's breadcrumb). */
   backHref: string;
   /** A site's Chi phí page. */
   siteHref: (siteId: string) => string;
@@ -36,20 +40,22 @@ export interface CompanyPersonalExpensesProps {
   expenseHref: (siteId: string, expenseId: string) => string;
 }
 
-export function CompanyPersonalExpenses({ answer, error, onRetry, companyName, backHref, siteHref, expenseHref }: CompanyPersonalExpensesProps) {
+export function CompanyPersonalExpenses({ answer, error, onRetry, backHref, siteHref, expenseHref }: CompanyPersonalExpensesProps) {
   const t = useTranslations("companyPersonalExpenses");
   const tTypes = useTranslations("invoices.types");
+  // The hero's own split: the cents are drawn smaller, the amount is formatMoney's.
+  const total = splitMoney(answer?.total ?? null);
   const typeLabel = (type: string) => ((EXPENSE_TYPES as readonly string[]).includes(type) ? tTypes(type as ExpenseType) : type);
 
   return (
     <div className="space-y-6" data-testid="company-personal-expenses">
-      <div className="space-y-1">
-        <Link href={backHref} className="text-sm text-muted-foreground underline-offset-4 hover:underline" data-testid="company-personal-back">
-          ‹ {t("back")}
-        </Link>
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{companyName ? t("subCompany", { company: companyName }) : t("sub")}</p>
-      </div>
+      <Link
+        href={backHref}
+        className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:underline lg:hidden"
+        data-testid="company-personal-back"
+      >
+        ‹ {t("back")}
+      </Link>
 
       {error ? (
         <Alert variant="destructive" data-testid="company-personal-error">
@@ -72,11 +78,28 @@ export function CompanyPersonalExpenses({ answer, error, onRetry, companyName, b
         <EmptyState icon={Wallet} title={t("empty")} description={t("emptySub")} data-testid="company-personal-empty" />
       ) : (
         <>
-          <div className="rounded-xl border bg-card p-5" data-testid="company-personal-total">
-            <p className="text-sm text-muted-foreground">{t("total", { count: answer.count, sites: answer.sites.length })}</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums whitespace-nowrap">{formatEUR(answer.total)}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{t("rule")}</p>
-          </div>
+          {/* The company total: the page's one large figure, drawn as the
+              company overview draws "Còn lại để chi" (ink band, cents smaller). */}
+          <section
+            className="rounded-2xl px-6 py-5"
+            style={{ background: "var(--hero)", color: "var(--hero-ink)" }}
+            aria-labelledby="company-personal-total-label"
+            data-testid="company-personal-total"
+          >
+            <h2 id="company-personal-total-label" className="text-[13px] font-normal" style={{ color: "var(--hero-muted)" }}>
+              {t("total", { count: answer.count, sites: answer.sites.length })}
+            </h2>
+            <p
+              className="mt-1 whitespace-nowrap text-[40px] font-semibold leading-[1.1] tracking-tight tabular-nums"
+              data-testid="company-personal-total-figure"
+            >
+              {total.main}
+              <span className="text-[0.6em]">{total.rest}</span>
+            </p>
+            <p className="mt-3 max-w-[72ch] text-[13px]" style={{ color: "var(--hero-muted)" }}>
+              {t("rule")}
+            </p>
+          </section>
 
           {answer.sites.map((site) => (
             <section key={site.id} className="rounded-xl border bg-card" data-testid="company-personal-site">

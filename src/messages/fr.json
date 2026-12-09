@@ -714,7 +714,6 @@
     "title": "Payé avec de l’argent personnel",
     "back": "Vue d’ensemble de l’entreprise",
     "sub": "Les dépenses payées avec de l’argent personnel, chantier par chantier.",
-    "subCompany": "{company} · les dépenses payées avec de l’argent personnel, chantier par chantier.",
     "total": "Total de l’entreprise · {count, plural, one {# dépense} other {# dépenses}} · {sites, plural, one {# chantier} other {# chantiers}}",
     "rule": "Seules comptent les dépenses payées avec un moyen personnel que l’entreprise n’a pas encore remboursées. Un retour est déduit de son chantier.",
     "siteCount": "{count, plural, one {# dépense} other {# dépenses}}",

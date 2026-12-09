@@ -714,7 +714,6 @@
     "title": "Paid with personal money",
     "back": "Company overview",
     "sub": "Expenses paid with personal money, site by site.",
-    "subCompany": "{company} · expenses paid with personal money, site by site.",
     "total": "Whole company · {count, plural, one {# expense} other {# expenses}} · {sites, plural, one {# site} other {# sites}}",
     "rule": "Only expenses paid with a personal method that the company has not paid back yet. A return is deducted from its site.",
     "siteCount": "{count, plural, one {# expense} other {# expenses}}",

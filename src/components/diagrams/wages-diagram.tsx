@@ -149,34 +149,38 @@ function WagesSteps({ strip }: { strip: WagesStrip }) {
       <p className="mb-2.5 text-step-1 font-semibold" style={{ color: "var(--muted)" }}>
         {t("monthCaption", { month: strip.label })}
       </p>
-      <ol className="flex items-stretch" aria-label={t("stepsTitle", { month })}>
+      {/* One grid for the six steps and the five arrows; each step spans the three rows (title, figure,
+          line) through a subgrid, so the figures stand on one line even where a title takes two. */}
+      <ol
+        className="grid"
+        style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr) 24px) minmax(0, 1fr)", gridTemplateRows: "auto auto auto" }}
+        aria-label={t("stepsTitle", { month })}
+      >
         {steps.map((s, i) => (
           <Fragment key={s.key}>
             {i > 0 && (
-              <li aria-hidden className="flex w-6 flex-none items-center justify-center" style={{ color: "var(--muted)" }}>
+              <li aria-hidden className="row-span-3 flex items-center justify-center" style={{ color: "var(--muted)" }}>
                 <ArrowRight className="size-[18px]" />
               </li>
             )}
             <li
-              className="min-w-0 flex-1 rounded-[14px] border px-3 py-3.5"
-              style={{ background: "var(--surface)", borderColor: "var(--line)" }}
+              className="row-span-3 grid min-w-0 grid-rows-subgrid rounded-[14px] border px-3 py-3.5"
+              style={{ background: "var(--card)", borderColor: "var(--line)" }}
               data-testid={`wages-step-${s.key}`}
             >
-              <p className="flex items-center gap-2 text-step-3 font-semibold" style={{ color: "var(--ink)" }}>
+              <p className="flex items-start gap-2 text-step-3 font-semibold" style={{ color: "var(--ink)" }}>
                 <span
                   aria-hidden
                   className="inline-flex size-[22px] flex-none items-center justify-center rounded-full text-step-1 font-semibold"
-                  style={{ background: "var(--ink)", color: "var(--bg)" }}
+                  style={{ background: "var(--ink)", color: "var(--paper)" }}
                 >
                   {i + 1}
                 </span>
                 <span className="min-w-0">{s.title}</span>
               </p>
-              {s.value && (
-                <p className="num mt-1.5 text-step-4 font-semibold whitespace-nowrap" style={{ color: "var(--ink)" }}>
-                  {s.value}
-                </p>
-              )}
+              <p className="num mt-1.5 text-step-4 font-semibold whitespace-nowrap" style={{ color: "var(--ink)" }}>
+                {s.value}
+              </p>
               <p className="mt-0.5 text-step-1" style={{ color: "var(--muted)" }}>
                 {s.sub}
               </p>
@@ -212,7 +216,9 @@ function WagesTable({
       ? t("why", { amount: formatMoney(table.totals.overpaid), months: table.overpaidMonths.map((m) => m.label).join(", ") })
       : "";
   const th = "pb-2 pl-2.5 text-right align-bottom text-step-1 font-medium";
+  const thLeft = "pb-2 text-left align-bottom text-step-1 font-medium";
   const td = "num py-2.5 pl-2.5 text-right align-top whitespace-nowrap";
+  const tdLeft = "num py-2.5 text-left align-top whitespace-nowrap";
   return (
     <div>
       <table className="w-full table-fixed border-collapse text-step-2" data-testid="wages-table">
@@ -226,17 +232,17 @@ function WagesTable({
         </colgroup>
         <thead>
           <tr className="border-b" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
-            <th scope="col" className={`${th} pl-0 text-left`}>{t("table.month")}</th>
+            <th scope="col" className={thLeft}>{t("table.month")}</th>
             <th scope="col" className={th}>{t("table.earned")}</th>
             <th scope="col" className={th}>{t("table.paid")}</th>
             <th scope="col" className={th}>{t("table.owed")}</th>
-            <th scope="col" className={`${th} pl-6 text-left`}>{t("table.state")}</th>
+            <th scope="col" className={`${thLeft} pl-6`}>{t("table.state")}</th>
           </tr>
         </thead>
         <tbody style={{ color: "var(--ink)" }}>
           {table.months.map((m) => (
             <tr key={m.month} className="border-b" style={{ borderColor: "var(--line)" }} data-testid="wages-month">
-              <td className={`${td} pl-0 text-left`}>
+              <td className={tdLeft}>
                 <span className="inline-flex items-center gap-1">
                   {m.label}
                   {m.closed && (
@@ -254,7 +260,7 @@ function WagesTable({
             </tr>
           ))}
           <tr className="font-semibold" data-testid="wages-total">
-            <td className={`${td} pl-0 text-left`}>{t("total")}</td>
+            <td className={tdLeft}>{t("total")}</td>
             <td className={td}>{formatMoney(table.totals.earned)}</td>
             <td className={td}>{formatMoney(table.totals.paid)}</td>
             <td className={td}>{formatMoney(table.totals.owed)}</td>

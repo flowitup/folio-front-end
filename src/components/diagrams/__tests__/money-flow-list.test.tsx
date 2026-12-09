@@ -57,6 +57,28 @@ const SPENT = {
 };
 
 const text = (el: HTMLElement) => (el.textContent ?? "").replace(/\s+/g, " ");
+/** The identity block's printed lines, one per paragraph, in order. */
+const lines = (el: HTMLElement) => Array.from(el.querySelectorAll("p")).map((p) => text(p).trim());
+
+/** Vitry with the six fields of `a1f1291` + `f6cded4` (live on :5100 at 00:41Z). */
+const VITRY6: MoneyFlow = {
+  ...VITRY,
+  purse_in: { company: "93061.68", personal: "5184.60" },
+  spent_by_type: {
+    labor: { total: "65802.50", count: 42 },
+    materials_services: { total: "28729.20", count: 47 },
+    others: { total: "192.60", count: 4 },
+  },
+  credit_notes: { total: "-94.80", count: 1 },
+  cash_advanced_count: 2,
+  company_spent_with_cash: "88578.50",
+  as_of: "2026-12-09",
+};
+const SPENT6 = {
+  company: { ...purse([62202.5, 41], [25283.4, 38], [192.6, 4]), total: 87678.5, count: 83 },
+  personal: { ...purse([3600, 1], [1584.6, 3], [0, 0]), total: 5184.6, count: 4 },
+  unassigned: { ...purse([0, 0], [1861.2, 6], [0, 0]), total: 1861.2, count: 6, credit_notes: { total: -94.8, count: 1 } },
+};
 
 function ok(flow: MoneyFlow, spent: typeof SPENT = SPENT) {
   const model = buildMoneyFlow(flow, spent);
@@ -76,9 +98,35 @@ describe("MoneyFlowList (S3-WEB-19 money flow, list form; C8, C9, W3-2)", () => 
     expect(text(screen.getByTestId("money-flow-row-none-materials_services"))).toContain("6 khoản · khoản chi chưa ghi quỹ nào");
     expect(screen.queryByTestId("money-flow-row-personal-others")).toBeNull();
     expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
-    expect(text(screen.getByTestId("money-flow-identity"))).toMatch(
-      /98\s246,28\s€ vào quỹ \+ 1\s861,20\s€ chi không thuộc quỹ nào = 94\s724,30\s€ đã chi \+ 900,00\s€ tiền mặt ứng trước \+ 4\s483,18\s€ còn trong quỹ công ty\./
-    );
+    expect(lines(screen.getByTestId("money-flow-identity"))).toEqual([
+      "98 246,28 € vào quỹ + 1 861,20 € chi không thuộc quỹ nào",
+      "= 94 724,30 € đã chi",
+      "+ 900,00 € tiền mặt ứng trước + 4 483,18 € còn trong quỹ công ty.",
+    ]);
+    // No `credit_notes` served by this API: no line under "đã chi" (W5-11).
+    expect(screen.queryByTestId("money-flow-credit-notes")).toBeNull();
+  });
+
+  it("prints the cash advances' served count and, under 'đã chi', the served credit notes (PO W6-6, W5-11, D3 01:51Z)", () => {
+    render(<MoneyFlowList model={ok(VITRY6, SPENT6)} pending={PENDING} pendingFailed={false} />);
+    expect(text(screen.getByTestId("money-flow-row-company-cash_advanced"))).toContain("2 lần · chưa thành khoản chi");
+    expect(lines(screen.getByTestId("money-flow-identity"))).toEqual([
+      "98 246,28 € vào quỹ + 1 861,20 € chi không thuộc quỹ nào",
+      "= 94 724,30 € đã chi",
+      "= đã trừ 1 khoản trả hàng 94,80 €",
+      "+ 900,00 € tiền mặt ứng trước + 4 483,18 € còn trong quỹ công ty.",
+    ]);
+    // The "= " before it only lines it up under the figure: hidden from screen readers, not printed.
+    const notes = screen.getByTestId("money-flow-credit-notes");
+    expect(notes.querySelector('[aria-hidden="true"]')?.className).toContain("invisible");
+  });
+
+  it("prints no credit-note line when the server counts none (absent at 0, W5-11)", () => {
+    const none: MoneyFlow = { ...VITRY6, credit_notes: { total: "0.00", count: 0 } };
+    const spent = { ...SPENT6, unassigned: { ...SPENT6.unassigned, credit_notes: { total: 0, count: 0 } } };
+    render(<MoneyFlowList model={ok(none, spent)} pending={PENDING} pendingFailed={false} />);
+    expect(screen.queryByTestId("money-flow-credit-notes")).toBeNull();
+    expect(lines(screen.getByTestId("money-flow-identity"))).toHaveLength(3);
   });
 
   it("prints the two waiting rows apart, each with its own count, never added (Chờ hoàn tiền)", () => {
@@ -107,6 +155,9 @@ describe("MoneyFlowList (S3-WEB-19 money flow, list form; C8, C9, W3-2)", () => 
     expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
     expect(screen.getByTestId("money-flow-pending-error").textContent).toBe("Không tải được");
     expect(text(screen.getByTestId("money-flow-row-below-zero"))).toMatch(/53\s878,77\s€/);
-    expect(text(screen.getByTestId("money-flow-identity"))).toMatch(/\+ 53\s878,77\s€ quỹ công ty đang âm = 95\s541,42\s€ đã chi\./);
+    expect(lines(screen.getByTestId("money-flow-identity"))).toEqual([
+      "39 845,13 € vào quỹ + 1 817,52 € chi không thuộc quỹ nào + 53 878,77 € quỹ công ty đang âm",
+      "= 95 541,42 € đã chi.",
+    ]);
   });
 });

@@ -16,7 +16,14 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Building2, Info, Landmark } from "lucide-react";
-import type { FlowRow, MoneyFlowRows, OutflowKey, PendingRefunds, Purse } from "@/lib/diagrams/money-flow";
+import type {
+  FlowRow,
+  IdentityKey,
+  MoneyFlowRows,
+  OutflowKey,
+  PendingRefunds,
+  Purse,
+} from "@/lib/diagrams/money-flow";
 import { formatCurrency } from "@/lib/utils/formatters";
 
 type T = ReturnType<typeof useTranslations>;
@@ -32,10 +39,20 @@ interface LinkRow {
   amount: number;
 }
 
-function outflowDetail(t: T, purse: Purse | "none", row: FlowRow<OutflowKey>): string | undefined {
+/** `cashCount`: the served `cash_advanced_count` (null on an API without it, then the words alone; PO W6-6). */
+function outflowDetail(
+  t: T,
+  purse: Purse | "none",
+  row: FlowRow<OutflowKey>,
+  cashCount: number | null
+): string | undefined {
   if (purse === "none") return row.count != null ? t("detail.unassigned", { count: row.count }) : undefined;
   if (row.key === "labor" && purse === "company") return t("detail.labor");
-  if (row.key === "cash_advanced") return t("detail.cash_advanced");
+  if (row.key === "cash_advanced") {
+    return cashCount != null
+      ? `${t("detail.times", { count: cashCount })} · ${t("detail.cash_advanced")}`
+      : t("detail.cash_advanced");
+  }
   if (row.key === "company_left") return t("detail.company_left");
   return undefined;
 }
@@ -74,7 +91,7 @@ function linkRows(t: T, model: MoneyFlowRows): LinkRow[] {
         testId: `money-flow-row-${p}-${row.key}`,
         from: purse(p),
         to: t(`row.${row.key}`),
-        detail: outflowDetail(t, p, row),
+        detail: outflowDetail(t, p, row, model.nodes?.cashAdvancedCount ?? null),
         amount: row.amount,
       })
     );
@@ -157,7 +174,7 @@ export function MoneyFlowList({
 }
 
 /** "Dạng bảng" (from 1 000 px): one row per link, Từ / Đến / Số tiền, the detail under "Đến". */
-export function MoneyFlowTable({ model }: { model: MoneyFlowRows }) {
+export function MoneyFlowTable({ model, withPicture = false }: { model: MoneyFlowRows; withPicture?: boolean }) {
   const t = useTranslations("diagrams.moneyFlow");
   const rows = linkRows(t, model);
   return (
@@ -165,6 +182,12 @@ export function MoneyFlowTable({ model }: { model: MoneyFlowRows }) {
       <h2 className="text-step-3 font-semibold" style={{ color: "var(--ink)" }}>
         {t("list")}
       </h2>
+      {/* PO W6-6: the drawn line under "Dạng bảng", only where the picture is drawn over it. */}
+      {withPicture && (
+        <p className="text-sm" style={{ color: "var(--muted)" }} data-testid="money-flow-table-note">
+          {t("tableNote")}
+        </p>
+      )}
       <table className="w-full border-collapse text-left">
         <thead>
           <tr className="border-b text-sm" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
@@ -316,16 +339,35 @@ export function MoneyFlowPending({
 /** "Cộng lại khớp từng xu": the server's own parts, as it sent them; shown only when it says `balanced`. */
 export function MoneyFlowIdentity({ model }: { model: MoneyFlowRows }) {
   const t = useTranslations("diagrams.moneyFlow");
+  const term = (p: FlowRow<IdentityKey>) => t(`identity.${p.key}`, { amount: formatCurrency(p.amount) });
+  // `spent` is always the first term on the right (buildMoneyFlow); the rest follows on its own line.
+  const [spent, ...rest] = model.identity.right;
+  // W5-11, placed by D3 (01:51Z): under the "đã chi" figure, the served `credit_notes` count and amount
+  // (served zero or below, printed without its sign: "đã trừ" says it is taken off); absent at 0.
+  const notes = model.nodes?.creditNotes;
+  const showNotes = notes != null && notes.count > 0 && Math.round(notes.amount * 100) !== 0;
   return (
     <section className="folio-card space-y-1 p-4" data-testid="money-flow-identity">
       <h2 className="text-step-3 font-semibold" style={{ color: "var(--ink)" }}>
         {t("sections.identity")}
       </h2>
-      <p style={{ color: "var(--muted)" }}>
-        {model.identity.left.map((p) => t(`identity.${p.key}`, { amount: formatCurrency(p.amount) })).join(" + ")}
-        {" = "}
-        {model.identity.right.map((p) => t(`identity.${p.key}`, { amount: formatCurrency(p.amount) })).join(" + ")}.
-      </p>
+      <div style={{ color: "var(--muted)" }}>
+        <p>{model.identity.left.map(term).join(" + ")}</p>
+        <p>
+          {"= "}
+          {spent ? term(spent) : null}
+          {rest.length === 0 ? "." : null}
+        </p>
+        {showNotes && (
+          <p className="text-sm" data-testid="money-flow-credit-notes">
+            <span aria-hidden="true" className="invisible">
+              {"= "}
+            </span>
+            {t("identity.credit_notes", { count: notes.count, amount: formatCurrency(Math.abs(notes.amount)) })}
+          </p>
+        )}
+        {rest.length > 0 && <p>{`+ ${rest.map(term).join(" + ")}.`}</p>}
+      </div>
     </section>
   );
 }

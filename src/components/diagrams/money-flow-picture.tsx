@@ -155,3 +155,52 @@ export function MoneyFlowPicture({ model, site }: { model: MoneyFlowRows; site: 
     </div>
   );
 }
+
+/**
+ * PO W6-6, D3's drawn legend at the foot of "Dạng bảng" (money-flow-1280): what a ribbon's width means,
+ * then one colour key per target the picture draws, in its order; a target left out of the picture has
+ * no key (D3's money-flow-empty-purse-1280). Only where the picture is drawn.
+ */
+export function MoneyFlowLegend({ model }: { model: MoneyFlowRows }) {
+  const t = useTranslations("diagrams.moneyFlow");
+  const layout = layoutMoneyFlow(model);
+  if (!layout) return null;
+  return (
+    <div
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm"
+      style={{ color: "var(--muted)" }}
+      data-testid="money-flow-legend"
+    >
+      <span>{t("legend.scale")}</span>
+      {layout.targets.map((target) => (
+        <span key={target.key} className="inline-flex items-center gap-2" data-legend={target.key}>
+          <span
+            aria-hidden="true"
+            className="inline-block h-3 w-3 rounded-sm"
+            style={{
+              background: TONE[target.key].fill,
+              border:
+                target.key === "company_left" || target.key === "personal_left"
+                  ? "1px solid var(--line-strong)"
+                  : undefined,
+            }}
+          />
+          {t(`row.${target.key}`)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** PO W6-6, D3's drawn box beside "Cộng lại khớp từng xu" (money-flow-1280): how to read the three columns. */
+export function MoneyFlowReadHow() {
+  const t = useTranslations("diagrams.moneyFlow");
+  return (
+    <section className="folio-card space-y-1 p-4" data-testid="money-flow-read-how">
+      <h2 className="text-step-3 font-semibold" style={{ color: "var(--ink)" }}>
+        {t("readHow.title")}
+      </h2>
+      <p style={{ color: "var(--muted)" }}>{t("readHow.text")}</p>
+    </section>
+  );
+}

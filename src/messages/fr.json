@@ -3989,7 +3989,8 @@
         "spent": "{amount} dépensés",
         "cash_advanced": "{amount} d'avances en espèces",
         "company_left": "{amount} restant dans la caisse entreprise",
-        "personal_left": "{amount} restant dans la caisse perso"
+        "personal_left": "{amount} restant dans la caisse perso",
+        "credit_notes": "{count, plural, one {# avoir déduit} other {# avoirs déduits}} {amount}"
       },
       "subtitle": "{site} · depuis le début du chantier jusqu’au {date} · unité : euro",
       "table": {
@@ -4006,6 +4007,14 @@
         "unassigned": "{amount} · {count, plural, one {# dépense} other {# dépenses}}",
         "unassignedNote": "aucune entrée : dépenses sans caisse",
         "intoPersonal": "versé dans la caisse perso"
+      },
+      "tableNote": "Les mêmes flux que le schéma.",
+      "legend": {
+        "scale": "Épaisseur du ruban = montant, le plus fin garde 2 px"
+      },
+      "readHow": {
+        "title": "Comment lire",
+        "text": "À gauche : d’où vient l’argent des caisses. Au milieu : par quelle caisse il est dépensé. À droite : où va l’argent."
       }
     }
   },

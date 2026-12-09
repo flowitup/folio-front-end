@@ -134,8 +134,12 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     expect(text(screen.getByTestId("money-flow-in-releases"))).toMatch(/Giải ngânQuỹ cá nhân1 lần1\s500,00\s€/);
     expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
     expect(text(screen.getByTestId("money-flow-pending-company"))).toMatch(/^Chờ công ty hoàn 1\s584,60\s€ · 3 khoản · công ty còn nợ người đã chi$/);
-    expect(text(screen.getByTestId("money-flow-identity"))).toMatch(/= 94\s724,30\s€ đã chi \+ 900,00\s€ tiền mặt ứng trước/);
+    expect(text(screen.getByTestId("money-flow-identity"))).toMatch(/= 94\s724,30\s€ đã chi\+ 900,00\s€ tiền mặt ứng trước/);
     expect(screen.queryByTestId("money-flow-list")).toBeNull();
+    // No picture on this API: none of the picture's own texts (PO W6-6).
+    expect(screen.queryByTestId("money-flow-table-note")).toBeNull();
+    expect(screen.queryByTestId("money-flow-legend")).toBeNull();
+    expect(screen.queryByTestId("money-flow-read-how")).toBeNull();
   });
 
   it("prints the server's day (money_flow.as_of) in the heading once the answer is read, not the reader's clock", async () => {
@@ -157,11 +161,32 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     await waitFor(() => expect(screen.getByTestId("money-flow-picture")).toBeTruthy());
     expect(screen.getByTestId("money-flow-table")).toBeTruthy();
     expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
+    // PO W6-6: the drawn texts that go with the picture, as D3 drew them.
+    expect(screen.getByTestId("money-flow-table-note").textContent).toBe("Cùng các dòng tiền của hình.");
+    const legend = screen.getByTestId("money-flow-legend");
+    expect(legend.textContent).toMatch(/^Độ dày dải = số tiền, dải nhỏ nhất vẫn dày 2 px/);
+    expect(Array.from(legend.querySelectorAll("[data-legend]")).map((el) => el.getAttribute("data-legend"))).toEqual([
+      "labor",
+      "materials_services",
+      "others",
+      "cash_advanced",
+      "company_left",
+    ]);
+    expect(text(screen.getByTestId("money-flow-read-how"))).toBe(
+      "Đọc thế nàoTrái: tiền vào quỹ từ đâu. Giữa: chi qua quỹ nào. Phải: tiền đi đâu."
+    );
+    expect(text(screen.getByTestId("money-flow-row-company-cash_advanced"))).toContain("2 lần · chưa thành khoản chi");
+    expect(text(screen.getByTestId("money-flow-credit-notes"))).toBe("= đã trừ 1 khoản trả hàng 94,80 €");
     unmount();
     width = 862;
     render(<MoneyFlowDiagram projectId="p1" siteName="Nhà 5 – Vitry" />);
     await waitFor(() => expect(screen.getByTestId("money-flow-list")).toBeTruthy());
     expect(screen.queryByTestId("money-flow-picture")).toBeNull();
+    // The list form keeps the served count and the credit-note line, without the picture's texts.
+    expect(screen.queryByTestId("money-flow-legend")).toBeNull();
+    expect(screen.queryByTestId("money-flow-read-how")).toBeNull();
+    expect(screen.queryByTestId("money-flow-table-note")).toBeNull();
+    expect(text(screen.getByTestId("money-flow-credit-notes"))).toBe("= đã trừ 1 khoản trả hàng 94,80 €");
   });
 
   it("puts the one W3-2 sentence over Dạng bảng while the company purse is below zero, from 1 000 px only (Ivry)", async () => {
@@ -175,6 +200,9 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     );
     expect(text(screen.getByTestId("money-flow-in-bank_refunds"))).toMatch(/Ngân hàng hoàn chi phíQuỹ cá nhân1 lần273,00\s€/);
     expect(text(screen.getByTestId("money-flow-row-below-zero"))).toMatch(/Quỹ công ty đang âmQuỹ công ty53\s878,77\s€/);
+    expect(screen.queryByTestId("money-flow-legend")).toBeNull();
+    expect(screen.queryByTestId("money-flow-read-how")).toBeNull();
+    expect(screen.queryByTestId("money-flow-table-note")).toBeNull();
   });
 
   it("shows the list form below 1 000 px of content width, with no sentence (C9, W3-2; Ivry at 1024)", async () => {

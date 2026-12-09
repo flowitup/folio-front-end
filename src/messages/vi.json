@@ -3989,7 +3989,8 @@
         "spent": "{amount} đã chi",
         "cash_advanced": "{amount} tiền mặt ứng trước",
         "company_left": "{amount} còn trong quỹ công ty",
-        "personal_left": "{amount} còn trong quỹ cá nhân"
+        "personal_left": "{amount} còn trong quỹ cá nhân",
+        "credit_notes": "đã trừ {count} khoản trả hàng {amount}"
       },
       "subtitle": "{site} · từ đầu công trình đến {date} · đơn vị: euro",
       "table": {
@@ -4006,6 +4007,14 @@
         "unassigned": "{amount} · {count} khoản",
         "unassignedNote": "không có tiền vào: khoản chi chưa ghi quỹ nào",
         "intoPersonal": "ghi vào quỹ cá nhân"
+      },
+      "tableNote": "Cùng các dòng tiền của hình.",
+      "legend": {
+        "scale": "Độ dày dải = số tiền, dải nhỏ nhất vẫn dày 2 px"
+      },
+      "readHow": {
+        "title": "Đọc thế nào",
+        "text": "Trái: tiền vào quỹ từ đâu. Giữa: chi qua quỹ nào. Phải: tiền đi đâu."
       }
     }
   },

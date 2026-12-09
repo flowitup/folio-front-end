@@ -3989,7 +3989,8 @@
         "spent": "{amount} spent",
         "cash_advanced": "{amount} cash advanced",
         "company_left": "{amount} left in the company purse",
-        "personal_left": "{amount} left in the personal purse"
+        "personal_left": "{amount} left in the personal purse",
+        "credit_notes": "{count, plural, one {# credit note taken off} other {# credit notes taken off}} {amount}"
       },
       "subtitle": "{site} · from the start of the site to {date} · unit: euro",
       "table": {
@@ -4006,6 +4007,14 @@
         "unassigned": "{amount} · {count, plural, one {# expense} other {# expenses}}",
         "unassignedNote": "no money in: expenses in no purse",
         "intoPersonal": "recorded in the personal purse"
+      },
+      "tableNote": "The same flows as the diagram.",
+      "legend": {
+        "scale": "Ribbon width = amount; the thinnest is still 2 px wide"
+      },
+      "readHow": {
+        "title": "How to read it",
+        "text": "Left: where the purses’ money comes from. Middle: which purse it is spent through. Right: where the money goes."
       }
     }
   },

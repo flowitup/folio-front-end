@@ -24,7 +24,7 @@ import { fetchRefundableExpenses } from "@/lib/api/billing/refundable-invoices";
 import { buildMoneyFlow, buildPendingRefunds, type MoneyFlowRows, type PendingRefunds } from "@/lib/diagrams/money-flow";
 import { DiagramError, DiagramHeading, DiagramLoading } from "./diagram-shell";
 import { MoneyFlowBelowZeroNote, MoneyFlowIdentity, MoneyFlowList, MoneyFlowPending, MoneyFlowTable } from "./money-flow-list";
-import { MoneyFlowPicture } from "./money-flow-picture";
+import { MoneyFlowLegend, MoneyFlowPicture, MoneyFlowReadHow } from "./money-flow-picture";
 
 /** C9: the list form replaces the picture below this content width (CSS px of the diagram's box). */
 export const MONEY_FLOW_WIDE_MIN = 1000;
@@ -119,10 +119,19 @@ export function MoneyFlowDiagram({ projectId, siteName }: { projectId: string; s
             <div className="folio-card space-y-6 p-6">
               {/* W3-2: the sentence names the company purse below zero only; other cases without a picture have none. */}
               {model.companyBelowZero !== null && <MoneyFlowBelowZeroNote />}
-              <MoneyFlowTable model={model} />
+              <MoneyFlowTable model={model} withPicture={model.picture} />
               <MoneyFlowPending pending={pending} failed={pendingFailed} />
+              {/* PO W6-6: the legend and "Đọc thế nào" go with the picture only (D3's money-flow-1280). */}
+              {model.picture && <MoneyFlowLegend model={model} />}
             </div>
-            <MoneyFlowIdentity model={model} />
+            {model.picture ? (
+              <div className="grid grid-cols-2 gap-4">
+                <MoneyFlowReadHow />
+                <MoneyFlowIdentity model={model} />
+              </div>
+            ) : (
+              <MoneyFlowIdentity model={model} />
+            )}
           </div>
         ) : (
           <MoneyFlowList model={model} pending={pending} pendingFailed={pendingFailed} />

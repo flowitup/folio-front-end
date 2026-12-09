@@ -437,6 +437,7 @@ export default function DashboardPage() {
           setScope("project");
         }}
         canView={isCompanyAdmin(user?.companies, activeCompanyId, user?.permissions)}
+        laborHref={selectedProject?.company_id === activeCompanyId ? laborHref : null}
       />
     );
   }

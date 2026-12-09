@@ -4205,6 +4205,14 @@
       "backToSite": "Back to the site overview",
       "offline": "Could not load: no network",
       "wagesCaption": "{shown} of {total} workers · one worker on several sites is added up."
+    },
+    "wages": {
+      "title": "Unpaid wages",
+      "sub": "Unit: euro · by site and month · as of {date}",
+      "openLabor": "Open Labour",
+      "legendMonth": "Month {month}",
+      "rowMonthFirst": "Month {month}: {amount}",
+      "rowMonth": "month {month}: {amount}"
     }
   }
 }

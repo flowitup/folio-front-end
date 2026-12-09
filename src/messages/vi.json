@@ -4205,6 +4205,14 @@
       "backToSite": "Về Tổng quan công trình",
       "offline": "Không tải được vì mất mạng",
       "wagesCaption": "{shown} trên {total} thợ · cùng một thợ ở nhiều công trình được cộng lại."
+    },
+    "wages": {
+      "title": "Lương chưa trả",
+      "sub": "Đơn vị: euro · theo công trình và tháng · đến {date}",
+      "openLabor": "Mở Nhân công",
+      "legendMonth": "Tháng {month}",
+      "rowMonthFirst": "Tháng {month}: {amount}",
+      "rowMonth": "tháng {month}: {amount}"
     }
   }
 }

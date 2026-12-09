@@ -6,9 +6,10 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import enMessages from "@/messages/en.json";
 import type { Project } from "@/types/project";
-import { getCompanyOverview } from "@/lib/api/company-overview-api";
+import { getCompanyOverview, type CompanyOverviewResponse } from "@/lib/api/company-overview-api";
+import { wagesAnswer } from "@/lib/dashboard/__tests__/company-wages-fixture";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
-import { fetchLaborMonthClosures, fetchLaborMonthlySummary } from "@/lib/api/labor";
+import { fetchLaborMonthClosures, fetchLaborMonthlySummary, fetchLaborPaymentsSummary } from "@/lib/api/labor";
 import DashboardPage from "../page";
 
 vi.mock("@/lib/api/invoice-api", () => ({
@@ -67,23 +68,22 @@ describe("DashboardPage — company scope", () => {
 
     expect(await screen.findByTestId("company-overview")).toBeInTheDocument();
     expect(window.localStorage.getItem("folio.overview.scope")).toBe("company");
-    expect(await within(screen.getByTestId("company-wages")).findByText("Ân")).toBeInTheDocument();
+    expect(await screen.findByTestId("company-wages-by-site")).toBeInTheDocument();
 
     fireEvent.click(within(screen.getByTestId("overview-scope-toggle")).getByRole("button", { name: "Project" }));
     expect(window.localStorage.getItem("folio.overview.scope")).toBe("project");
     expect(screen.queryByTestId("company-overview")).toBeNull();
   });
 
-  it("takes out what sprint-3 po.md §17.5 says leaves the page, and keeps the type chart and the wages list", async () => {
+  it("takes out what sprint-3 po.md §17.5 says leaves the page, and keeps the type chart and the wages by site", async () => {
     window.localStorage.setItem("folio.overview.scope", "company");
     renderDashboard();
     await screen.findByTestId("company-overview");
-    // Kept: the page top from one answer, "Chi tiêu hàng tháng theo loại", today's wages list.
+    // Kept: the page top from one answer, "Chi tiêu hàng tháng theo loại", "Lương chưa trả" by site and month.
     await waitFor(() => expect(getCompanyOverview).toHaveBeenCalledWith("c-1"));
     expect(within(screen.getByTestId("company-charts")).getByTestId("overview-type-minis")).toBeInTheDocument();
-    expect(await within(screen.getByTestId("company-wages")).findByText("Ân")).toBeInTheDocument();
-    // In this order, top to bottom: the page top, the type chart, the wages list.
-    const [top, charts, wages] = ["company-overview-a", "company-charts", "company-wages"].map((id) => screen.getByTestId(id));
+    // In this order, top to bottom: the page top, the type chart, the wages by site and month.
+    const [top, charts, wages] = ["company-overview-a", "company-charts", "company-wages-by-site"].map((id) => screen.getByTestId(id));
     expect(top.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(charts.compareDocumentPosition(wages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Gone: the ink band and its tiles ("Tổng công" with the days), the footnote,
@@ -98,13 +98,22 @@ describe("DashboardPage — company scope", () => {
       "company-project-card",
       "company-project-closed",
       "company-attention",
+      // PO W6-16 (1): the wages list added up in the browser, its month, caption, "Xem cả" and partial line.
+      "company-wages",
+      "company-wages-month",
+      "company-wages-caption",
+      "company-wage-track",
     ]) {
       expect(screen.queryByTestId(id)).toBeNull();
     }
     expect(screen.queryByText("Days & wages:")).toBeNull();
     expect(screen.queryByText("Days & wages, last 6 months")).toBeNull();
-    // The fetch only the closed-month chip used is not made any more.
+    // The fetch only the closed-month chip used is not made any more, nor the per-site
+    // labor answers the browser-made list added up (W6-16 (1)).
     expect(fetchLaborMonthClosures).not.toHaveBeenCalled();
+    expect(fetchLaborMonthlySummary).not.toHaveBeenCalled();
+    expect(fetchLaborPaymentsSummary).not.toHaveBeenCalled();
+    expect(screen.queryByText("Wages to pay")).toBeNull();
   });
 
   it("opens on the company view when it was the last choice", async () => {
@@ -183,8 +192,8 @@ describe("DashboardPage — company scope", () => {
       expect(await screen.findByTestId("company-overview")).toBeInTheDocument();
       // One administered company: no company picker, and the other company's site is not added up.
       expect(screen.queryByRole("combobox", { name: "Company" })).toBeNull();
-      await waitFor(() => expect(fetchLaborMonthlySummary).toHaveBeenCalledTimes(2));
-      expect(vi.mocked(fetchLaborMonthlySummary).mock.calls.map((c) => c[0]).sort()).toEqual(["p-1", "p-2"]);
+      await waitFor(() => expect(getCompanyOverview).toHaveBeenCalledWith("c-1"));
+      expect(getCompanyOverview).not.toHaveBeenCalledWith("c-2");
       // The type chart reads the two sites of this company (the site view may also read its own site).
       expect(new Set(vi.mocked(fetchInvoicesWithMeta).mock.calls.map((c) => c[0]))).toEqual(new Set(["p-1", "p-2"]));
     } finally {
@@ -192,28 +201,24 @@ describe("DashboardPage — company scope", () => {
     }
   });
 
-  it("names the month of the wages list now that the month select is gone", async () => {
+  it("prints 'Lương chưa trả' by site and month from the one answer", async () => {
+    vi.mocked(getCompanyOverview).mockResolvedValueOnce(wagesAnswer as unknown as CompanyOverviewResponse);
     renderDashboard();
-    const wages = await screen.findByTestId("company-wages");
-    // July 2026: Ân worked 5 days (500 €) on each site, nothing paid yet; the only month with labor.
-    expect(within(wages).getByTestId("company-wages-month")).toHaveTextContent("July 2026");
-    // Worker line: days and what was paid, not days alone.
-    expect(await within(wages).findByText(/10 days · paid 0,00 €/)).toBeInTheDocument();
-    expect(wages.textContent).toMatch(/1\s000,00\s€/);
-    // Each worker's bar has its own full-width row: the tracks compare.
-    for (const track of within(wages).getAllByTestId("company-wage-track")) {
-      expect(track.parentElement!.className).toContain("flex-col");
-    }
-    // PO W6-8 (a): the caption of D1's drawing, both counts from the list (Ân on two sites is one worker).
-    expect(within(wages).getByTestId("company-wages-caption")).toHaveTextContent("1 of 1 workers · one worker on several sites is added up.");
-    expect(screen.queryByTestId("company-wages-partial")).toBeNull();
+    await vi.waitFor(() => expect(screen.getByTestId("company-wages-by-site").querySelectorAll("[data-wages-site]").length).toBeGreaterThan(0));
+    const wages = screen.getByTestId("company-wages-by-site");
+    expect(wages.querySelectorAll("[data-wages-site]")).toHaveLength(8);
+    // "Mở Nhân công": the Nhân công page of the site open in the sidebar, which is of this company.
+    expect(within(wages).getByRole("link", { name: "Open Labour" })).toHaveAttribute("href", "/en/projects/p-1/labor");
+    // Nothing added up in the browser: no labor answer is read for the page.
+    expect(fetchLaborMonthlySummary).not.toHaveBeenCalled();
   });
 
-  it("says when a site's labor could not be read, instead of counting it as nothing", async () => {
-    vi.mocked(fetchLaborMonthlySummary).mockRejectedValueOnce(new Error("500"));
+  it("shows no wages block when the answer could not be read (the page top says so)", async () => {
+    vi.mocked(getCompanyOverview).mockRejectedValueOnce(new Error("503"));
     renderDashboard();
-    const partial = await screen.findByTestId("company-wages-partial");
-    expect(partial).toHaveTextContent("1");
+    expect(await screen.findByTestId("company-overview-error")).toBeInTheDocument();
+    // The page hears of the failure in an effect after the top's render.
+    await waitFor(() => expect(screen.queryByTestId("company-wages-by-site")).toBeNull());
   });
 
   it("keeps one chart on the company view: spend by type", async () => {

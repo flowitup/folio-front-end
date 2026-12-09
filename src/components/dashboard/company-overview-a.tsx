@@ -5,9 +5,9 @@
  * `GET /companies/<id>/overview` (hero, the four tiles, table "Các công
  * trình"), with its states and roles (design/company-overview, States, Roles).
  *
- * Not mounted yet: the page swaps to it whole in one commit (tl-plan §5).
  * The page gives it `key={companyId}`, so another company starts from the
- * grey blocks again.
+ * grey blocks again, and reads the answer through `onAnswer` ("Lương chưa
+ * trả" by site and month), so the route is asked once.
  */
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -33,6 +33,8 @@ export interface CompanyOverviewAProps {
   onOpenSite?: (siteId: string) => void;
   /** Where today's "Chi bằng tiền cá nhân" tile leads (B13). */
   personalHref?: string;
+  /** The answer once read (null while loading or failed, `failed` then true): the page's wages block reads it. */
+  onAnswer?: (answer: CompanyOverviewResponse | null, failed: boolean) => void;
 }
 
 type Load =
@@ -40,7 +42,7 @@ type Load =
   | { kind: "ready"; answer: CompanyOverviewResponse }
   | { kind: "error"; offline: boolean };
 
-export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref }: CompanyOverviewAProps) {
+export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHref, onOpenSite, personalHref, onAnswer }: CompanyOverviewAProps) {
   const t = useTranslations("companyTable.page");
   const tState = useTranslations("dashboard.companyFunds");
   const locale = useLocale();
@@ -70,6 +72,12 @@ export function CompanyOverviewA({ companyId, canView, siteOverviewHref, siteHre
   };
 
   const answer = state.kind === "ready" ? state.answer : null;
+  const failed = state.kind === "error";
+  useEffect(() => {
+    onAnswer?.(answer, failed);
+    // Only when the answer changes: the page passes a new callback on each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [answer, failed]);
   const tiles = useMemo(() => (answer ? companyTiles(answer) : null), [answer]);
   const sites = useMemo(() => (answer ? companySites(answer, locale) : null), [answer, locale]);
 

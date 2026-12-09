@@ -731,6 +731,8 @@ describe("DashboardPage — the site blocks are mounted (S3-WEB-18)", () => {
     await screen.findByTestId("site-blocks-mount");
     expect(lastProps()).toEqual({
       projectId: "p-1",
+      // The site's name, for the context line of block 1's (i) "Lương chưa trả".
+      siteName: "Villa",
       canViewBudget: true,
       canViewLabor: true,
       canViewClientInvoices: true,

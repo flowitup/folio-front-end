@@ -11,6 +11,9 @@
  * đã trả …." and, when the two do not subtract to what is owed, the reason
  * (the money overpaid in a month is never set off against another month).
  * Earned minus paid is never printed. Every amount is a server string.
+ * BE's (i) "Lương chưa trả" (S3-WEB-20 piece 1) ends "Cộng {n} tháng · còn
+ * nợ": it reads the block's own answer, its result is the footer's amount as
+ * printed, and it opens against the footer row.
  *
  * States (§17.2 rule 8): a grey block of the final size while loading,
  * "Không tải được" (or "… vì mất mạng") with "Thử lại" inside the card, the
@@ -22,11 +25,13 @@ import { useTranslations } from "next-intl";
 import { ArrowRight, Check, HandCoins, Lock } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { ErrorState } from "@/components/ui/error-state";
+import { LaborUnpaidExplainer } from "@/components/explainer/labor-unpaid-explainer";
 import { ApiError } from "@/lib/api/http";
 import {
   buildWagesBlock,
   fetchClosedMonths,
   fetchLaborByMonth,
+  type LaborByMonthResponse,
   type WagesBlockView,
   type WagesMonthView,
 } from "@/lib/dashboard/site-blocks";
@@ -35,17 +40,19 @@ import { cn } from "@/lib/utils";
 
 type State =
   | { kind: "loading" }
-  | { kind: "ready"; view: WagesBlockView; closedKnown: boolean }
+  | { kind: "ready"; view: WagesBlockView; closedKnown: boolean; data: LaborByMonthResponse }
   | { kind: "error"; offline: boolean }
   | { kind: "absent" };
 
 export interface WagesByMonthBlockProps {
   projectId: string;
+  /** The site's name, for the context line of the (i) "Lương chưa trả". */
+  siteName?: string | null;
   /** Called once when the block has nothing to show to this caller (403, or no month table). */
   onAbsent?: () => void;
 }
 
-export function WagesByMonthBlock({ projectId, onAbsent }: WagesByMonthBlockProps) {
+export function WagesByMonthBlock({ projectId, siteName = null, onAbsent }: WagesByMonthBlockProps) {
   const [state, setState] = React.useState<State>({ kind: "loading" });
   const onAbsentRef = React.useRef(onAbsent);
   React.useEffect(() => {
@@ -66,7 +73,7 @@ export function WagesByMonthBlock({ projectId, onAbsent }: WagesByMonthBlockProp
         onAbsentRef.current?.();
         return;
       }
-      setState({ kind: "ready", view, closedKnown: closed !== null });
+      setState({ kind: "ready", view, closedKnown: closed !== null, data });
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) {
         setState({ kind: "absent" });
@@ -86,7 +93,18 @@ export function WagesByMonthBlock({ projectId, onAbsent }: WagesByMonthBlockProp
     <WagesCard projectId={projectId} view={state.kind === "ready" ? state.view : null}>
       {state.kind === "loading" ? <WagesLoading /> : null}
       {state.kind === "error" ? <WagesError offline={state.offline} onRetry={() => void load()} /> : null}
-      {state.kind === "ready" ? <WagesBody view={state.view} closedKnown={state.closedKnown} /> : null}
+      {state.kind === "ready" ? (
+        <WagesBody
+          view={state.view}
+          closedKnown={state.closedKnown}
+          unpaid={{
+            input: state.data,
+            siteName,
+            laborHref: `/projects/${projectId}/labor`,
+            onRetry: () => void load(),
+          }}
+        />
+      ) : null}
     </WagesCard>
   );
 }
@@ -156,8 +174,18 @@ function WagesError({ offline, onRetry }: { offline: boolean; onRetry: () => voi
   );
 }
 
-function WagesBody({ view, closedKnown }: { view: WagesBlockView; closedKnown: boolean }) {
+function WagesBody({
+  view,
+  closedKnown,
+  unpaid,
+}: {
+  view: WagesBlockView;
+  closedKnown: boolean;
+  /** The (i) after "Cộng {n} tháng · còn nợ": the block's own answer; its result is the footer's amount as printed. */
+  unpaid?: { input: LaborByMonthResponse; siteName: string | null; laborHref: string; onRetry: () => void };
+}) {
   const t = useTranslations("siteBlocks.wages");
+  const totalRef = React.useRef<HTMLDivElement>(null);
   if (view.months.length === 0) {
     return (
       <p className="text-step-2 text-[var(--muted)]" data-testid="site-block-wages-empty">
@@ -169,6 +197,7 @@ function WagesBody({ view, closedKnown }: { view: WagesBlockView; closedKnown: b
     <Lock aria-hidden className="inline size-[calc(12px/var(--zoom-here))] align-[-0.1em] text-[var(--muted)]" />
   );
   const anyClosed = view.months.some((m) => m.closed);
+  const owed = formatMoney(view.totals.owed);
   const why =
     view.needsWhy && view.overpaidMonths.length > 0
       ? ` ${t("why", {
@@ -203,10 +232,17 @@ function WagesBody({ view, closedKnown }: { view: WagesBlockView; closedKnown: b
           <MonthRow key={m.month} month={m} asOf={view.asOf} />
         ))}
       </ol>
-      <div className="border-t border-[var(--line)] pt-[calc(8px/var(--zoom-here))]" data-testid="site-block-wages-total">
+      <div
+        ref={totalRef}
+        className="border-t border-[var(--line)] pt-[calc(8px/var(--zoom-here))]"
+        data-testid="site-block-wages-total"
+      >
         <p className="flex flex-wrap items-baseline justify-between gap-x-[calc(12px/var(--zoom-here))] text-step-2 font-semibold text-[var(--ink)]">
-          <span>{t("total", { count: view.months.length })}</span>
-          <span className="num whitespace-nowrap">{formatMoney(view.totals.owed)}</span>
+          <span className="inline-flex items-center gap-x-[calc(4px/var(--zoom-here))]">
+            <span>{t("total", { count: view.months.length })}</span>
+            {unpaid ? <LaborUnpaidExplainer {...unpaid} figure={owed} anchorRef={totalRef} /> : null}
+          </span>
+          <span className="num whitespace-nowrap">{owed}</span>
         </p>
         <p className="mt-[calc(2px/var(--zoom-here))] text-step-1 text-[var(--muted)]" data-testid="site-block-wages-why">
           {t("totalLine", { earned: formatMoney(view.totals.earned), paid: formatMoney(view.totals.paid) })}

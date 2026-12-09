@@ -239,6 +239,64 @@ describe("SiteBlocks heading and roles", () => {
   });
 });
 
+describe("BE's (i) \"Lương chưa trả\" in block 1 (S3-WEB-20 piece 1, step 5)", () => {
+  const NAME = "Số này tính thế nào: Lương chưa trả";
+
+  it("ends \"Cộng 4 tháng · còn nợ\"; its result is the footer's figure as printed, the site is named, the link is the block's", async () => {
+    mockByMonth.mockResolvedValue(VITRY);
+    renderVi(
+      <SiteBlocks
+        projectId="vitry"
+        siteName="Nhà 5 – Vitry"
+        canViewBudget={false}
+        canViewLabor
+        canViewClientInvoices={false}
+      />
+    );
+    const total = await screen.findByTestId("site-block-wages-total");
+    const trigger = within(total).getByRole("button", { name: NAME });
+    // In the label, right after its words; the amount stays at the row's end.
+    expect(plain(trigger.parentElement?.textContent)).toBe("Cộng 4 tháng · còn nợ");
+    const figure = plain(total.querySelector("p")?.lastElementChild?.textContent);
+    expect(figure).toBe("13 750,00 €");
+
+    await userEvent.click(trigger);
+    const dialog = screen.getByRole("dialog", { name: NAME });
+    expect(within(dialog).getByText("Nhà 5 – Vitry · đến 08/12/2026")).toBeTruthy();
+    expect(plain(within(dialog).getByTestId("labor-explainer-result-amount").textContent)).toBe(figure);
+    expect(plain(within(dialog).getByTestId("labor-explainer-part-month-2026-11").textContent)).toContain("8 717,50 €");
+    expect(plain(within(dialog).getByTestId("labor-explainer-part-month-2026-12").textContent)).toContain("5 032,50 €");
+    expect(plain(within(dialog).getByTestId("labor-explainer-not-in-sum").textContent)).toContain(
+      "09/2026 đã trả đủ. 10/2026 trả dư 500,00 €"
+    );
+    expect(within(dialog).getByTestId("labor-explainer-link-labor").getAttribute("href")).toBe("/projects/vitry/labor");
+    expect(mockByMonth).toHaveBeenCalledTimes(1);
+  });
+
+  it("is absent when nothing is owed, and while the block loads or cannot load", async () => {
+    mockByMonth.mockResolvedValue({
+      as_of: "2026-12-08",
+      by_month: [{ month: "2026-09", earned: "25212.50", paid: "25212.50", owed: "0.00", overpaid: "0.00" }],
+      totals: { earned: "25212.50", paid: "25212.50", owed: "0.00", overpaid: "0.00" },
+      total_owed: "0.00",
+    });
+    renderVi(<WagesByMonthBlock projectId="vitry" siteName="Nhà 5 – Vitry" />);
+    const total = await screen.findByTestId("site-block-wages-total");
+    expect(plain(total.textContent)).toContain("0,00 €");
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
+  });
+
+  it("is absent in the error state, and \"Thử lại\" brings it back with the block", async () => {
+    mockByMonth.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(VITRY);
+    renderVi(<WagesByMonthBlock projectId="vitry" />);
+    const retry = await screen.findByRole("button", { name: "Thử lại" });
+    expect(screen.queryByRole("button", { name: NAME })).toBeNull();
+    await userEvent.click(retry);
+    const total = await screen.findByTestId("site-block-wages-total");
+    expect(within(total).getByRole("button", { name: NAME })).toBeTruthy();
+  });
+});
+
 describe("buildWagesBlock (bars and flags)", () => {
   it("draws paid as the part of the month's wages that was paid, so an overpayment never hides a debt", () => {
     const view = buildWagesBlock({

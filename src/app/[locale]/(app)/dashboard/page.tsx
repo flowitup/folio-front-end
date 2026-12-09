@@ -529,6 +529,7 @@ export default function DashboardPage() {
       {projectId && (
         <SiteBlocks
           projectId={projectId}
+          siteName={selectedProject?.name ?? null}
           canViewBudget={canViewBudget}
           canViewLabor={canViewLabor}
           canViewClientInvoices={canViewClientInvoices}

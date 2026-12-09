@@ -21,6 +21,8 @@ import { WagesByMonthBlock } from "./wages-by-month-block";
 
 export interface SiteBlocksProps {
   projectId: string;
+  /** The site's name, for the context line of block 1's (i) "Lương chưa trả". */
+  siteName?: string | null;
   /** Sees the budget figures of the site (blocks 2 and 3, company administrator). */
   canViewBudget: boolean;
   /** Sees "Lương chưa trả" on the site page today (block 1). */
@@ -29,7 +31,13 @@ export interface SiteBlocksProps {
   canViewClientInvoices: boolean;
 }
 
-export function SiteBlocks({ projectId, canViewBudget, canViewLabor, canViewClientInvoices }: SiteBlocksProps) {
+export function SiteBlocks({
+  projectId,
+  siteName = null,
+  canViewBudget,
+  canViewLabor,
+  canViewClientInvoices,
+}: SiteBlocksProps) {
   const t = useTranslations("siteBlocks");
   const headingId = React.useId();
   const [wagesAbsent, setWagesAbsent] = React.useState(false);
@@ -56,7 +64,7 @@ export function SiteBlocks({ projectId, canViewBudget, canViewLabor, canViewClie
       </h2>
       {showWages || showClient ? (
         <div className="grid grid-cols-1 items-start gap-[calc(16px/var(--zoom-here))] @min-[60em]:grid-cols-2">
-          {showWages ? <WagesByMonthBlock key={projectId} projectId={projectId} onAbsent={onWagesAbsent} /> : null}
+          {showWages ? <WagesByMonthBlock key={projectId} projectId={projectId} siteName={siteName} onAbsent={onWagesAbsent} /> : null}
           {showClient ? (
             <ClientInvoicesBlock key={`client-${projectId}`} projectId={projectId} onAbsent={onClientAbsent} />
           ) : null}

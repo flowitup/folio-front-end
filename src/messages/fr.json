@@ -4090,7 +4090,13 @@
       "noneClosed": "Aucun mois n'est clôturé. Un mois clôturé porte ici un cadenas.",
       "someClosed": "Les mois avec un cadenas sont clôturés.",
       "closedMark": "clôturé",
-      "empty": "Aucun salaire sur ce chantier."
+      "empty": "Aucun salaire sur ce chantier.",
+      "list": {
+        "monthLine": "Acquis\u00a0{earned}\u00a0· payé\u00a0{paid}",
+        "owedCaption": "reste dû",
+        "total": "Total {count} mois",
+        "totalLineWhy": "Acquis\u00a0{earned}\u00a0· payé\u00a0{paid}. Le reste dû n'est pas l'acquis moins le payé : {amount} de trop-payé de {months} ne se reporte pas sur un autre mois."
+      }
     }
   },
   "dateField": {

@@ -4090,7 +4090,13 @@
       "noneClosed": "Chưa tháng nào được chốt. Khi một tháng được chốt, tháng đó có dấu khóa ở đây.",
       "someClosed": "Tháng có dấu khóa đã chốt.",
       "closedMark": "đã chốt",
-      "empty": "Chưa có lương nào trên công trình này."
+      "empty": "Chưa có lương nào trên công trình này.",
+      "list": {
+        "monthLine": "Phát\u00a0sinh\u00a0{earned}\u00a0· đã\u00a0trả\u00a0{paid}",
+        "owedCaption": "còn nợ",
+        "total": "Cộng {count} tháng",
+        "totalLineWhy": "Phát\u00a0sinh\u00a0{earned}\u00a0· đã\u00a0trả\u00a0{paid}. Còn nợ không bằng phát sinh trừ đã trả: {amount} trả dư của {months} không trừ vào tháng khác."
+      }
     }
   },
   "dateField": {

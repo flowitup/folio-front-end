@@ -7,11 +7,31 @@
  * "0,00 €"; "Không tải được" or "Không tải được vì mất mạng" with "Thử lại";
  * the owner's notes of the v2 images are not built, rule 1).
  */
-import type { ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils/formatters";
 import { parisDayKey } from "@/lib/utils/paris-day";
+
+/**
+ * The content width of an element in CSS px, followed as it changes (null until measured): the
+ * container rule of the list forms (C9) reads the diagram's own box, not the window.
+ */
+export function useContentWidth(): [(el: HTMLDivElement | null) => void, number | null] {
+  const [width, setWidth] = useState<number | null>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver !== "undefined") {
+      observer.current = new ResizeObserver(() => setWidth(el.clientWidth));
+      observer.current.observe(el);
+    }
+  }, []);
+  return [ref, width];
+}
 
 export function DiagramShell({ children }: { children: ReactNode }) {
   return (

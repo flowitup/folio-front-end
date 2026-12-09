@@ -34,6 +34,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DateField } from "@/components/ui/date-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DisabledReason } from "@/components/ui/disabled-reason";
@@ -439,13 +440,11 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
                         className="flex min-h-11 cursor-pointer items-center gap-3 py-2"
                         data-testid={`pay-month-row-${w.worker_id}`}
                       >
-                        <input
+                        <Checkbox
                           id={id}
-                          type="checkbox"
-                          className="h-5 w-5 shrink-0 cursor-pointer accent-[var(--ink)] disabled:cursor-default"
                           checked={isTicked}
                           disabled={pending}
-                          onChange={() => toggle(w.worker_id)}
+                          onCheckedChange={() => toggle(w.worker_id)}
                         />
                         <span
                           className="min-w-0 flex-1 break-words text-step-3 font-medium"

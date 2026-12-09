@@ -273,6 +273,27 @@ describe("PayMonth body", () => {
     expect(sent().expected.map((l) => l.worker_id)).toEqual(["w-lan"]);
   });
 
+  it("S3-WEB-22: each row's box is the shared checkbox; the worker's name ticks it; it waits while the post runs", async () => {
+    const post = deferred<PayMonthResponse>();
+    payMock.mockReturnValue(post.promise);
+    renderPayMonth();
+    const dialog = await openDialog();
+    const boxes = within(dialog).getAllByRole("checkbox");
+    boxes.forEach((b) => {
+      expect(b).toHaveAttribute("data-slot", "checkbox");
+      expect(b.tagName).toBe("BUTTON");
+    });
+    // The row is its label: a click on the name unticks and ticks again, once each.
+    fireEvent.click(within(within(dialog).getByTestId("pay-month-row-w-lan")).getByText(LAN.name));
+    expect(boxes[1]).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(within(within(dialog).getByTestId("pay-month-row-w-lan")).getByText(LAN.name));
+    expect(boxes[1]).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    await waitFor(() => boxes.forEach((b) => expect(b).toBeDisabled()));
+    post.resolve(answer(2, "1717.50"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+  });
+
   it("S3-WEB-23: a date text that is not a day cannot be paid; the day it reads is sent", async () => {
     payMock.mockResolvedValue(answer(2, "1717.50"));
     renderPayMonth();
@@ -482,7 +503,7 @@ describe("PayMonth key and answers", () => {
     expect(await within(dialog).findByTestId("pay-month-stale")).toHaveTextContent("labor.payMonth.stale");
     expect(text(within(dialog).getByTestId("pay-month-row-w-son"))).toContain(formatMoney("700.00"));
     const boxes = within(dialog).getAllByRole("checkbox");
-    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, false, true]);
+    expect(boxes.map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "false", "true"]);
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(2));
     expect(sent(1).idempotency_key).toBe(sent(0).idempotency_key);

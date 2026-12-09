@@ -37,6 +37,8 @@ export function ActivityDialog({
 }: ActivityDialogProps) {
   const t = useTranslations("labor");
   const [date, setDate] = useState("");
+  // The day this dialog opened on: "Hôm nay" and the grid's today agree with its first date (one today).
+  const [openedOn, setOpenedOn] = useState(() => toDateKey(new Date()));
   const [title, setTitle] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,13 +49,15 @@ export function ActivityDialog({
 
   useEffect(() => {
     if (!open) return;
+    const day = toDateKey(new Date());
+    setOpenedOn(day);
     if (editActivity) {
       setDate(editActivity.date);
       setTitle(editActivity.title);
     } else {
       // Local-time key — toISOString() is UTC and defaults to yesterday
       // for TZs ahead of UTC in the early hours.
-      setDate(initialDate ?? toDateKey(new Date()));
+      setDate(initialDate ?? day);
       setTitle("");
     }
     setError(null);
@@ -99,6 +103,7 @@ export function ActivityDialog({
               id="activity-date"
               value={date}
               onChange={setDate}
+              today={openedOn}
               disabled={isEdit}
               helpLine
               onInvalidChange={setDateInvalid}

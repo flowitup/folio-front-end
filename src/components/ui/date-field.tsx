@@ -57,7 +57,12 @@ export type DateFieldProps = {
   /** Inclusive bounds, "YYYY-MM-DD"; days outside are struck in the grid. */
   min?: string;
   max?: string;
-  /** The day the field calls today; default the Paris day (the business day). */
+  /**
+   * The day the field calls today ("Hôm nay", the grid's today, a max of today);
+   * default the Paris day (the business day). A caller with its own notion of
+   * today must pass it (a dialog that opens on the browser's day), so that its
+   * first date, "Hôm nay" and its last allowed day are one day (TL, 23:25Z).
+   */
   today?: string;
   disabled?: boolean;
   required?: boolean;

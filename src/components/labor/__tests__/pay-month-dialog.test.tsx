@@ -569,3 +569,28 @@ describe("PayMonth key and answers", () => {
     expect(await within(dialog).findByTestId("pay-month-list")).toBeInTheDocument();
   });
 });
+
+describe("PayMonth — one today (TL should-fix of 23:25Z, PO W4-7)", () => {
+  it("a UTC browser at 23:30Z: the first date, the grid's today and \"Hôm nay\" are the browser's day, not Paris'", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 on the 8th in the browser, already 00:30 on the 9th in Paris.
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    try {
+      renderPayMonth();
+      const dialog = await openDialog();
+      const date = within(dialog).getByTestId("pay-month-date") as HTMLInputElement;
+      expect(date.value).toBe("08/12/2026");
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "dateField.openCalendar" }));
+      expect(document.querySelector("[role=gridcell][data-today]")).toHaveAttribute("data-day", "2026-12-08");
+      fireEvent.click(screen.getByRole("button", { name: "dateField.today" }));
+      expect(date.value).toBe("08/12/2026");
+    } finally {
+      vi.useRealTimers();
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
+  });
+});

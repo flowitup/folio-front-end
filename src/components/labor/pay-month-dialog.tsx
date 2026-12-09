@@ -217,7 +217,10 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   const [lines, setLines] = useState<OwedWorker[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
-  const [issueDate, setIssueDate] = useState(todayKey);
+  // The day this dialog opened on (it mounts afresh on each opening): its first date,
+  // "Hôm nay" and the grid's today (one today).
+  const [openedOn] = useState(todayKey);
+  const [issueDate, setIssueDate] = useState(openedOn);
   const [methodId, setMethodId] = useState<string | null>(null);
   const [methodLabel, setMethodLabel] = useState<string | null>(null);
   const [methodsLoading, setMethodsLoading] = useState(Boolean(companyId));
@@ -510,6 +513,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
                 onChange={(next) => {
                   if (next) setIssueDate(next);
                 }}
+                today={openedOn}
                 className="h-auto py-1.5"
                 disabled={pending}
                 onInvalidChange={setDateInvalid}

@@ -105,6 +105,8 @@ export function RecordLaborPaymentDialog({
   const [workerId, setWorkerId] = useState<string | null>(null);
   const [workerName, setWorkerName] = useState<string>("");
   const [issueDate, setIssueDate] = useState(todayKey());
+  // The day this dialog opened on: its first date, "Hôm nay" and the grid's today (one today).
+  const [openedOn, setOpenedOn] = useState(todayKey);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState<string>("");
   // Typed by the user: a change of worker then keeps it instead of refilling.
@@ -145,7 +147,9 @@ export function RecordLaborPaymentDialog({
     const name = worker ? (worker.person_name ?? worker.name) : "";
     setWorkerId(worker?.id ?? null);
     setWorkerName(name);
-    setIssueDate(todayKey());
+    const day = todayKey();
+    setOpenedOn(day);
+    setIssueDate(day);
     setDescription(name ? `${name} — ${formatMonthYear(month, locale)}` : "");
     setAmountEdited(false);
     prefill(worker?.id ?? null);
@@ -295,6 +299,7 @@ export function RecordLaborPaymentDialog({
               id={dateFieldId}
               value={issueDate}
               onChange={setIssueDate}
+              today={openedOn}
               className="h-auto py-1.5"
               disabled={isSaving}
               helpLine

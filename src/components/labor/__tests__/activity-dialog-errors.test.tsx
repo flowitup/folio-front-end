@@ -64,6 +64,34 @@ describe("ActivityDialog — the date field (S3-WEB-23)", () => {
   });
 });
 
+describe("ActivityDialog — one today (TL should-fix of 23:25Z, PO W4-7)", () => {
+  it("a UTC browser at 23:30Z: the first date, the grid's today and \"Aujourd'hui\" are the browser's day, not Paris'", () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 on the 8th in the browser, already 00:30 on the 9th in Paris.
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    try {
+      render(
+        <NextIntlClientProvider locale="fr" messages={fr} timeZone="Europe/Paris">
+          <ActivityDialog open onOpenChange={vi.fn()} editActivity={null} onSave={vi.fn()} />
+        </NextIntlClientProvider>
+      );
+      const date = screen.getByLabelText(fr.labor.date) as HTMLInputElement;
+      expect(date.value).toBe("08/12/2026");
+
+      fireEvent.click(screen.getByRole("button", { name: fr.dateField.openCalendar }));
+      expect(document.querySelector("[role=gridcell][data-today]")).toHaveAttribute("data-day", "2026-12-08");
+      fireEvent.click(screen.getByRole("button", { name: fr.dateField.today }));
+      expect(date.value).toBe("08/12/2026");
+    } finally {
+      vi.useRealTimers();
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
+  });
+});
+
 describe("ActivityDialog — save failure", () => {
   it("shows the translated message for an API error", async () => {
     const onSave = vi.fn().mockRejectedValue(new ApiError("HTTP 400: BAD REQUEST", 400, { error: "ValidationError" }));

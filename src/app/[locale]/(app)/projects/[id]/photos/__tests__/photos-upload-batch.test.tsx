@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, waitFor } from "@testing-library/react";
+import { render, fireEvent, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { uploadProjectPhoto } from "@/lib/api/project-photo-blob";
 import { PhotosUpload } from "../photos-upload";
 
 vi.mock("@/lib/api/project-photo-blob", () => ({ uploadProjectPhoto: vi.fn() }));
 vi.mock("next-intl", () => ({
+  useLocale: () => "vi",
   useTranslations: (ns: string) => (key: string, values?: Record<string, unknown>) =>
     values ? `${ns}.${key}:${JSON.stringify(values)}` : `${ns}.${key}`,
 }));
@@ -45,6 +46,34 @@ describe("PhotosUpload batch validation", () => {
     expect(uploadProjectPhoto).not.toHaveBeenCalled();
   });
 
+  it("sends no batch while the date box holds a wrong text; the message takes the hint's place", async () => {
+    vi.mocked(uploadProjectPhoto).mockResolvedValue({ id: "p1" } as never);
+    const { container } = render(<PhotosUpload projectId={PROJECT_ID} onUploaded={vi.fn()} />);
+    const dateBox = screen.getByLabelText("photos.capturedAt.label") as HTMLInputElement;
+    const hint = screen.getByText("photos.capturedAt.batchHint");
+    expect(dateBox.getAttribute("aria-describedby")).toBe(hint.id);
+    fireEvent.change(dateBox, { target: { value: "31/02/2026" } });
+    fireEvent.blur(dateBox);
+    expect(dateBox.value).toBe("31/02/2026");
+    expect(dateBox).toHaveAttribute("aria-invalid", "true");
+    // One line under the box: the field's message, not the hint as well.
+    expect(screen.getByText(/^dateField\.errors\.noSuchDay/)).toBeInTheDocument();
+    expect(screen.queryByText("photos.capturedAt.batchHint")).toBeNull();
+    expect(screen.getByRole("button", { name: /photos\.addPhotos/ })).toBeDisabled();
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["x"], "ok.jpg", { type: "image/jpeg" })] } });
+    await Promise.resolve();
+    expect(uploadProjectPhoto).not.toHaveBeenCalled();
+    // A real day: the hint is back, and the batch goes out with that day.
+    fireEvent.change(dateBox, { target: { value: "07/12/2026" } });
+    fireEvent.blur(dateBox);
+    expect(screen.getByText("photos.capturedAt.batchHint")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /photos\.addPhotos/ })).toBeEnabled();
+    fireEvent.change(input, { target: { files: [new File(["x"], "ok.jpg", { type: "image/jpeg" })] } });
+    await waitFor(() => expect(uploadProjectPhoto).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(uploadProjectPhoto).mock.calls[0][2]).toMatchObject({ capturedAt: "2026-12-07" });
+  });
+
   it("reports a refused capture date as a validation error and bounds the date picker", async () => {
     vi.mocked(uploadProjectPhoto).mockRejectedValue(
       Object.assign(new Error("upload_failed:422"), {
@@ -53,9 +82,16 @@ describe("PhotosUpload batch validation", () => {
       }),
     );
     const { container } = render(<PhotosUpload projectId={PROJECT_ID} onUploaded={vi.fn()} />);
-    const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
-    expect(dateInput.min).toBe("1900-01-01");
-    expect(dateInput.max).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // The typed date field (S3-WEB-23) keeps the API's bounds: from 1900 (the
+    // caller's floor, not the field's 2000) up to today, the Paris day.
+    const dateBox = screen.getByLabelText("photos.capturedAt.label") as HTMLInputElement;
+    fireEvent.change(dateBox, { target: { value: "31/12/1899" } });
+    fireEvent.blur(dateBox);
+    expect(screen.getByText(/^dateField\.errors\.between:/).textContent).toContain('"min":"01/01/1900"');
+    fireEvent.change(dateBox, { target: { value: "01/01/1900" } });
+    fireEvent.blur(dateBox);
+    expect(screen.queryByText(/^dateField\.errors\./)).toBeNull();
+    fireEvent.change(dateBox, { target: { value: "" } });
 
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(["x"], "ok.jpg", { type: "image/jpeg" })] } });

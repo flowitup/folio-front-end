@@ -39,3 +39,25 @@ describe("Explainer equation operator", () => {
     expect(screen.getByTestId("t-result-amount").textContent).toBe("13 750,00 €");
   });
 });
+
+describe("Explainer sub-lines", () => {
+  it("a sub-line in the dark result box is in the hero's muted ink, a part's in the paper's (D3 4.5)", async () => {
+    const equation: ExplainerEquation = {
+      start: { key: "budget", amount: "1 061 000,00 €", label: "Ngân sách", detail: "9 công trình" },
+      minus: [{ key: "spent", amount: "609 427,01 €", label: "Đã chi", detail: "mọi khoản, cả tiền cá nhân" }],
+      result: { key: "result", amount: "451 572,99 €", label: "Còn lại để chi", detail: "9 công trình" },
+      reading: "Đọc là: …",
+    };
+    render(
+      <NextIntlClientProvider locale="vi" messages={viMessages}>
+        <Explainer figure="Còn lại để chi" state={{ status: "ready", equation }} data-testid="t" />
+      </NextIntlClientProvider>
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Số này tính thế nào: Còn lại để chi" }));
+    const sub = (id: string) => screen.getByTestId(id).lastElementChild as HTMLElement;
+    expect(sub("t-result").textContent).toBe("9 công trình");
+    expect(sub("t-result").className).toContain("text-[var(--hero-muted)]");
+    expect(sub("t-part-budget").className).toContain("text-[var(--muted)]");
+    expect(sub("t-part-budget").className).not.toContain("hero");
+  });
+});

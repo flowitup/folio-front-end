@@ -277,7 +277,10 @@ function EquationRow({ equation, testId }: { equation: ExplainerEquation; testId
             >
               {term.label}
             </div>
-            {term.detail ? <div className="text-step-1 text-[var(--muted)]">{term.detail}</div> : null}
+            {term.detail ? (
+              // D3 4.5: a sub-line in the dark result box is in the hero's muted ink, not the paper's.
+              <div className={cn("text-step-1", result ? "text-[var(--hero-muted)]" : "text-[var(--muted)]")}>{term.detail}</div>
+            ) : null}
           </div>
         </div>
       ))}

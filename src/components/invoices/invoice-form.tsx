@@ -658,7 +658,13 @@ export function InvoiceForm({
                   clearFieldError("issueDate");
                 }}
                 rangeMessage="form"
-                onInvalidChange={setIssueDateInvalid}
+                onInvalidChange={(invalid) => {
+                  setIssueDateInvalid(invalid);
+                  // One message at a time (po.md §7.2): a text that is not a
+                  // date replaces the form's line from the last save, as the
+                  // task form does.
+                  if (invalid) clearFieldError("issueDate");
+                }}
                 className="h-auto py-1.5 text-sm"
                 disabled={isLoading}
                 {...fieldProps("issueDate", "issue-date")}

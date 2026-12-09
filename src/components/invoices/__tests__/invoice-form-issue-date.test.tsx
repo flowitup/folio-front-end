@@ -80,4 +80,34 @@ describe("InvoiceForm — issue date", () => {
     expect(issueDateInput().value).toBe("31/02/2026");
     expect(document.activeElement).toBe(issueDateInput());
   });
+
+  it("keeps one message under the box: a non-date typed over the form's year line replaces it (po.md §7.2)", () => {
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <InvoiceForm
+        onSubmit={onSubmit}
+        initialValues={{
+          type: "others",
+          issue_date: "2026-09-01",
+          recipient_name: "Total",
+          items: [{ description: "Gasoil", quantity: 1, unit_price: 5, vat_rate: 0 }],
+        }}
+      />
+    );
+
+    // A year outside 2000 to 2100: the save puts the form's own line under the box.
+    fireEvent.change(issueDateInput(), { target: { value: "01/01/1999" } });
+    fireEvent.blur(issueDateInput());
+    fireEvent.submit(container.querySelector("form")!);
+    expect(screen.getByText("invoices.errorDateOutOfRange")).toBeInTheDocument();
+
+    // Typed over to a day that does not exist: the field's message alone.
+    fireEvent.change(issueDateInput(), { target: { value: "31/02/2027" } });
+    fireEvent.blur(issueDateInput());
+
+    expect(screen.getByText("dateField.errors.noSuchDay")).toBeInTheDocument();
+    expect(screen.queryByText("invoices.errorDateOutOfRange")).toBeNull();
+    expect(issueDateInput().getAttribute("aria-describedby") ?? "").not.toContain("invoice-error-issue-date");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

@@ -17,6 +17,7 @@ import { AddWorkerDialog } from "@/components/labor/add-worker-dialog";
 import { AttendanceTable } from "@/components/labor/attendance-table";
 import { AttendanceCalendar } from "@/components/labor/attendance-calendar";
 import { ViewToggle, type AttendanceViewMode } from "@/components/labor/view-toggle";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { LogDayDialog } from "@/components/labor/log-day-dialog";
 import { EditAttendanceDialog } from "@/components/labor/edit-attendance-dialog";
 import { LaborSummary } from "@/components/labor/labor-summary";
@@ -761,12 +762,15 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
       )}
 
       {showContent && !isMemberPersona && activeTab === "attendance" && (
-        <div
-          className={
-            attendanceView === "calendar"
-              ? "flex flex-col gap-4 lg:min-h-0 lg:flex-1"
-              : "flex flex-col gap-4"
-          }
+        // The area is the view switch's Tabs (S3-WEB-22): the switch is its
+        // TabsList, each view a TabsContent; only the chosen view is mounted,
+        // as before (nothing typed in a view is kept across a switch today).
+        <Tabs
+          value={attendanceView}
+          onValueChange={(next) => {
+            if (next === "calendar" || next === "list") setAttendanceView(next);
+          }}
+          className={attendanceView === "calendar" ? "gap-4 lg:min-h-0 lg:flex-1" : "gap-4"}
         >
           {(() => {
             // Export defaults to the month being viewed (falling back to the
@@ -781,7 +785,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
             return (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <ViewToggle value={attendanceView} onChange={setAttendanceView} />
+                  <ViewToggle />
                 </div>
                 <div className="flex items-center gap-2">
                   {/* Export PDF — opens a dialog to pick the worker + month range. */}
@@ -836,63 +840,78 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
               setPendingActivityDelete(null);
             }}
           />
-          {entriesFailed ? (
-            <div className="folio-card p-5">
-              <ErrorState
-                title={t("errors.loadEntriesFailed")}
-                retryLabel={tErrors("retry")}
-                onRetry={() => void loadEntries()}
-                retrying={isTabLoading}
-                data-testid="labor-entries-load-failed"
+          <TabsContent value="calendar" className="flex min-h-0 flex-col">
+            {entriesFailed ? (
+              <div className="folio-card p-5">
+                <ErrorState
+                  title={t("errors.loadEntriesFailed")}
+                  retryLabel={tErrors("retry")}
+                  onRetry={() => void loadEntries()}
+                  retrying={isTabLoading}
+                  data-testid="labor-entries-load-failed"
+                />
+              </div>
+            ) : (
+              <AttendanceCalendar
+                entries={entries}
+                workers={workers}
+                activities={activities}
+                dayDescriptions={dayDescriptions}
+                isLoading={isTabLoading}
+                canManage={canManageLabor}
+                month={entriesMonth}
+                workerFilter={entriesWorkerFilter}
+                onMonthChange={setEntriesMonth}
+                onWorkerFilterChange={setEntriesWorkerFilter}
+                onDelete={handleDeleteEntry}
+                onValidate={canManageLabor ? handleValidateEntry : undefined}
+                onReject={canManageLabor ? handleRejectEntry : undefined}
+                changeRequestActions={changeRequestActions}
+                onLogDay={canManageLabor ? handleOpenLogDay : undefined}
+                onEditEntry={canManageLabor ? setEditEntry : undefined}
+                workerMap={workerMap}
+                onAddActivity={canManageLabor ? handleOpenAddActivity : undefined}
+                onEditActivity={canManageLabor ? handleOpenEditActivity : undefined}
+                onDeleteActivity={canManageLabor ? setPendingActivityDelete : undefined}
+                onSaveDayDescription={canManageLabor ? handleSaveDayDescription : undefined}
               />
-            </div>
-          ) : attendanceView === "calendar" ? (
-            <AttendanceCalendar
-              entries={entries}
-              workers={workers}
-              activities={activities}
-              dayDescriptions={dayDescriptions}
-              isLoading={isTabLoading}
-              canManage={canManageLabor}
-              month={entriesMonth}
-              workerFilter={entriesWorkerFilter}
-              onMonthChange={setEntriesMonth}
-              onWorkerFilterChange={setEntriesWorkerFilter}
-              onDelete={handleDeleteEntry}
-              onValidate={canManageLabor ? handleValidateEntry : undefined}
-              onReject={canManageLabor ? handleRejectEntry : undefined}
-              changeRequestActions={changeRequestActions}
-              onLogDay={canManageLabor ? handleOpenLogDay : undefined}
-              onEditEntry={canManageLabor ? setEditEntry : undefined}
-              workerMap={workerMap}
-              onAddActivity={canManageLabor ? handleOpenAddActivity : undefined}
-              onEditActivity={canManageLabor ? handleOpenEditActivity : undefined}
-              onDeleteActivity={canManageLabor ? setPendingActivityDelete : undefined}
-              onSaveDayDescription={canManageLabor ? handleSaveDayDescription : undefined}
-            />
-          ) : (
-            <AttendanceTable
-              entries={entries}
-              workers={workers}
-              activities={activities}
-              dayDescriptions={dayDescriptions}
-              isLoading={isTabLoading}
-              canManage={canManageLabor}
-              month={entriesMonth}
-              workerFilter={entriesWorkerFilter}
-              onMonthChange={setEntriesMonth}
-              onWorkerFilterChange={setEntriesWorkerFilter}
-              onDelete={handleDeleteEntry}
-              onValidate={canManageLabor ? handleValidateEntry : undefined}
-              onReject={canManageLabor ? handleRejectEntry : undefined}
-              changeRequestActions={changeRequestActions}
-              onAddActivity={canManageLabor ? handleOpenAddActivity : undefined}
-              onEditActivity={canManageLabor ? handleOpenEditActivity : undefined}
-              onDeleteActivity={canManageLabor ? setPendingActivityDelete : undefined}
-              onSaveDayDescription={canManageLabor ? handleSaveDayDescription : undefined}
-            />
-          )}
-        </div>
+            )}
+          </TabsContent>
+          <TabsContent value="list">
+            {entriesFailed ? (
+              <div className="folio-card p-5">
+                <ErrorState
+                  title={t("errors.loadEntriesFailed")}
+                  retryLabel={tErrors("retry")}
+                  onRetry={() => void loadEntries()}
+                  retrying={isTabLoading}
+                  data-testid="labor-entries-load-failed"
+                />
+              </div>
+            ) : (
+              <AttendanceTable
+                entries={entries}
+                workers={workers}
+                activities={activities}
+                dayDescriptions={dayDescriptions}
+                isLoading={isTabLoading}
+                canManage={canManageLabor}
+                month={entriesMonth}
+                workerFilter={entriesWorkerFilter}
+                onMonthChange={setEntriesMonth}
+                onWorkerFilterChange={setEntriesWorkerFilter}
+                onDelete={handleDeleteEntry}
+                onValidate={canManageLabor ? handleValidateEntry : undefined}
+                onReject={canManageLabor ? handleRejectEntry : undefined}
+                changeRequestActions={changeRequestActions}
+                onAddActivity={canManageLabor ? handleOpenAddActivity : undefined}
+                onEditActivity={canManageLabor ? handleOpenEditActivity : undefined}
+                onDeleteActivity={canManageLabor ? setPendingActivityDelete : undefined}
+                onSaveDayDescription={canManageLabor ? handleSaveDayDescription : undefined}
+              />
+            )}
+          </TabsContent>
+        </Tabs>
       )}
 
       {/* The summary's figures need both reads: either failing shows the block, not zeros. */}

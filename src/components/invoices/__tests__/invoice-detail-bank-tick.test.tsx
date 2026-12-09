@@ -6,6 +6,7 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { Invoice } from "@/types/invoice";
 import { ApiError } from "@/lib/api/http";
 import { setBankRefundedClient } from "@/lib/api/invoice-api";
@@ -241,5 +242,27 @@ describe("InvoiceDetailContent — where the tick is offered", () => {
     delete old.bank_refunded_client_at;
     renderDetail(old);
     expect(screen.queryByTestId("bank-refunded-client-tick")).not.toBeInTheDocument();
+  });
+});
+
+describe("BankRefundedClientTick on the shared box (S3-WEB-22)", () => {
+  it("is the Radix box: Space ticks it, a click on its label too, with the same request as before", async () => {
+    const user = userEvent.setup();
+    patchMock.mockResolvedValue(clientPayment(TICKED));
+    render(<BankRefundedClientTick invoice={clientPayment()} canTick onUpdated={vi.fn()} />);
+    const box = screen.getByRole("checkbox", { name: "invoices.bankTick.label" });
+    expect(box.tagName).toBe("BUTTON");
+    expect(box).toHaveAttribute("aria-checked", "false");
+    expect(box).toHaveAccessibleDescription("invoices.bankTick.help");
+
+    box.focus();
+    await user.keyboard(" ");
+    await waitFor(() => expect(patchMock).toHaveBeenCalledWith("proj-vitry", "inv-fac-2", true));
+
+    patchMock.mockClear();
+    await waitFor(() => expect(box).toBeEnabled());
+    await user.click(screen.getByText("invoices.bankTick.label"));
+    await waitFor(() => expect(patchMock).toHaveBeenCalledWith("proj-vitry", "inv-fac-2", true));
+    expect(patchMock).toHaveBeenCalledTimes(1);
   });
 });

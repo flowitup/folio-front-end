@@ -418,6 +418,21 @@ describe("DateField: TL should-fixes on b02ff135", () => {
     expect(spy).toHaveBeenLastCalledWith("2025-12-07");
   });
 
+  it("leaves those years to a form whose own bounds are them (invoice form, po.md §7.2 input 6)", () => {
+    const spy = vi.fn();
+    render(
+      <Harness initial="2026-12-01" spy={spy} rangeMessage="form" min="2000-01-01" max="2100-12-31" />
+    );
+    fireEvent.change(box(), { target: { value: "07/12/1999" } });
+    fireEvent.blur(box());
+    expect(spy).toHaveBeenLastCalledWith("1999-12-07");
+    fireEvent.change(box(), { target: { value: "07/12/2101" } });
+    fireEvent.blur(box());
+    expect(spy).toHaveBeenLastCalledWith("2101-12-07");
+    expect(screen.queryByText(/Chọn ngày/)).toBeNull();
+    expect(box()).not.toHaveAttribute("aria-invalid");
+  });
+
   it("speaks the message from a polite live region that stays mounted", () => {
     render(<Harness initial="2026-12-01" />);
     const live = document.querySelector('[data-slot="date-field-live"]');

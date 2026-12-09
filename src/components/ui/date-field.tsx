@@ -19,9 +19,11 @@
  * a custom validity (so a native form submit is blocked), and
  * `onInvalidChange(true)` for a form that saves from a button: such a form
  * must not save while it is true. A year outside the API's (2000 to 2100) is
- * always refused here. The caller's min/max speak here only when
- * `rangeMessage="field"` (the default); with "form" the value is passed up
- * and the form keeps its own message for that bound.
+ * refused here, except where the form's own bound reaches those years. The
+ * caller's min/max speak here only when `rangeMessage="field"` (the default);
+ * with "form" the value is passed up and the form keeps its own message for
+ * that bound (po.md §7.2: the invoice form's years, billing's "before the
+ * issue date").
  */
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
@@ -71,6 +73,8 @@ export type DateFieldProps = {
   "aria-describedby"?: string;
   "aria-required"?: boolean | "true" | "false";
   "data-testid"?: string;
+  /** The form's key for this field (a failed submit focuses the first field in error). */
+  "data-field"?: string;
 };
 
 /** "dd/mm/yyyy" + four-digit year, ISO or eight digits: nothing left to type. */
@@ -94,6 +98,7 @@ export function DateField({
   "aria-describedby": callerDescribedBy,
   "aria-required": ariaRequired,
   "data-testid": testId,
+  "data-field": dataField,
 }: DateFieldProps) {
   const t = useTranslations("dateField");
   const words = useDateFieldWords();
@@ -112,10 +117,20 @@ export function DateField({
   const [month, setMonth] = useState<Date>(() => dayKeyToLocalDate(value || parisDayKey()));
 
   const todayKey: DayKey = today ?? parisDayKey();
-  // The field always words the API's years (2000 to 2100); the caller's
-  // bounds only when `rangeMessage` is "field".
-  const ownBounds =
-    rangeMessage === "field" ? { min, max, today: todayKey } : { today: todayKey };
+  /**
+   * What the field words itself. "field": the caller's bounds, else the API's
+   * years (2000 to 2100). "form": a day inside those years goes up to the
+   * form; outside them, it goes up only on a side where the form's own bound
+   * reaches the API's years, so the form words them itself (the invoice
+   * form's "từ năm 2000 đến năm 2100", po.md §7.2 input 6). Elsewhere the
+   * field refuses it (0026 for 2026 in billing's due date: TL wave 2).
+   */
+  function rangeProblem(day: DayKey) {
+    if (rangeMessage === "field") return checkRange(day, { min, max, today: todayKey });
+    if (min && min <= MIN_BUSINESS_DATE && day < MIN_BUSINESS_DATE) return null;
+    if (max && max >= MAX_BUSINESS_DATE && day > MAX_BUSINESS_DATE) return null;
+    return checkRange(day, { today: todayKey });
+  }
   const outcome = editing ? parseTypedDate(draft) : null;
 
   // A day set from outside while a text is typed (an arrow of the labour day
@@ -142,7 +157,7 @@ export function DateField({
           ? t("errors.badMonth")
           : t("errors.notADate");
   } else if (outcome?.kind === "date") {
-    const range = checkRange(outcome.value, ownBounds);
+    const range = rangeProblem(outcome.value);
     if (range?.code === "untilToday") {
       message = t("errors.untilToday", { max: formatDate(range.max) });
     } else if (range?.code === "between") {
@@ -215,7 +230,7 @@ export function DateField({
       // An emptied box is an empty value at once, as the browser's field was.
       pass("");
     } else if (read.kind === "date" && COMPLETE.test(next.replace(/\s+/g, ""))) {
-      if (!checkRange(read.value, ownBounds)) pass(read.value);
+      if (!rangeProblem(read.value)) pass(read.value);
     }
   }
 
@@ -270,6 +285,7 @@ export function DateField({
         className={inputClass}
         aria-describedby={callerDescribedBy}
         data-testid={testId}
+        data-field={dataField}
       />
     );
   }
@@ -292,6 +308,7 @@ export function DateField({
           aria-invalid={callerInvalid === true || callerInvalid === "true" || errorShown || undefined}
           aria-describedby={describedBy}
           data-testid={testId}
+          data-field={dataField}
           onChange={(event) =>
             handleType(
               event.target.value,

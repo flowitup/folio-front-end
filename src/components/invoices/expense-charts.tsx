@@ -309,9 +309,9 @@ export function ExpenseCharts({
                     }}
                     data-testid={`expense-chart-month-${m.key}-amount`}
                   >
-                    {/* A month with no row at all prints no 0,00 €: an empty
+                    {/* A month with no expense prints no 0,00 €: an empty
                         column says it, and the column's label still reads it. */}
-                    {emptyMonth && m.ledgerCount === 0 ? null : formatEUR(m.total)}
+                    {emptyMonth ? null : formatEUR(m.total)}
                   </span>
                 );
                 const label = `${capitalizeFirst(formatMonthYear(m.key, locale), locale)} · ${formatEUR(m.total)} · ${expenses(m.count)}`;

@@ -24,6 +24,7 @@ import { fetchRefundableExpenses } from "@/lib/api/billing/refundable-invoices";
 import { buildMoneyFlow, buildPendingRefunds, type MoneyFlowRows, type PendingRefunds } from "@/lib/diagrams/money-flow";
 import { DiagramError, DiagramHeading, DiagramLoading } from "./diagram-shell";
 import { MoneyFlowBelowZeroNote, MoneyFlowIdentity, MoneyFlowList, MoneyFlowPending, MoneyFlowTable } from "./money-flow-list";
+import { MoneyFlowPicture } from "./money-flow-picture";
 
 /** C9: the list form replaces the picture below this content width (CSS px of the diagram's box). */
 export const MONEY_FLOW_WIDE_MIN = 1000;
@@ -109,6 +110,12 @@ export function MoneyFlowDiagram({ projectId, siteName }: { projectId: string; s
       <div ref={boxRef} data-testid="money-flow-box" data-form={width === null ? "unmeasured" : wide ? "wide" : "list"}>
         {width === null ? null : wide ? (
           <div className="space-y-6">
+            {/* The picture when the model says it can be drawn; "Dạng bảng" under it is its text alternative. */}
+            {model.picture && (
+              <div className="folio-card p-6">
+                <MoneyFlowPicture model={model} site={siteName} />
+              </div>
+            )}
             <div className="folio-card space-y-6 p-6">
               {/* W3-2: the sentence names the company purse below zero only; other cases without a picture have none. */}
               {model.companyBelowZero !== null && <MoneyFlowBelowZeroNote />}

@@ -3997,7 +3997,16 @@
         "to": "Vers",
         "amount": "Montant"
       },
-      "pendingTitle": "Remboursements en attente"
+      "pendingTitle": "Remboursements en attente",
+      "picture": {
+        "label": "Schéma de l'argent de {site}, en euros ; le tableau ci-dessous a les mêmes lignes",
+        "purses": "Par quelle caisse",
+        "targets": "Où va l'argent",
+        "purseIn": "entrées {amount}",
+        "unassigned": "{amount} · {count, plural, one {# dépense} other {# dépenses}}",
+        "unassignedNote": "aucune entrée : dépenses sans caisse",
+        "intoPersonal": "versé dans la caisse perso"
+      }
     }
   },
   "dateField": {

@@ -3997,7 +3997,16 @@
         "to": "To",
         "amount": "Amount"
       },
-      "pendingTitle": "Refunds waiting"
+      "pendingTitle": "Refunds waiting",
+      "picture": {
+        "label": "Money diagram of {site}, in euros; the table below has the same rows",
+        "purses": "Through which purse",
+        "targets": "Where the money went",
+        "purseIn": "in {amount}",
+        "unassigned": "{amount} · {count, plural, one {# expense} other {# expenses}}",
+        "unassignedNote": "no money in: expenses in no purse",
+        "intoPersonal": "recorded in the personal purse"
+      }
     }
   },
   "dateField": {

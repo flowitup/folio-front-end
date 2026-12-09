@@ -82,6 +82,27 @@ const IVRY = {
     unassigned: purse([0, 0], [1817.52, 4], [0, 0]),
   },
 };
+/** Vitry with the six fields of `a1f1291` + `f6cded4` (live on :5100 at 00:41Z). */
+const VITRY6 = {
+  money_flow: {
+    ...VITRY.money_flow,
+    purse_in: { company: "93061.68", personal: "5184.60" },
+    spent_by_type: {
+      labor: { total: "65802.50", count: 42 },
+      materials_services: { total: "28729.20", count: 47 },
+      others: { total: "192.60", count: 4 },
+    },
+    credit_notes: { total: "-94.80", count: 1 },
+    cash_advanced_count: 2,
+    company_spent_with_cash: "88578.50",
+    as_of: "2026-12-09",
+  },
+  spent_by_purse_and_type: {
+    company: { ...purse([62202.5, 41], [25283.4, 38], [192.6, 4]), total: 87678.5, count: 83 },
+    personal: { ...purse([3600, 1], [1584.6, 3], [0, 0]), total: 5184.6, count: 4 },
+    unassigned: { ...purse([0, 0], [1861.2, 6], [0, 0]), total: 1861.2, count: 6, credit_notes: cell(-94.8, 1) },
+  },
+};
 const VITRY_REFUNDS = {
   items: [],
   total: 8,
@@ -126,6 +147,21 @@ describe("MoneyFlowDiagram (S3-WEB-19, money flow page; C8, C9, W3-2)", () => {
     expect(screen.getByTestId("diagram-subtitle").textContent).toBe(
       "Nhà 5 – Vitry · từ đầu công trình đến 30/11/2026 · đơn vị: euro"
     );
+  });
+
+  it("draws the picture over Dạng bảng from 1 000 px when the six fields are served, and never in the list form", async () => {
+    width = 1145;
+    fetchInvoicesWithMeta.mockResolvedValue(VITRY6);
+    fetchRefundableExpenses.mockResolvedValue(VITRY_REFUNDS);
+    const { unmount } = render(<MoneyFlowDiagram projectId="p1" siteName="Nhà 5 – Vitry" />);
+    await waitFor(() => expect(screen.getByTestId("money-flow-picture")).toBeTruthy());
+    expect(screen.getByTestId("money-flow-table")).toBeTruthy();
+    expect(screen.queryByTestId("money-flow-below-zero-note")).toBeNull();
+    unmount();
+    width = 862;
+    render(<MoneyFlowDiagram projectId="p1" siteName="Nhà 5 – Vitry" />);
+    await waitFor(() => expect(screen.getByTestId("money-flow-list")).toBeTruthy());
+    expect(screen.queryByTestId("money-flow-picture")).toBeNull();
   });
 
   it("puts the one W3-2 sentence over Dạng bảng while the company purse is below zero, from 1 000 px only (Ivry)", async () => {

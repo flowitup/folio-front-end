@@ -3997,7 +3997,16 @@
         "to": "Đến",
         "amount": "Số tiền"
       },
-      "pendingTitle": "Chờ hoàn tiền"
+      "pendingTitle": "Chờ hoàn tiền",
+      "picture": {
+        "label": "Sơ đồ tiền của {site}, đơn vị euro; bảng bên dưới có cùng các dòng",
+        "purses": "Chi qua quỹ nào",
+        "targets": "Tiền đi đâu",
+        "purseIn": "vào {amount}",
+        "unassigned": "{amount} · {count} khoản",
+        "unassignedNote": "không có tiền vào: khoản chi chưa ghi quỹ nào",
+        "intoPersonal": "ghi vào quỹ cá nhân"
+      }
     }
   },
   "dateField": {

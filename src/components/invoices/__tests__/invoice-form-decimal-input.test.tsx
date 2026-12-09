@@ -14,6 +14,7 @@ import { formatEUR } from "@/lib/utils/formatters";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "vi",
 }));
 vi.mock("@/components/invoices/payment-method-select", () => ({ PaymentMethodSelect: () => null }));
 
@@ -163,11 +164,19 @@ describe("InvoiceForm — decimal line figures", () => {
 });
 
 describe("InvoiceForm — issue date range", () => {
-  it("bounds the date picker to the years the API accepts", () => {
-    renderForm();
+  it("words a typed year outside 2000 to 2100 with the form's own message (po.md §7.2, input 6)", () => {
+    const { onSubmit, submit } = renderForm([
+      { description: "Gasoil", quantity: 1, unit_price: 5, vat_rate: 0 },
+    ]);
     const input = screen.getByLabelText(/issueDate/) as HTMLInputElement;
-    expect(input).toHaveAttribute("min", "2000-01-01");
-    expect(input).toHaveAttribute("max", "2100-12-31");
+
+    fireEvent.change(input, { target: { value: "01/01/1999" } });
+    fireEvent.blur(input);
+    submit();
+
+    expect(screen.getByText("errorDateOutOfRange")).toBeInTheDocument();
+    expect(screen.queryByText("errors.between")).toBeNull();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it.each(["0026-01-01", "1900-01-01", "9999-12-31"])("refuses %s before calling the API", (day) => {

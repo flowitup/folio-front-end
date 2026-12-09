@@ -25,7 +25,7 @@ describe("InvoiceForm — issue date", () => {
 
     render(<InvoiceForm onSubmit={vi.fn()} />);
 
-    expect(issueDateInput().value).toBe("2026-09-27");
+    expect(issueDateInput().value).toBe("27/09/2026");
     expect(issueDateInput()).toHaveAttribute("aria-required", "true");
   });
 
@@ -38,7 +38,7 @@ describe("InvoiceForm — issue date", () => {
       />
     );
 
-    expect(issueDateInput().value).toBe("2026-01-15");
+    expect(issueDateInput().value).toBe("15/01/2026");
   });
 
   it("refuses to save without an issue date", () => {
@@ -50,5 +50,34 @@ describe("InvoiceForm — issue date", () => {
 
     expect(screen.getByText("invoices.errorIssueDateRequired")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not save while the box holds a text that is not a date, and goes back to it (S3-WEB-23)", () => {
+    const onSubmit = vi.fn();
+    // Everything else is valid: without the field's report the form would
+    // send its last good day, 2026-09-01.
+    const { container } = render(
+      <InvoiceForm
+        onSubmit={onSubmit}
+        initialValues={{
+          type: "others",
+          issue_date: "2026-09-01",
+          recipient_name: "Total",
+          items: [{ description: "Gasoil", quantity: 1, unit_price: 5, vat_rate: 0 }],
+        }}
+      />
+    );
+
+    fireEvent.change(issueDateInput(), { target: { value: "31/02/2026" } });
+    fireEvent.blur(issueDateInput());
+    fireEvent.submit(container.querySelector("form")!);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    // The field's message alone (one message at a time); the banner counts it.
+    expect(screen.getByText("dateField.errors.noSuchDay")).toBeInTheDocument();
+    expect(screen.queryByText("invoices.errorIssueDateRequired")).toBeNull();
+    expect(screen.getByText("invoices.errorFixFields")).toBeInTheDocument();
+    expect(issueDateInput().value).toBe("31/02/2026");
+    expect(document.activeElement).toBe(issueDateInput());
   });
 });

@@ -10,6 +10,8 @@ import { InvoiceForm, classifySubmitError, invoiceValidationMessages } from "../
 import { ApiError } from "@/lib/api/http";
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string) => key,
 }));
 vi.mock("@/components/invoices/payment-method-select", () => ({

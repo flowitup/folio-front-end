@@ -18,6 +18,9 @@ import userEvent from "@testing-library/user-event";
 import { InvoiceForm } from "../invoice-form";
 import { formatEUR } from "@/lib/utils/formatters";
 
+/** The issue date is a text box since S3-WEB-23; the old queries meant the boxes after it. */
+const notIssueDate = (el: HTMLElement) => el.id !== "invoice-issue-date";
+
 /** The line figures (qty, unit price, VAT) — decimal text inputs, desktop rows first. */
 const numberInputs = (root: ParentNode = document) =>
   Array.from(root.querySelectorAll<HTMLInputElement>('input[inputmode="decimal"]'));// formatEUR emits U+202F/U+00A0 spaces; testing-library's default normalizer
@@ -28,6 +31,8 @@ const eur = (n: number) => formatEUR(n).replace(/[\u202f\u00a0]/g, " ");
 // ── Mock next-intl ─────────────────────────────────────────────────────────────
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = {
       type: "Type",
@@ -149,7 +154,7 @@ describe("InvoiceForm — VAT % field", () => {
     render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
     // Fill recipient
-    const textboxes = screen.getAllByRole("textbox");
+    const textboxes = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textboxes[0], "Client Test");
 
     const desktop = within(screen.getByTestId("invoice-items-desktop"));
@@ -210,7 +215,7 @@ describe("InvoiceForm — VAT % field", () => {
     });
 
     // Fill recipient then submit to verify vat_rate defaults to 0 in payload
-    const textboxes = screen.getAllByRole("textbox");
+    const textboxes = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textboxes[0], "Legacy Client");
     await user.click(screen.getByRole("button", { name: /save/i }));
 

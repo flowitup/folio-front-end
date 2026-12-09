@@ -14,9 +14,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { InvoiceForm } from "../invoice-form";
 
+/** The issue date is a text box since S3-WEB-23; the old queries meant the boxes after it. */
+const notIssueDate = (el: HTMLElement) => el.id !== "invoice-issue-date";
+
 // ── Mock next-intl ─────────────────────────────────────────────────────────────
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = {
       type: "Type",
@@ -184,7 +189,7 @@ describe("InvoiceForm — service_month field", () => {
       />
     );
 
-    const recipientInput = screen.getAllByRole("textbox")[0];
+    const recipientInput = screen.getAllByRole("textbox").filter(notIssueDate)[0];
     fireEvent.change(recipientInput, { target: { value: "Supplier" } });
 
     const descInput = screen.getAllByPlaceholderText(/description/i)[0];

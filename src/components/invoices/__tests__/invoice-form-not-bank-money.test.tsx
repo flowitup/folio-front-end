@@ -14,6 +14,8 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { InvoiceForm, notBankFlagChange } from "../invoice-form";
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = {
       type: "Type",

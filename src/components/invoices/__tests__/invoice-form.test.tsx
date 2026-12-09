@@ -7,12 +7,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { InvoiceForm } from "../invoice-form";
 
+/** The issue date is a text box since S3-WEB-23; the old queries meant the boxes after it. */
+const notIssueDate = (el: HTMLElement) => el.id !== "invoice-issue-date";
+
 /** The line figures (qty, unit price, VAT) — decimal text inputs, desktop rows first. */
 const numberInputs = (root: ParentNode = document) =>
   Array.from(root.querySelectorAll<HTMLInputElement>('input[inputmode="decimal"]'));
 
 // Mock next-intl
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string) => {
     // Simple mock translations — return key as fallback
     const translations: Record<string, string> = {
@@ -58,7 +63,7 @@ describe("InvoiceForm", () => {
       expect(screen.getByRole("combobox")).toBeDefined();
 
       // Input fields - the component doesn't use labels with for= attributes
-      const allInputs = screen.getAllByRole("textbox");
+      const allInputs = screen.getAllByRole("textbox").filter(notIssueDate);
       expect(allInputs.length).toBeGreaterThan(0);
 
       // Line items section - look for the heading
@@ -117,7 +122,7 @@ describe("InvoiceForm", () => {
       render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
       // Get all textbox inputs and find the recipient one
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       // First few are usually recipient, address, notes
       if (inputs.length > 0) {
         await user.type(inputs[0], "   ");
@@ -137,7 +142,7 @@ describe("InvoiceForm", () => {
       const user = userEvent.setup();
       render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       if (inputs.length > 0) {
         // Fill recipient
         await user.type(inputs[0], "Test Client");
@@ -157,7 +162,7 @@ describe("InvoiceForm", () => {
       const user = userEvent.setup();
       render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       if (inputs.length > 0) {
         await user.type(inputs[0], "Test Client");
 
@@ -186,7 +191,7 @@ describe("InvoiceForm", () => {
       const user = userEvent.setup();
       render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       if (inputs.length > 0) {
         const submitBtn = screen.getByRole("button", { name: /save/i });
 
@@ -212,7 +217,7 @@ describe("InvoiceForm", () => {
       const user = userEvent.setup();
       render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       if (inputs.length > 0) {
         await user.type(inputs[0], "ACME Corp");
 
@@ -253,7 +258,7 @@ describe("InvoiceForm", () => {
 
       render(<InvoiceForm onSubmit={mockOnSubmit} />);
 
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       if (inputs.length > 0) {
         await user.type(inputs[0], "ACME Corp");
 
@@ -411,7 +416,7 @@ describe("InvoiceForm", () => {
 
       render(<InvoiceForm onSubmit={mockOnSubmit} initialValues={initialValues} />);
 
-      const inputs = screen.getAllByRole("textbox");
+      const inputs = screen.getAllByRole("textbox").filter(notIssueDate);
       expect(inputs[0]).toHaveValue("Test Client");
 
       const descriptionInputs = screen.getAllByPlaceholderText(/description/i);

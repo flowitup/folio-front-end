@@ -146,7 +146,10 @@ const IDENTITY_KEY: Record<FlowIdentityTerm["key"], string> = {
   personal_left: "idPersonalLeft",
 };
 
-/** One side of the identity line; a term (amount and words) never breaks, the line breaks after " + ". */
+/**
+ * One side of the identity line. A term (amount and words) is one inline box: it moves whole to the next line
+ * and wraps inside only when it alone is wider than the line (390 px at 150 %); the line breaks around " + ".
+ */
 function IdentitySide({ terms, side }: { terms: FlowIdentityTerm[]; side: "left" | "right" }) {
   const t = useTranslations("siteBlocks.flow");
   return (
@@ -155,7 +158,9 @@ function IdentitySide({ terms, side }: { terms: FlowIdentityTerm[]; side: "left"
       {terms.map((term, i) => (
         <React.Fragment key={term.key}>
           {i > 0 ? " + " : null}
-          <span className="whitespace-nowrap">{t(IDENTITY_KEY[term.key], { amount: formatMoney(term.amount) })}</span>
+          <span className="inline-block max-w-full" data-testid="site-block-flow-identity-term">
+            {t(IDENTITY_KEY[term.key], { amount: formatMoney(term.amount) })}
+          </span>
         </React.Fragment>
       ))}
     </span>

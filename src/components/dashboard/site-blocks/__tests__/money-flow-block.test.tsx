@@ -217,6 +217,26 @@ describe("MoneyFlowBlock (S3-WEB-18 block 3)", () => {
     expect(nb.className).toContain("whitespace-nowrap");
   });
 
+  it("keeps each identity term in one box that wraps inside only when it alone is wider than the line (390 at 150 %)", async () => {
+    mockList.mockResolvedValue(answer(VITRY));
+    renderVi(<MoneyFlowBlock projectId="vitry" />);
+    await screen.findByTestId("site-block-flow-identity");
+    const terms = screen.getAllByTestId("site-block-flow-identity-term");
+    expect(terms.map((term) => plain(term.textContent))).toEqual([
+      "98 246,28 € vào quỹ",
+      "1 861,20 € chi không thuộc quỹ nào",
+      "94 724,30 € đã chi",
+      "900,00 € tiền mặt ứng trước",
+      "4 483,18 € còn trong quỹ công ty",
+    ]);
+    for (const term of terms) {
+      expect(term.className).toContain("inline-block");
+      expect(term.className).toContain("max-w-full");
+      // nowrap let a term wider than the line run past the card (260 px wide: 390 at 150 %).
+      expect(term.className).not.toContain("whitespace-nowrap");
+    }
+  });
+
   it("puts the company purse below zero in its own dashed row outside the income column (W4-1, Ivry)", async () => {
     mockList.mockResolvedValue(answer(IVRY, IVRY_SPENT));
     renderVi(<MoneyFlowBlock projectId="ivry" />);

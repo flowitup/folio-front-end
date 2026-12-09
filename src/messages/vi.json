@@ -4155,7 +4155,7 @@
     "hero": {
       "title": "Còn lại để chi",
       "remaining": "Còn lại để chi · {count} công trình",
-      "spentLine": "Đã chi <b>{spent}</b> trên <b>{budget}</b> ngân sách · {pct} · mỗi vạch = {tick}",
+      "spentLine": "Đã chi <b>{spent}</b> trên <b>{budget}</b> ngân\u00a0sách\u00a0· {pct}\u00a0· mỗi\u00a0vạch\u00a0=\u00a0{tick}",
       "tapeLabel": "Đã dùng {pct} ngân sách",
       "personal": "Chi bằng tiền cá nhân",
       "personalSites": "{count} công trình",

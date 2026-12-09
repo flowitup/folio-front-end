@@ -4155,7 +4155,7 @@
     "hero": {
       "title": "Left to spend",
       "remaining": "Left to spend · {count, plural, one {# site} other {# sites}}",
-      "spentLine": "Spent <b>{spent}</b> of <b>{budget}</b> budget · {pct} · each mark = {tick}",
+      "spentLine": "Spent <b>{spent}</b> of <b>{budget}</b> budget\u00a0· {pct}\u00a0· each\u00a0mark\u00a0=\u00a0{tick}",
       "tapeLabel": "{pct} of the budget used",
       "personal": "Personal spend not reimbursed",
       "personalSites": "{count, plural, one {# site} other {# sites}}",

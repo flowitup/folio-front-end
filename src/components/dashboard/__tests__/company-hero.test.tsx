@@ -48,6 +48,13 @@ describe("CompanyHero", () => {
     expect(screen.getByRole("img", { name: /Đã dùng 57.% ngân sách/ })).toBeTruthy();
   });
 
+  it("D1 1.k: the caption breaks only after '·' or before 'ngân sách'; '57 %' and 'mỗi vạch = 10 %' stay whole", () => {
+    const { container } = show(ready());
+    const NB = "\u00A0";
+    const caption = Array.from(container.querySelectorAll("p")).find((p) => p.textContent?.startsWith("Đã chi"));
+    expect(caption?.textContent).toMatch(new RegExp(` ngân${NB}sách${NB}· 57${NB}%${NB}· mỗi${NB}vạch${NB}=${NB}10${NB}%$`));
+  });
+
   it("shows today's personal tile figure and links it when the page gives a target", () => {
     show(ready(), { personalHref: "/vi/projects?personal=1" });
     const link = screen.getByRole("link");

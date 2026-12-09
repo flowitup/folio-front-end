@@ -4155,7 +4155,7 @@
     "hero": {
       "title": "Reste à dépenser",
       "remaining": "Reste à dépenser · {count, plural, one {# chantier} other {# chantiers}}",
-      "spentLine": "Dépensé <b>{spent}</b> sur <b>{budget}</b> de budget · {pct} · un trait = {tick}",
+      "spentLine": "Dépensé <b>{spent}</b> sur <b>{budget}</b> de\u00a0budget\u00a0· {pct}\u00a0· un\u00a0trait\u00a0=\u00a0{tick}",
       "tapeLabel": "{pct} du budget utilisé",
       "personal": "Dépenses perso non remboursées",
       "personalSites": "{count, plural, one {# chantier} other {# chantiers}}",

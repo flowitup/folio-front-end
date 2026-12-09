@@ -12,6 +12,7 @@ import type {
   InvoiceExportRange,
   InvoiceExportTypeFilter,
 } from "@/types/invoice";
+import type { MoneyFlow } from "@/lib/diagrams/money-flow";
 
 /**
  * One purse of the invoice list's `spent_by_purse_and_type` (S3-BE-11, back
@@ -88,6 +89,14 @@ export interface InvoiceListResponse {
    * Absent on an API from before it.
    */
   spent_by_purse_and_type?: Record<"company" | "personal" | "unassigned", SpentByPurse>;
+  /**
+   * Where the site's money went (back end C6): inflow rows by source and
+   * purse, and the parts of the identity in_total + unassigned +
+   * company_below_zero = spent + cash_advanced + company_left + personal_left,
+   * all decimal strings. Null without project:view_budget; absent on an API
+   * from before it. Read by `buildMoneyFlow` only.
+   */
+  money_flow?: MoneyFlow | null;
   /** Name of the construction company associated with this project, if any. */
   company_name: string | null;
   /** True when the list holds only the caller's own payments (a member without expense rights). */

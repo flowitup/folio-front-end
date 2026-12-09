@@ -39,6 +39,8 @@ const SUMMARY: RefundableSummary = {
   refunded_by_bank: 0,
   refunded_by_both: 0,
   bank_outstanding: 1977.96,
+  flagged_total: 1977.96,
+  flagged_count: 5,
 };
 const answer = (items: RefundableExpense[], total = items.length): RefundListAnswer => ({ items, total, summary: SUMMARY });
 const ALL = answer(VITRY);
@@ -48,9 +50,24 @@ const BANK = answer(VITRY);
 describe("buildRefundLanes (Vitry, 08/12/2026)", () => {
   const lanes = buildRefundLanes(ALL, COMPANY, BANK)!;
 
-  it("gives the heading: 5 khoản cần hoàn, 1 977,96 € from the items' cents", () => {
+  it("gives the heading from the summary's flagged pair (gate C7): 5 khoản cần hoàn, 1 977,96 €", () => {
     expect(lanes.count).toBe(5);
     expect(lanes.total).toBe(1977.96);
+  });
+
+  it("never adds the rows: the heading amount is `flagged_total` even when the loaded rows add up to another figure", () => {
+    const lanes = buildRefundLanes({ ...ALL, summary: { ...SUMMARY, flagged_total: 2000, flagged_count: 6 } }, COMPANY, BANK)!;
+    expect(lanes.total).toBe(2000);
+    expect(lanes.count).toBe(6);
+  });
+
+  it("on an older API without the pair: the list's own count and no amount", () => {
+    const { flagged_total: _t, flagged_count: _c, ...older } = SUMMARY;
+    void _t;
+    void _c;
+    const lanes = buildRefundLanes({ ...ALL, summary: older }, COMPANY, BANK)!;
+    expect(lanes.count).toBe(5);
+    expect(lanes.total).toBeNull();
   });
 
   it("gives lane 1: Chờ 1 584,60 € (3) → Đã hoàn 393,36 € (2)", () => {
@@ -99,10 +116,11 @@ describe("buildRefundLanes, other cases", () => {
     expect(buildRefundLanes(ALL, COMPANY, BANK)!.statesKnown).toBe(true);
   });
 
-  it("on a list cut to one page: no heading amount, no counted Đã hoàn figure, no row state", () => {
-    const lanes = buildRefundLanes(answer(VITRY, 205), COMPANY, BANK)!;
+  it("on a list cut to one page: the summary's heading pair, no counted Đã hoàn figure, no row state", () => {
+    const cut = { ...answer(VITRY, 205), summary: { ...SUMMARY, flagged_total: 40321.07, flagged_count: 205 } };
+    const lanes = buildRefundLanes(cut, COMPANY, BANK)!;
     expect(lanes.count).toBe(205);
-    expect(lanes.total).toBeNull();
+    expect(lanes.total).toBe(40321.07);
     expect(lanes.statesKnown).toBe(false);
     // The API's amounts and the channel totals stay; the counts made from loaded rows go.
     expect(lanes.company.waiting).toEqual({ amount: 1584.6, count: 3 });

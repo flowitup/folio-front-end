@@ -62,6 +62,8 @@ const SUMMARY: RefundableSummary = {
   refunded_by_bank: 0,
   refunded_by_both: 0,
   bank_outstanding: 1977.96,
+  flagged_total: 1977.96,
+  flagged_count: 5,
 };
 
 function serveVitry() {
@@ -158,12 +160,17 @@ describe("RefundsDiagram (Nhà 5 – Vitry, 08/12/2026)", () => {
     mockFetch.mockImplementation(async (params) => {
       const items =
         params?.channel === "company" ? VITRY.filter((e) => e.refundable_status !== "refunded") : VITRY;
-      // 205 tracked items, one page of them loaded.
-      return { items, total: params?.channel ? items.length : 205, summary: SUMMARY };
+      // 205 tracked items, one page of them loaded; the summary still covers all of them (gate C7).
+      return {
+        items,
+        total: params?.channel ? items.length : 205,
+        summary: { ...SUMMARY, flagged_total: 40321.07, flagged_count: 205 },
+      };
     });
     render(<RefundsDiagram projectId="vitry" siteName="Nhà 5 – Vitry" />);
     await screen.findByTestId("refunds-diagram");
-    expect(screen.queryByTestId("refunds-diagram-total")).toBeNull();
+    expect(plain(screen.getByTestId("refunds-diagram-total").textContent)).toBe("40 321,07 €");
+    expect(screen.getByTestId("refunds-diagram-incomplete").textContent).toBe("Chưa đủ số: mới tải 5 trên 205 khoản");
     expect(plain(screen.getByTestId("refunds-lane-company-done").textContent)).toBe("Công ty đã hoàn393,36 €tính vào quỹ công ty");
     expect(plain(screen.getByTestId("refunds-lane-bank-done").textContent)).toBe(
       "Ngân hàng đã hoàn0,00 €khi có, số này trừ vào “Chưa giải ngân”"
@@ -205,7 +212,7 @@ describe("RefundsDiagram (Nhà 5 – Vitry, 08/12/2026)", () => {
   });
 
   it("says so in words when the site has no item to refund", async () => {
-    mockFetch.mockResolvedValue({ items: [], total: 0, summary: { ...SUMMARY, refundable_amount: 0, refunded_total: 0, refunded_by_company: 0, bank_outstanding: 0 } });
+    mockFetch.mockResolvedValue({ items: [], total: 0, summary: { ...SUMMARY, refundable_amount: 0, refunded_total: 0, refunded_by_company: 0, bank_outstanding: 0, flagged_total: 0, flagged_count: 0 } });
     render(<RefundsDiagram projectId="vitry" siteName="Nhà 5 – Vitry" />);
     expect((await screen.findByTestId("refunds-diagram-empty")).textContent).toBe("Công trình này chưa có khoản cần hoàn");
     expect(screen.queryByRole("img")).toBeNull();

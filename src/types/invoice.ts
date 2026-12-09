@@ -336,4 +336,7 @@ export interface RefundableSummary {
   refunded_by_both: number;
   /** What the bank channel still owes (the dashboard's "remboursable · banque"). Older APIs omit it. */
   bank_outstanding?: number;
+  /** Gate C7 (back end `8a2cefe`): every flagged expense of the scope once, refunded ones included, and their count. Older APIs omit them. */
+  flagged_total?: number;
+  flagged_count?: number;
 }

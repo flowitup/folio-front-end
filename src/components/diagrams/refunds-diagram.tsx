@@ -94,11 +94,12 @@ export function RefundsDiagram({ projectId, siteName }: { projectId: string; sit
                 <span className="num text-step-4 font-semibold" data-testid="refunds-diagram-total">
                   {formatEUR(lanes.total)}
                 </span>
-              ) : (
-                <span style={{ color: "var(--muted)" }}>
+              ) : null}
+              {lanes.rows.length < lanes.count ? (
+                <span style={{ color: "var(--muted)" }} data-testid="refunds-diagram-incomplete">
                   {t("incomplete", { loaded: lanes.rows.length, total: lanes.count })}
                 </span>
-              )}
+              ) : null}
             </p>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
               {lanes.rows.map((row) => (

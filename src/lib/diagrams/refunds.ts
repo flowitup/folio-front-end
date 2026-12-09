@@ -6,9 +6,9 @@
  * for the site: every tracked item, then the items each channel still owes
  * (`channel=company`, `channel=bank`: the server's own rules, the same lists
  * the Chi phí strip and the dashboard open). The lane amounts are the API's
- * summary figures; only the heading "N khoản cần hoàn" is a sum, of the
- * items' stored cents (§17.2 rule 3). Nothing here adds the two waiting
- * figures (§17.2 rule 5).
+ * summary figures, and so is the heading "N khoản cần hoàn" with its amount:
+ * `flagged_count` and `flagged_total` (gate C7). Nothing here adds amounts,
+ * and nothing adds the two waiting figures (§17.2 rule 5).
  */
 import type { RefundableExpense, RefundableSummary } from "@/types/invoice";
 
@@ -36,9 +36,9 @@ export interface RefundRow {
 }
 
 export interface RefundLanes {
-  /** Every tracked item of the site. */
+  /** Every tracked item of the scope: the summary's `flagged_count` (the list's own total on an older API). */
   count: number;
-  /** Sum of the items' cents, in euros; null while the list is cut (more than one page). */
+  /** The summary's `flagged_total`, in euros; null on an older API without it (no amount is printed then). */
   total: number | null;
   /** Waiting counts are the channel lists' own totals: always known. */
   company: { waiting: WaitingFigure; refunded: LaneFigure };
@@ -66,10 +66,6 @@ function refundedByCompany(e: RefundableExpense): boolean {
 /** The bank repaid this expense ('bank' or 'both'), as the summary counts it. */
 function refundedByBank(e: RefundableExpense): boolean {
   return e.refunded_by === "bank" || e.refunded_by === "both";
-}
-
-function toCents(amount: number): number {
-  return Math.round(amount * 100);
 }
 
 /**
@@ -102,13 +98,17 @@ export function buildRefundLanes(
   const complete = all.items.length >= all.total;
   const statesKnown =
     complete && companyOwed.items.length >= companyOwed.total && bankOwed.items.length >= bankOwed.total;
-  const totalCents = all.items.reduce((sum, e) => sum + toCents(e.total_amount), 0);
+  // Gate C7: the heading pair comes from the summary as one object, never from the loaded rows.
+  const flagged =
+    typeof summary.flagged_total === "number" && typeof summary.flagged_count === "number"
+      ? { count: summary.flagged_count, total: summary.flagged_total }
+      : null;
   const counted = (lane: "company" | "bank") =>
     statesKnown ? rows.filter((r) => r[lane] === "refunded").length : null;
 
   return {
-    count: all.total,
-    total: complete ? totalCents / 100 : null,
+    count: flagged ? flagged.count : all.total,
+    total: flagged ? flagged.total : null,
     company: {
       waiting: { amount: summary.refundable_amount, count: companyOwed.total },
       refunded: { amount: summary.refunded_by_company, count: counted("company") },

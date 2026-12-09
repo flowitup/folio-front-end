@@ -3,7 +3,7 @@
  * §17.5 item 6, PO W6-16 (2)), as drawn in company-1280: the words, the
  * served figures, "Mở Nhân công", and the states.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import vi_messages from "@/messages/vi.json";
@@ -14,7 +14,7 @@ import { CompanyWagesBySite } from "../company-wages-by-site";
 const plain = (s: string | null | undefined) => (s ?? "").replace(/\s/g, " ");
 const answer = wagesAnswer as unknown as CompanyOverviewResponse;
 
-function show(a: CompanyOverviewResponse | null, extra: { laborHref?: string | null; onRetry?: () => void } = {}) {
+function show(a: CompanyOverviewResponse | null, extra: { laborHref?: string | null } = {}) {
   return render(
     <NextIntlClientProvider locale="vi" messages={vi_messages}>
       <CompanyWagesBySite answer={a} {...extra} />
@@ -48,9 +48,28 @@ describe("CompanyWagesBySite", () => {
     const firstBar = rows[0].querySelectorAll("i");
     const widths = Array.from(firstBar, (i) => parseFloat((i as HTMLElement).style.width));
     expect(widths[0] + widths[1]).toBeCloseTo(100, 5);
-    // Nanterre owes nothing: no row. No browser-made list, caption or "Xem cả" here (W6-16 (1)).
+    // Nanterre owes nothing: no row. Never the old title "Lương phải trả" (W6-14).
     expect(plain(card.textContent)).not.toContain("Nanterre");
-    expect(plain(card.textContent)).not.toMatch(/Xem cả|trên \d+ thợ|Lương phải trả/);
+    expect(plain(card.textContent)).not.toMatch(/Lương phải trả/);
+  });
+
+  it('lists "Thợ chờ lương nhiều nhất" as served: seven rows as drawn, the counts of the caption, "Xem cả 60 thợ" opens all in place', () => {
+    show(answer);
+    const list = screen.getByTestId("company-owed-workers");
+    expect(Array.from(list.querySelectorAll("th"), (th) => th.textContent)).toEqual(["Thợ chờ lương nhiều nhất", "Tháng", "Còn nợ"]);
+    const rows = list.querySelectorAll("tbody tr");
+    expect(rows).toHaveLength(7);
+    expect(plain(rows[0].textContent)).toBe("Đinh Văn CườngBoulogne – DuplexT11 + T124 202,50 €");
+    expect(plain(rows[3].textContent)).toBe("Hoàng Văn SơnBoulogne – Duplex, Nhà 5 – VitryT11 + T123 680,00 €");
+    expect(plain(rows[6].textContent)).toBe("Phạm Đức LongNhà 5 – VitryT11 + T123 280,00 €");
+    expect(plain(screen.getByTestId("company-owed-workers-caption").textContent)).toBe("7 trên 60 thợ · cùng một thợ ở nhiều công trình được cộng lại.");
+    fireEvent.click(within(list).getByRole("button", { name: "Xem cả 60 thợ" }));
+    const all = list.querySelectorAll("tbody tr");
+    expect(all).toHaveLength(60);
+    expect(plain(all[59].textContent)).toBe("Thợ 60Montreuil – BoulangerieT12135,00 €");
+    expect(plain(screen.getByTestId("company-owed-workers-caption").textContent)).toBe("60 trên 60 thợ · cùng một thợ ở nhiều công trình được cộng lại.");
+    fireEvent.click(within(list).getByRole("button", { name: "Thu gọn" }));
+    expect(list.querySelectorAll("tbody tr")).toHaveLength(7);
   });
 
   it("has no link when the page gives no Nhân công target", () => {
@@ -65,16 +84,15 @@ describe("CompanyWagesBySite", () => {
     expect(card.textContent).not.toMatch(/€/);
   });
 
-  it("says it could not load when the answer does not add up, and offers Thử lại", () => {
-    const onRetry = vi.fn();
+  it("says it could not load when the answer or its list does not add up, with no figure", () => {
     const off = JSON.parse(JSON.stringify(wagesAnswer));
     off.sites[1].labor_unpaid.total = "12017.51";
-    show(off, { onRetry });
+    show(off);
     const card = screen.getByTestId("company-wages-by-site");
     expect(within(card).getByRole("alert")).toHaveTextContent("Không tải được");
     expect(card.textContent).not.toMatch(/€/);
-    fireEvent.click(within(card).getByRole("button", { name: "Thử lại" }));
-    expect(onRetry).toHaveBeenCalled();
+    // The tiles above carry the page's "Thử lại"; this card offers none of its own.
+    expect(within(card).queryByRole("button")).toBeNull();
   });
 
   it("names a missing site's count and shows no company month while it is missing", () => {
@@ -86,6 +104,8 @@ describe("CompanyWagesBySite", () => {
     expect(screen.getByTestId("company-wages-partial")).toHaveTextContent("Chưa đủ số: thiếu 1 công trình");
     expect(screen.queryByTestId("company-wages-months")).toBeNull();
     expect(screen.getByTestId("company-wages-by-site").querySelectorAll("[data-wages-site]")).toHaveLength(7);
+    // No list of part of the sites (PO W7-3).
+    expect(screen.queryByTestId("company-owed-workers")).toBeNull();
   });
 
   it("is absent when nobody is owed (no title without rows)", () => {

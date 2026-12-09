@@ -9,6 +9,12 @@
  * below only check the server (a site's months against its total, the sites
  * of a month against the company's month), and an answer that does not add
  * up gives the error state, never a guess (§17.2 rule 8).
+ *
+ * "Thợ chờ lương nhiều nhất" (PO W6-14, W7-3) is the served
+ * `totals.labor_unpaid.workers` as it comes (largest first, one row per
+ * person over his sites and months, never set off) with `worker_count`; the
+ * rows are only checked against the total to the cent and their sites against
+ * `sites[]`. No list while `totals` is withheld or the field is not served.
  */
 
 import { overviewCents, type OverviewAmount } from "./company-overview";
@@ -29,9 +35,22 @@ export interface WagesSiteRow {
   months: WagesSiteMonth[];
 }
 
+export interface OwedWorkerRow {
+  /** The server's key: one person, or one worker row without a person. */
+  key: string;
+  name: string;
+  /** Names of the sites where he is still owed, in the order of `sites[]`. */
+  sites: string[];
+  /** "YYYY-MM", oldest first. */
+  months: string[];
+  amount: OverviewAmount;
+}
+
 export type WagesBySiteModel =
   | {
       status: "ready";
+      /** "Thợ chờ lương nhiều nhất": every worker still owed as served, and the count of all; null while `totals` is withheld or not served. */
+      workers: { rows: OwedWorkerRow[]; count: number } | null;
       /** The company's months with a debt, oldest first; null while a site is missing (no total anywhere). */
       months: { month: string; amount: OverviewAmount }[] | null;
       /** Sites with a debt, largest first, then by name. */
@@ -60,6 +79,31 @@ function byMonth(value: unknown): { month: string; amount: OverviewAmount }[] {
   });
 }
 
+/**
+ * The served workers still owed. Absent field: no list (an older server).
+ * Checks only: the rows are `worker_count`, add up to the total to the cent,
+ * and every site id is a site of the answer.
+ */
+function owedWorkers(lu: Record<string, unknown>, total: OverviewAmount, sites: Record<string, unknown>[]): { rows: OwedWorkerRow[]; count: number } | null {
+  if (lu.workers === undefined && lu.worker_count === undefined) return null;
+  if (!Array.isArray(lu.workers) || typeof lu.worker_count !== "number") throw new Unreadable();
+  const names = new Map(sites.map((s) => [s.id as string, s.name as string]));
+  const rows = lu.workers.map((raw): OwedWorkerRow => {
+    const w = (raw ?? {}) as Record<string, unknown>;
+    if (typeof w.key !== "string" || typeof w.name !== "string" || !Array.isArray(w.site_ids) || !Array.isArray(w.months)) throw new Unreadable();
+    const siteNames = w.site_ids.map((id) => {
+      const name = typeof id === "string" ? names.get(id) : undefined;
+      if (name === undefined) throw new Unreadable();
+      return name;
+    });
+    if (w.months.some((m) => typeof m !== "string" || !/^\d{4}-\d{2}$/.test(m))) throw new Unreadable();
+    return { key: w.key, name: w.name, sites: siteNames, months: w.months as string[], amount: amount(w.amount) };
+  });
+  if (rows.length !== lu.worker_count) throw new Unreadable();
+  if (rows.reduce((c, r) => c + r.amount.cents, 0) !== total.cents) throw new Unreadable();
+  return { rows, count: lu.worker_count };
+}
+
 export function companyWagesBySite(answer: unknown, locale = "vi"): WagesBySiteModel {
   if (!answer || typeof answer !== "object") return { status: "error" };
   const a = answer as Record<string, unknown>;
@@ -84,6 +128,7 @@ export function companyWagesBySite(answer: unknown, locale = "vi"): WagesBySiteM
 
     const totals = a.totals && typeof a.totals === "object" ? (a.totals as Record<string, unknown>) : null;
     let companyMonths: { month: string; amount: OverviewAmount }[] | null = null;
+    let workers: { rows: OwedWorkerRow[]; count: number } | null = null;
     if (failed.length === 0) {
       if (!totals) throw new Unreadable();
       const lu = (totals.labor_unpaid ?? {}) as Record<string, unknown>;
@@ -96,6 +141,7 @@ export function companyWagesBySite(answer: unknown, locale = "vi"): WagesBySiteM
       }
       if (companyMonths.reduce((c, m) => c + m.amount.cents, 0) !== total.cents) throw new Unreadable();
       if (sites.some((s) => s.months.some((x) => !companyMonths!.some((m) => m.month === x.month)))) throw new Unreadable();
+      workers = owedWorkers(lu, total, a.sites as Record<string, unknown>[]);
     }
 
     // The months each row prints: the company's, or while a site is missing
@@ -117,6 +163,7 @@ export function companyWagesBySite(answer: unknown, locale = "vi"): WagesBySiteM
 
     return {
       status: "ready",
+      workers,
       months: companyMonths ? [...companyMonths].sort((x, y) => x.month.localeCompare(y.month)) : null,
       rows,
       failed,

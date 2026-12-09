@@ -4213,7 +4213,11 @@
       "openLabor": "Mở Nhân công",
       "legendMonth": "Tháng {month}",
       "rowMonthFirst": "Tháng {month}: {amount}",
-      "rowMonth": "tháng {month}: {amount}"
+      "rowMonth": "tháng {month}: {amount}",
+      "workersTitle": "Thợ chờ lương nhiều nhất",
+      "colMonths": "Tháng",
+      "colOwed": "Còn nợ",
+      "workerMonth": "T{month}"
     }
   }
 }

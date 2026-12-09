@@ -8,10 +8,16 @@
  * as stored, its total, a bar of its months and the line "Tháng 11: … ·
  * tháng 12: …" (every month of the company, 0,00 € included).
  *
+ * Under the sites, "Thợ chờ lương nhiều nhất" (PO W6-14, W7-3): the served
+ * workers still owed, the first seven as drawn, "Xem cả {n} thợ" opens them
+ * all in place; the caption's counts are the rows shown and `worker_count`.
+ * No list while `totals` is withheld (a failed site) or the field is absent.
+ *
  * Every figure is served (`companyWagesBySite`); the bar's widths are shares
  * of the largest row, drawn only. States follow the tiles.
  */
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,8 +32,10 @@ export interface CompanyWagesBySiteProps {
   answer: CompanyOverviewResponse | null;
   /** "Mở Nhân công". */
   laborHref?: string | null;
-  onRetry?: () => void;
 }
+
+/** Rows of "Thợ chờ lương nhiều nhất" before "Xem cả {n} thợ" (D1 company-1280: 7). */
+export const OWED_WORKERS_SHOWN = 7;
 
 /** "2026-11" → "11". */
 const monthNumber = (month: string) => String(Number(month.slice(5, 7)));
@@ -35,8 +43,11 @@ const monthNumber = (month: string) => String(Number(month.slice(5, 7)));
 /** Month colours, oldest first, as drawn (ink, then the second series). */
 const MONTH_FILL = ["var(--ink)", "var(--series-3)", "var(--series-2)", "var(--series-1)"];
 
-export function CompanyWagesBySite({ answer, laborHref, onRetry }: CompanyWagesBySiteProps) {
+export function CompanyWagesBySite({ answer, laborHref }: CompanyWagesBySiteProps) {
   const t = useTranslations("companyTable.wages");
+  const tPage = useTranslations("companyTable.page");
+  const tCompany = useTranslations("dashboard.company");
+  const [allWorkers, setAllWorkers] = useState(false);
   const tLabor = useTranslations("dashboard.companyLabor");
   const tState = useTranslations("dashboard.companyFunds");
   const locale = useLocale();
@@ -60,7 +71,7 @@ export function CompanyWagesBySite({ answer, laborHref, onRetry }: CompanyWagesB
 
   if (answer === null) {
     return (
-      <section className="rounded-xl border bg-card px-5 py-4 lg:max-w-[560px]" aria-busy="true" aria-label={tLabor("loading")} data-testid="company-wages-by-site">
+      <section className="rounded-xl border bg-card px-5 py-4" aria-busy="true" aria-label={tLabor("loading")} data-testid="company-wages-by-site">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="mt-4 h-10 w-full" />
         <Skeleton className="mt-3 h-10 w-full" />
@@ -71,21 +82,16 @@ export function CompanyWagesBySite({ answer, laborHref, onRetry }: CompanyWagesB
   const model = companyWagesBySite(answer, locale);
   if (model.status === "error") {
     return (
-      <section className="rounded-xl border bg-card px-5 py-4 lg:max-w-[560px]" aria-labelledby="company-wages-title" data-testid="company-wages-by-site">
+      <section className="rounded-xl border bg-card px-5 py-4" aria-labelledby="company-wages-title" data-testid="company-wages-by-site">
         {head}
-        <div role="alert" className="mt-2 flex items-center gap-3 text-sm">
-          <span>{tState("error")}</span>
-          {onRetry ? (
-            <button type="button" onClick={onRetry} className="min-h-11 font-medium underline underline-offset-2">
-              {tState("retry")}
-            </button>
-          ) : null}
-        </div>
+        <p role="alert" className="mt-2 text-sm">
+          {tState("error")}
+        </p>
       </section>
     );
   }
 
-  const { months, rows, failed } = model;
+  const { months, rows, failed, workers } = model;
   // Nobody is owed anywhere: no card (no title without rows, PO W6-16 (1)).
   if (rows.length === 0 && failed.length === 0) return null;
   const largest = rows[0]?.total.cents ?? 0;
@@ -93,7 +99,7 @@ export function CompanyWagesBySite({ answer, laborHref, onRetry }: CompanyWagesB
   const monthKeys = rows[0]?.months.map((m) => m.month) ?? months?.map((m) => m.month) ?? [];
 
   return (
-    <section className="rounded-xl border bg-card px-5 py-4 lg:max-w-[560px]" aria-labelledby="company-wages-title" data-testid="company-wages-by-site">
+    <section className="rounded-xl border bg-card px-5 py-4" aria-labelledby="company-wages-title" data-testid="company-wages-by-site">
       {head}
       {months && months.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm" data-testid="company-wages-months">
@@ -123,13 +129,61 @@ export function CompanyWagesBySite({ answer, laborHref, onRetry }: CompanyWagesB
               )}
             </span>
             <span className="col-span-2 text-xs text-muted-foreground">
-              {row.months
-                .map((m, i) => t(i === 0 ? "rowMonthFirst" : "rowMonth", { month: monthNumber(m.month), amount: formatEURExact(m.amount.text) }))
-                .join(" · ")}
+              {keepTogether(
+                row.months
+                  .map((m, i) => t(i === 0 ? "rowMonthFirst" : "rowMonth", { month: monthNumber(m.month), amount: formatEURExact(m.amount.text) }))
+                  .join(" · "),
+              )}
             </span>
           </li>
         ))}
       </ul>
+      {workers && workers.rows.length > 0 ? (
+        <div className="mt-3" data-testid="company-owed-workers">
+          <table className="w-full table-fixed text-[13px]">
+            <colgroup>
+              <col className="w-[58%]" />
+              <col className="w-[18%]" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr className="text-left text-xs text-muted-foreground">
+                <th scope="col" className="py-1.5 font-medium">
+                  {t("workersTitle")}
+                </th>
+                <th scope="col" className="py-1.5 font-medium">
+                  {t("colMonths")}
+                </th>
+                <th scope="col" className="py-1.5 text-right font-medium">
+                  {t("colOwed")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {(allWorkers ? workers.rows : workers.rows.slice(0, OWED_WORKERS_SHOWN)).map((w) => (
+                <tr key={w.key} className="border-t align-top" data-owed-worker={w.key}>
+                  <td className="py-1.5 pr-2">
+                    <span className="block leading-snug">{w.name}</span>
+                    <span className="block text-xs text-muted-foreground">{w.sites.join(", ")}</span>
+                  </td>
+                  <td className="py-1.5 pr-2">{keepTogether(w.months.map((m) => t("workerMonth", { month: monthNumber(m) })).join(" + "))}</td>
+                  <td className="whitespace-nowrap py-1.5 text-right font-semibold tabular-nums">{formatEURExact(w.amount.text)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+            <p className="py-1 text-xs text-muted-foreground" data-testid="company-owed-workers-caption">
+              {tPage("wagesCaption", { shown: allWorkers ? workers.rows.length : Math.min(OWED_WORKERS_SHOWN, workers.rows.length), total: workers.count })}
+            </p>
+            {workers.rows.length > OWED_WORKERS_SHOWN ? (
+              <button type="button" onClick={() => setAllWorkers((v) => !v)} className="min-h-11 text-sm font-medium" style={{ color: "var(--accent-ink)" }}>
+                {allWorkers ? tCompany("showLess") : tCompany("showAll", { count: workers.count })}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

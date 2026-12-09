@@ -4213,7 +4213,11 @@
       "openLabor": "Ouvrir Main-d’œuvre",
       "legendMonth": "Mois {month}",
       "rowMonthFirst": "Mois {month} : {amount}",
-      "rowMonth": "mois {month} : {amount}"
+      "rowMonth": "mois {month} : {amount}",
+      "workersTitle": "Ouvriers à qui l’on doit le plus",
+      "colMonths": "Mois",
+      "colOwed": "Reste dû",
+      "workerMonth": "M{month}"
     }
   }
 }

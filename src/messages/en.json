@@ -4213,7 +4213,11 @@
       "openLabor": "Open Labour",
       "legendMonth": "Month {month}",
       "rowMonthFirst": "Month {month}: {amount}",
-      "rowMonth": "month {month}: {amount}"
+      "rowMonth": "month {month}: {amount}",
+      "workersTitle": "Workers owed the most",
+      "colMonths": "Months",
+      "colOwed": "Owed",
+      "workerMonth": "M{month}"
     }
   }
 }

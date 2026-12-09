@@ -96,12 +96,22 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           onAnswer={(a, failed) => setRead({ companyId, answer: a, failed })}
         />
       )}
-      <CompanyCharts projects={projects} />
-
-      {/* §17.5 item 6, PO W6-16 (2): served per site and month. No block
-          while the answer failed (the page says so above) or for a caller
-          the route refuses. */}
-      {companyId && canView && !current?.failed && <CompanyWagesBySite answer={answer} laborHref={laborHref} />}
+      {/* D1 company-1280: the chart, and right of it "Lương chưa trả" by
+          site and month with "Thợ chờ lương nhiều nhất" (§17.5 item 6,
+          PO W7-3), side by side from 1280 (xl); below 1280 they stack, as D1
+          draws 1024. Without that card the chart keeps the whole width. */}
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
+        <div className="min-w-0 xl:flex-[1.25_1_0%]">
+          <CompanyCharts projects={projects} />
+        </div>
+        {/* No block while the answer failed (the page says so above) or for
+            a caller the route refuses. */}
+        {companyId && canView && !current?.failed && (
+          <div className="min-w-0 empty:hidden xl:flex-[1_1_0%]">
+            <CompanyWagesBySite answer={answer} laborHref={laborHref} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

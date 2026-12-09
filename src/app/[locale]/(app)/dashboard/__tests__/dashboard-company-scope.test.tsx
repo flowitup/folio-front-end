@@ -82,7 +82,7 @@ describe("DashboardPage — company scope", () => {
     // Kept: the page top from one answer, "Chi tiêu hàng tháng theo loại", "Lương chưa trả" by site and month.
     await waitFor(() => expect(getCompanyOverview).toHaveBeenCalledWith("c-1"));
     expect(within(screen.getByTestId("company-charts")).getByTestId("overview-type-minis")).toBeInTheDocument();
-    // In this order, top to bottom: the page top, the type chart, the wages by site and month.
+    // In this order: the page top, then the type chart with the wages by site and month after it (right of it from lg, D1 company-1280).
     const [top, charts, wages] = ["company-overview-a", "company-charts", "company-wages-by-site"].map((id) => screen.getByTestId(id));
     expect(top.compareDocumentPosition(charts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(charts.compareDocumentPosition(wages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -209,8 +209,18 @@ describe("DashboardPage — company scope", () => {
     expect(screen.getByRole("heading", { name: "Company overview" })).toBeInTheDocument();
     const wages = screen.getByTestId("company-wages-by-site");
     expect(wages.querySelectorAll("[data-wages-site]")).toHaveLength(8);
+    // Beside the chart from 1280 (xl) only; stacked below, as D1 draws 1024.
+    const band = wages.parentElement!.parentElement!;
+    expect(band.className).toMatch(/(^| )xl:flex-row( |$)/);
+    expect(band.className).not.toMatch(/(^| )lg:/);
+    expect(wages.parentElement!.className).toMatch(/(^| )xl:flex-\[1_1_0%\]( |$)/);
     // "Mở Nhân công": the Nhân công page of the site open in the sidebar, which is of this company.
     expect(within(wages).getByRole("link", { name: "Open Labour" })).toHaveAttribute("href", "/en/projects/p-1/labor");
+    // "Workers owed the most" on the served rows (PO W7-3): seven, the caption's counts, "Show all 60".
+    const list = within(wages).getByTestId("company-owed-workers");
+    expect(list.querySelectorAll("tbody tr")).toHaveLength(7);
+    expect(within(list).getByTestId("company-owed-workers-caption")).toHaveTextContent("7 of 60 workers · one worker on several sites is added up.");
+    expect(within(list).getByRole("button", { name: "Show all 60 workers" })).toBeInTheDocument();
     // Nothing added up in the browser: no labor answer is read for the page.
     expect(fetchLaborMonthlySummary).not.toHaveBeenCalled();
   });

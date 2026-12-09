@@ -9,6 +9,17 @@ import { api } from "@/lib/api/http";
  */
 export type OverviewMoney = string;
 
+/** One row of "Thợ chờ lương nhiều nhất": largest first, then name, then key. */
+export interface OverviewOwedWorker {
+  key: string;
+  name: string;
+  /** Ids of `sites[]` where he is still owed, in that order. */
+  site_ids: string[];
+  /** "YYYY-MM", oldest first. */
+  months: string[];
+  amount: OverviewMoney;
+}
+
 export interface OverviewCounted {
   count: number;
   total: OverviewMoney;
@@ -32,7 +43,13 @@ export interface CompanyOverviewTotals {
     budgeted_site_count: number;
   };
   personal_spent: { total: OverviewMoney; site_count: number };
-  labor_unpaid: { total: OverviewMoney; by_month: { month: string; amount: OverviewMoney }[] };
+  labor_unpaid: {
+    total: OverviewMoney;
+    by_month: { month: string; amount: OverviewMoney }[];
+    /** Every worker still owed (S3-BE-11, back end `7928779`), and their count. */
+    worker_count?: number;
+    workers?: OverviewOwedWorker[];
+  };
   client_owed: { overdue: OverviewCounted; not_due: OverviewCounted; all: OverviewCounted };
   refunds: {
     company_owes: OverviewCounted & { site_count: number };

@@ -81,15 +81,63 @@ describe("companyWagesBySite", () => {
     expect(m.failed).toEqual([{ id: "vitry", name: "Nhà 5 – Vitry" }]);
     expect(m.rows).toHaveLength(7);
     expect(m.rows.some((r) => r.id === "vitry")).toBe(false);
+    // No list of part of the sites (PO W7-3): totals withheld, no list.
+    expect(m.workers).toBeNull();
+  });
+
+  it('serves "Thợ chờ lương nhiều nhất" as it comes: 60 rows = worker_count, largest first, the sites by name', () => {
+    const m = companyWagesBySite(wagesAnswer);
+    if (m.status !== "ready") throw new Error(m.status);
+    expect(m.workers!.count).toBe(60);
+    expect(m.workers!.rows).toHaveLength(60);
+    expect(m.workers!.rows.slice(0, 7).map((w) => [w.name, w.amount.text])).toEqual([
+      ["Đinh Văn Cường", "4202.50"],
+      ["Yannick Bertin", "3995.00"],
+      ["Manuel Sousa", "3855.00"],
+      ["Hoàng Văn Sơn", "3680.00"],
+      ["Phạm Văn Toàn", "3565.00"],
+      ["Adrian Popescu", "3520.00"],
+      ["Phạm Đức Long", "3280.00"],
+    ]);
+    // One person on two sites is one row; the names come from sites[], in its order.
+    expect(m.workers!.rows[3].sites).toEqual(["Boulogne – Duplex", "Nhà 5 – Vitry"]);
+    expect(m.workers!.rows[3].months).toEqual(["2026-11", "2026-12"]);
+    // The rows give the tile to the cent (checked, never shown as a sum of the web).
+    expect(m.workers!.rows.reduce((c, w) => c + w.amount.cents, 0)).toBe(overviewCents(wagesAnswer.totals.labor_unpaid.total));
+  });
+
+  it("refuses a list that does not give the tile, is not worker_count long, or names a site the answer lacks", () => {
+    const off = clone(wagesAnswer);
+    off.totals.labor_unpaid.workers[59].amount = "135.01";
+    expect(companyWagesBySite(off).status).toBe("error");
+
+    const short = clone(wagesAnswer);
+    short.totals.labor_unpaid.worker_count = 61;
+    expect(companyWagesBySite(short).status).toBe("error");
+
+    const stranger = clone(wagesAnswer);
+    stranger.totals.labor_unpaid.workers[0].site_ids = ["elsewhere"];
+    expect(companyWagesBySite(stranger).status).toBe("error");
+  });
+
+  it("has no list when the server does not serve it, the rest unchanged", () => {
+    const old = clone(wagesAnswer) as unknown as { totals: { labor_unpaid: Record<string, unknown> } };
+    delete old.totals.labor_unpaid.workers;
+    delete old.totals.labor_unpaid.worker_count;
+    const m = companyWagesBySite(old);
+    if (m.status !== "ready") throw new Error(m.status);
+    expect(m.workers).toBeNull();
+    expect(m.rows).toHaveLength(8);
   });
 
   it("has no row when nobody is owed", () => {
     const none = clone(wagesAnswer);
-    none.totals.labor_unpaid = { total: "0.00", by_month: [] };
+    none.totals.labor_unpaid = { total: "0.00", by_month: [], worker_count: 0, workers: [] };
     none.sites = wagesSites.map((s) => ({ ...s, labor_unpaid: { total: "0.00", by_month: [] } }));
     const m = companyWagesBySite(none);
     if (m.status !== "ready") throw new Error(m.status);
     expect(m.rows).toEqual([]);
     expect(m.months).toEqual([]);
+    expect(m.workers).toEqual({ rows: [], count: 0 });
   });
 });

@@ -80,7 +80,7 @@ describe("the bank tick and the flag, rendered twice like the expenses page [J1-
     // Only the visible copy is in the accessibility tree, and it has a name.
     const visible = screen.getByRole("checkbox", { name: "invoices.bankTick.label" });
     expect(visible).toHaveAccessibleDescription("invoices.bankTick.help");
-    const hidden = screen.getByTestId("phone-copy").querySelector("input")!;
+    const hidden = screen.getByTestId("phone-copy").querySelector("[role=checkbox]")!;
     expect(visible.id).not.toBe(hidden.id);
     expect(visible.id).toContain(invoice.id);
     expect(duplicateIds()).toEqual([]);
@@ -98,7 +98,7 @@ describe("the bank tick and the flag, rendered twice like the expenses page [J1-
     );
     const visible = screen.getByRole("checkbox", { name: "invoices.notBankMoney.label" });
     expect(visible).toHaveAccessibleDescription("invoices.notBankMoney.help");
-    const hidden = screen.getByTestId("phone-copy").querySelector("input")!;
+    const hidden = screen.getByTestId("phone-copy").querySelector("[role=checkbox]")!;
     expect(visible.id).not.toBe(hidden.id);
     expect(visible.id).toContain(invoice.id);
     expect(duplicateIds()).toEqual([]);

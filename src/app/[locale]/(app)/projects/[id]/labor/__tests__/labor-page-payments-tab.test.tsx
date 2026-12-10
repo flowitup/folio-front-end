@@ -98,7 +98,11 @@ vi.mock("@/components/labor/attendance-calendar", () => ({ AttendanceCalendar: (
 vi.mock("@/components/labor/view-toggle", () => ({ ViewToggle: () => null }));
 vi.mock("@/components/labor/log-day-dialog", () => ({ LogDayDialog: () => null }));
 vi.mock("@/components/labor/edit-attendance-dialog", () => ({ EditAttendanceDialog: () => null }));
-vi.mock("@/components/labor/labor-summary", () => ({ LaborSummary: () => <div data-testid="labor-summary" /> }));
+vi.mock("@/components/labor/labor-summary", () => ({
+  LaborSummary: (props: { canOpenWagesDiagram?: boolean }) => (
+    <div data-testid="labor-summary" data-wages-link={String(props.canOpenWagesDiagram)} />
+  ),
+}));
 vi.mock("@/components/labor/activity-dialog", () => ({ ActivityDialog: () => null }));
 vi.mock("@/components/labor/labor-export-dialog", () => ({ LaborExportDialog: () => null }));
 
@@ -163,5 +167,27 @@ describe("LaborPage — Payments tab", () => {
 
     const tab = await screen.findByTestId("labor-payments-tab");
     expect(tab).toHaveAttribute("data-can-manage", "false");
+  });
+});
+
+describe("LaborPage — the link to the wages diagram (PO W8-4 (3))", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    [["project:manage_labor"], "true"],
+    [["project:view_pay"], "true"],
+    [["project:manage_invoices"], "false"],
+  ])("with %j the summary gives the link: %s (the wages page's own guard)", async (permissions, expected) => {
+    const { useAuth } = await import("@/context/AuthContext");
+    vi.mocked(useAuth).mockReturnValue({
+      user: { permissions },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+
+    render(<LaborPageClient initialDate="2026-09-08" />);
+    const summary = await screen.findByTestId("labor-summary");
+    expect(summary).toHaveAttribute("data-wages-link", expected);
   });
 });

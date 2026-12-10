@@ -22,6 +22,8 @@ const numberInputs = (root: ParentNode = document) =>
 // ── Module mocks ──────────────────────────────────────────────────────────────
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
     const translations: Record<string, string> = {
       "type": "Type",
@@ -78,6 +80,9 @@ vi.mock("@/lib/api/invoice-api", () => ({
 }));
 
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
+
+/** The issue date is a text box since S3-WEB-23; the old queries meant the boxes after it. */
+const notIssueDate = (el: HTMLElement) => el.id !== "invoice-issue-date";
 
 const mockFetchInvoices = vi.mocked(fetchInvoicesWithMeta);
 
@@ -210,7 +215,7 @@ describe("InvoiceForm — signed values submitted as-is", () => {
     );
 
     // Fill recipient
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
 
     // Set item description
@@ -419,7 +424,7 @@ describe("InvoiceForm — refund link selector", () => {
     );
 
     // Fill required fields
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");
@@ -466,7 +471,7 @@ describe("InvoiceForm — refund link selector", () => {
       />
     );
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");
@@ -540,7 +545,7 @@ describe("InvoiceForm — cap error (RefundExceedsSourceError)", () => {
       />
     );
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");

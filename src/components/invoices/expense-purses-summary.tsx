@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AmountText } from "@/components/invoices/amount-text";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Landmark } from "lucide-react";
 import type { Invoice } from "@/types/invoice";
@@ -11,6 +12,7 @@ import { useChartLink } from "@/components/dashboard/use-chart-link";
 import { expenseListHref, type ExpenseListFilters } from "@/lib/invoices/expense-filters";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
+import { cn } from "@/lib/utils";
 import {
   EXPENSE_TYPES,
   ExpenseTypeBreakdown,
@@ -92,10 +94,21 @@ interface ExpensePursesSummaryProps {
    * "strip": the four figures above the list (Chi phí list first, L45):
    * total spent, the month, "Chờ công ty hoàn", "Chờ ngân hàng hoàn". Same
    * sums as the full card, which moves under "Chi tiết quỹ & loại".
+   * "purses": the two purses alone, each as a small account (money in, spent
+   * with its cash-advance part, balance), at the top of the "Biểu đồ" tab.
+   * The figures are the full card's own: same meta, same sums, same rounding.
    */
-  variant?: "full" | "strip";
+  variant?: "full" | "strip" | "purses";
   /** Strip only: the "Chi tiết quỹ & loại" control, drawn at the strip's end. */
   detailsToggle?: React.ReactNode;
+  /**
+   * Strip only: where the month's comparison ("−61 % so với 1–9 Tháng 11")
+   * stands. "label" (default, the strip above Sổ chi as it is): in the label,
+   * between the month and the count. "below": the label is "Tháng 12 · 7 chi
+   * phí" on one line and the comparison a quieter line under the figure (the
+   * "Biểu đồ" tab, where the long label wrapped over three lines at 1440).
+   */
+  comparisonPlacement?: "label" | "below";
 }
 
 const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
@@ -104,17 +117,16 @@ const TYPE_BAR_COLOR: Record<ExpenseType, string> = {
   others: "var(--muted-2)",
 };
 
-// Personal-purse card border — same tint `.stamp.accent` uses in globals.css.
-const PERSONAL_CARD_BORDER = "#f1c8a3";
-// Refundable amounts on the dark ink card. Company keeps the warm tint the
-// refundable stamp family uses; bank gets a cool counterpart, mirroring the
-// emerald/sky company-vs-bank pairing RefundSourceIndicator established.
-const REFUNDABLE_COMPANY_ON_DARK = "#f1c8a3";
-const REFUNDABLE_BANK_ON_DARK = "#9dc9e8";
-// Same bank hue darkened for the light purse card, where the on-ink tint would
-// wash out. Mirrors what `.stamp.accent` does for the company channel.
-// #2f6a8f: 5.87:1 on white, 5.21:1 on paper (#3d7ea6 was 4.44:1; L0-14 c).
-const REFUNDABLE_BANK_INK = "#2f6a8f";
+// Personal-purse card border: a warm edge mixed from the orange tokens.
+const PERSONAL_CARD_BORDER = "var(--accent-edge)";
+// Refundable amounts on the dark ink card. Company keeps a warm tint, bank a
+// cool one (the company-vs-bank pairing of RefundSourceIndicator); both are
+// the hero mixes of globals.css, so they follow the palette.
+const REFUNDABLE_COMPANY_ON_DARK = "var(--hero-accent)";
+const REFUNDABLE_BANK_ON_DARK = "var(--hero-series-2)";
+// The bank hue on the light purse card: --series-2 is 5.30:1 on white and
+// 4.70:1 on paper (L0-14 c asks 4.5:1).
+const REFUNDABLE_BANK_INK = "var(--series-2)";
 
 /** Most month bars in the spend timeline (5 years); older months are left out. */
 const MAX_MONTH_BARS = 60;
@@ -134,6 +146,7 @@ export function ExpensePursesSummary({
   referenceDate,
   variant = "full",
   detailsToggle = null,
+  comparisonPlacement = "label",
 }: ExpensePursesSummaryProps) {
   const t = useTranslations("invoices");
   const locale = useLocale();
@@ -518,6 +531,156 @@ export function ExpensePursesSummary({
     );
   };
 
+  if (variant === "purses") {
+    // The purse cards' own figures (see `purseCard`), written as an account:
+    // money in, spent, balance. Nothing is summed here that the full card does
+    // not sum; an unfunded purse (spent with nothing in) shows no balance, as
+    // the dial does.
+    const purseAccount = (
+      title: string,
+      dialColor: string,
+      released: number,
+      spent: number,
+      count: number,
+      purseKey: "company" | "personal",
+      cashAdvancedPart: number,
+      borderColor?: string
+    ) => {
+      const left = roundCents(released - spent);
+      const pct = released > 0 ? Math.min(100, (spent / released) * 100) : 0;
+      const unfunded = released <= 0 && spent > 0;
+      const purseHref = filterHref({ purse: purseKey });
+      const line = (testId: string, label: string, value: string) => (
+        <div className="flex items-baseline justify-between gap-3">
+          <dt style={{ color: "var(--muted)" }}>{label}</dt>
+          <dd className="num whitespace-nowrap font-medium" data-testid={testId}>
+            {value}
+          </dd>
+        </div>
+      );
+      return (
+        <section
+          className="folio-card flex min-w-0 flex-col gap-3 p-5"
+          style={borderColor ? { borderColor } : undefined}
+          aria-label={title}
+          data-testid={`purse-block-${purseKey}`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-step-3 min-w-0 truncate font-semibold" title={title}>
+              {purseHref ? (
+                <Link href={purseHref} scroll={false} className="rounded-[4px] hover:underline underline-offset-2">
+                  {title}
+                </Link>
+              ) : (
+                title
+              )}
+            </h2>
+            <span className="stamp flex-none">{t("invoiceCount", { n: count })}</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <PurseDial
+              percent={pct}
+              color={dialColor}
+              unfunded={unfunded}
+              centerValue={formatEURWhole(unfunded ? spent : left)}
+              centerValueColor={!unfunded && left < 0 ? "var(--negative)" : undefined}
+              centerLabel={unfunded ? t("summary.spent") : t("listFirst.purseBalance")}
+              dataTip={
+                unfunded
+                  ? `${title}|${formatEURWhole(spent)}|${t("summary.unfunded")} · ${t("summary.ofReleased", {
+                      amount: formatEURWhole(released),
+                    })}`
+                  : `${title}|${formatEURWhole(left)}|${t("summary.ofReleased", {
+                      amount: formatEURWhole(released),
+                    })}`
+              }
+            />
+            <dl className="text-step-2 flex min-w-0 flex-1 flex-col gap-1.5">
+              {line(`purse-block-${purseKey}-released`, t("summary.released"), formatEURWhole(released))}
+              {line(`purse-block-${purseKey}-spent`, t("summary.spent"), formatEURWhole(spent))}
+              {cashAdvancedPart > 0 && (
+                <div
+                  className="text-step-1 text-right"
+                  style={{ color: "var(--accent-ink)" }}
+                  data-testid={`purse-block-${purseKey}-cash-advance`}
+                  data-tip={`${title}|${formatEURWhole(cashAdvancedPart)}|${t("cashAdvance.label")}`}
+                >
+                  <AmountText>{t("summary.cashAdvance", { amount: formatEURWhole(cashAdvancedPart) })}</AmountText>
+                </div>
+              )}
+              <div
+                className="mt-1 flex items-baseline justify-between gap-3 border-t pt-2"
+                style={{ borderColor: "var(--line)" }}
+              >
+                <dt className="font-semibold">{capitalizeFirst(t("listFirst.purseBalance"), locale)}</dt>
+                <dd
+                  className="num text-step-5 whitespace-nowrap font-semibold"
+                  style={!unfunded && left < 0 ? { color: "var(--negative)" } : undefined}
+                  data-testid={`purse-block-${purseKey}-left`}
+                >
+                  {unfunded ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{t("summary.unfunded")}</span>
+                    </>
+                  ) : (
+                    formatEURWhole(left)
+                  )}
+                </dd>
+              </div>
+              {unfunded && (
+                <div className="text-step-1 text-right" style={{ color: "var(--muted)" }}>
+                  {t("summary.unfunded")}
+                </div>
+              )}
+            </dl>
+          </div>
+        </section>
+      );
+    };
+    return (
+      <div className="flex flex-col gap-2" {...tipHandlers} data-testid="expense-purse-block">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
+          {purseAccount(
+            t("summary.companyPurse"),
+            "var(--ink)",
+            releasedCompany,
+            companySpent,
+            company.count,
+            "company",
+            cashAdvanced
+          )}
+          {purseAccount(
+            t("summary.personalPurse"),
+            "var(--accent)",
+            releasedPersonal,
+            meta.personalSpentTotal,
+            personal.count,
+            "personal",
+            0,
+            PERSONAL_CARD_BORDER
+          )}
+        </div>
+        {unassigned.count > 0 && (
+          <div
+            className="text-step-1 self-start"
+            style={{ color: "var(--muted)" }}
+            data-testid="purse-block-unassigned"
+            {...chartLink(
+              filterHref({ purse: "none" }),
+              t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })
+            )}
+          >
+            <AmountText>
+              {t("summary.noPurseSpend", { n: unassigned.count, amount: formatEURWhole(unassigned.spent) })}
+            </AmountText>
+          </div>
+        )}
+        {overlay}
+      </div>
+    );
+  }
+
   if (variant === "strip") {
     // The month cell says what the dark card's month line says: its total,
     // the comparison (words for an empty month, "—" for an empty base) and
@@ -543,19 +706,32 @@ export function ExpensePursesSummary({
                   month: monthOnly.format(monthDate(prevMonth.key)),
                 })
             : null;
+    // "below": every label keeps to one line (cut with "…", the full text in
+    // its title) and a cell may carry one quieter line under its figure.
+    const comparisonBelow = comparisonPlacement === "below";
     const cell = (
       testId: string,
       label: React.ReactNode,
       value: string,
       href: string | null,
-      linkLabel: string
+      linkLabel: string,
+      below: React.ReactNode = null
     ) => {
       const body = (
         <>
-          <span className="text-step-1 block" style={{ color: "var(--muted)" }}>
+          <span
+            className={cn("text-step-1 block", comparisonBelow && "truncate")}
+            style={{ color: "var(--muted)" }}
+            data-testid={`${testId}-label`}
+          >
             {label}
           </span>
           <span className="num text-step-5 mt-1 block whitespace-nowrap font-semibold">{value}</span>
+          {below ? (
+            <span className="text-step-1 mt-0.5 block truncate" style={{ color: "var(--muted)" }} data-testid={`${testId}-below`}>
+              {below}
+            </span>
+          ) : null}
         </>
       );
       return (
@@ -580,7 +756,12 @@ export function ExpensePursesSummary({
     const bankLabel = t("listFirst.strip.awaitingBank");
     return (
       <div
-        className="folio-card grid grid-cols-2 items-center lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        className={cn(
+          "folio-card grid grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]",
+          // With a line under one figure the four labels stay on one line of sight
+          // and the rules between the cells run the whole height.
+          comparisonBelow ? "items-stretch" : "items-center"
+        )}
         data-testid="expense-strip"
       >
         {cell(
@@ -595,22 +776,32 @@ export function ExpensePursesSummary({
         {lastMonth
           ? cell(
               "expense-strip-month",
-              <>
-                {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
-                {monthComparisonText ? ` · ${monthComparisonText}` : null}
-                {comparison === "noBase" ? (
-                  <>
-                    {" · "}
-                    <span aria-hidden="true">—</span>
-                    <span className="sr-only">{t("summary.noComparison")}</span>
-                  </>
-                ) : null}
-                {" · "}
-                {t("invoiceCount", { n: lastMonth.count })}
-              </>,
+              comparisonBelow ? (
+                <>
+                  {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
+                  {" · "}
+                  {t("invoiceCount", { n: lastMonth.count })}
+                </>
+              ) : (
+                <>
+                  {capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)}
+                  {monthComparisonText ? ` · ${monthComparisonText}` : null}
+                  {comparison === "noBase" ? (
+                    <>
+                      {" · "}
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">{t("summary.noComparison")}</span>
+                    </>
+                  ) : null}
+                  {" · "}
+                  {t("invoiceCount", { n: lastMonth.count })}
+                </>
+              ),
               formatEURWhole(lastMonth.total),
               filterHref({ month: lastMonth.key }),
-              `${capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)} · ${formatEURWhole(lastMonth.total)}`
+              `${capitalizeFirst(monthLong.format(monthDate(lastMonth.key)), locale)} · ${formatEURWhole(lastMonth.total)}`,
+              // The same words as in the label, under the figure; an empty base says so in words.
+              comparisonBelow ? (monthComparisonText ?? (comparison === "noBase" ? t("summary.noComparison") : null)) : null
             )
           : null}
         {cell(

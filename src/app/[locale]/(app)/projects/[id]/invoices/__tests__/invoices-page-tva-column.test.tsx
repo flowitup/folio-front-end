@@ -89,7 +89,7 @@ function setupMocks(invoices: Invoice[]) {
   mockUseParams.mockReturnValue({ id: "proj-tva-1", locale: "en" });
   mockUseSearchParams.mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    { get: () => null, toString: () => "" } as any
+    { get: (k: string) => (k === "view" ? "ledger" : null), toString: () => "view=ledger" } as any
   );
   mockUseRouter.mockReturnValue(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

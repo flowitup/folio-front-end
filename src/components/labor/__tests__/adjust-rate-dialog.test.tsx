@@ -502,6 +502,28 @@ describe("AdjustRateDialog — effective date and API errors", () => {
     expect(createWorkerRateChange).not.toHaveBeenCalled();
   });
 
+  it("S3-WEB-23: a date text that is not a day blocks the form, even a forced submit", async () => {
+    renderDialog();
+    await waitFor(() => {
+      expect(document.querySelector("[data-testid='adjust-rate-form']")).toBeTruthy();
+    });
+    fireEvent.change(document.querySelector("[data-testid='adjust-rate-amount']") as HTMLInputElement, {
+      target: { value: "200" },
+    });
+    const dateInput = document.querySelector("[data-testid='adjust-rate-date']") as HTMLInputElement;
+    expect(dateInput.type).toBe("text");
+    fireEvent.change(dateInput, { target: { value: "07/13/2026" } });
+    fireEvent.blur(dateInput);
+
+    expect(dateInput.value).toBe("07/13/2026");
+    // The browser refuses a native submit (custom validity) and the button waits.
+    expect(dateInput.validity.valid).toBe(false);
+    const add = screen.getByText("rateChange.add").closest("button")!;
+    await waitFor(() => expect(add).toBeDisabled());
+    fireEvent.submit(document.querySelector("[data-testid='adjust-rate-form']") as HTMLFormElement);
+    expect(createWorkerRateChange).not.toHaveBeenCalled();
+  });
+
   it("shows the translated message, never the raw 'HTTP 400: BAD REQUEST'", async () => {
     vi.mocked(createWorkerRateChange).mockRejectedValue(
       new ApiError("HTTP 400: BAD REQUEST", 400, { error: "ValidationError", message: "..." }),
@@ -544,5 +566,37 @@ describe("AdjustRateDialog — effective date and API errors", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert").textContent).toBe("rateChange.errorGeneric");
     });
+  });
+});
+
+describe("AdjustRateDialog — one today (TL should-fix of 23:25Z, PO W4-7)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchWorkerRateChanges).mockResolvedValue([]);
+  });
+
+  it("a UTC browser at 23:30Z: the first date, the grid's today and \"Hôm nay\" are the browser's day, not Paris'", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 on the 8th in the browser, already 00:30 on the 9th in Paris.
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    try {
+      renderDialog();
+      await waitFor(() => {
+        expect(document.querySelector("[data-testid='adjust-rate-form']")).toBeTruthy();
+      });
+      const date = document.querySelector("[data-testid='adjust-rate-date']") as HTMLInputElement;
+      expect(date.value).toBe("08/12/2026");
+
+      fireEvent.click(screen.getByRole("button", { name: "openCalendar" }));
+      expect(document.querySelector("[role=gridcell][data-today]")).toHaveAttribute("data-day", "2026-12-08");
+      fireEvent.click(screen.getByRole("button", { name: "today" }));
+      expect(date.value).toBe("08/12/2026");
+    } finally {
+      vi.useRealTimers();
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
   });
 });

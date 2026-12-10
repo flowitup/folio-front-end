@@ -55,13 +55,13 @@ export function ChangeRequestsPanel({
 
   return (
     <Card
-      className="gap-0 overflow-hidden border-amber-500/40 p-0"
+      className="gap-0 overflow-hidden border-[var(--warning)]/40 p-0"
       role="region"
       aria-label={t("changeRequest.panelTitle", { count: requests.length })}
       data-testid="change-requests-panel"
     >
       <div className="flex items-start gap-3 border-b px-4 py-3">
-        <PencilLine className="mt-0.5 h-4 w-4 flex-none text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        <PencilLine className="mt-0.5 h-4 w-4 flex-none text-[var(--warning-ink)]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold">
             {t("changeRequest.panelTitle", { count: requests.length })}
@@ -114,7 +114,7 @@ export function ChangeRequestsPanel({
                     <dd className="text-muted-foreground truncate" data-testid="change-request-current">
                       {current}
                     </dd>
-                    <dt className="font-medium text-amber-700 dark:text-amber-300">
+                    <dt className="font-medium text-[var(--warning-ink)]">
                       {t("changeRequest.proposed")}
                     </dt>
                     <dd className="truncate font-medium" data-testid="change-request-proposed">

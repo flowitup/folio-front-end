@@ -34,6 +34,12 @@ function rgb(value: string): Rgb {
   if (h) return [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16)) as Rgb;
   const f = v.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
   if (f) return [Number(f[1]), Number(f[2]), Number(f[3])];
+  // color-mix(in srgb, A p%, B): the panel's red is mixed from tokens (S3-WEB-21).
+  const mix = v.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+(?:\.\d+)?)%,\s*(.+)\)$/);
+  if (mix) {
+    const [a, b, p] = [rgb(mix[1]), rgb(mix[3]), Number(mix[2]) / 100];
+    return a.map((c, i) => Math.round(p * c + (1 - p) * b[i])) as Rgb;
+  }
   throw new Error(`cannot read the colour ${value}`);
 }
 
@@ -121,7 +127,8 @@ describe("OverviewMoneyPanel contrast on the ink panel [J1-041]", () => {
   it("measures the two lines axe flagged at their round-3 colours before the fix", () => {
     // The check itself: the old colours fail it with axe's ratios.
     const ink = rgb("var(--ink)");
-    expect(contrast(rgb("var(--accent-ink)"), ink)).toBeCloseTo(2.88, 2);
+    // --accent-ink of round 3 (#97501a; P1 made it #924d18).
+    expect(contrast(rgb("#97501a"), ink)).toBeCloseTo(2.88, 2);
     expect(contrast(blend(rgb("#e8a58a"), ink, 0.6), ink)).toBeCloseTo(3.84, 1);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
 import { Plus, LogOut, ChevronDown } from "lucide-react";
 import { HelpSheet } from "@/components/help/help-sheet";
 import { NotificationsBell } from "@/components/notifications/notifications-bell";
@@ -26,9 +27,18 @@ import { requestLeave } from "@/hooks/use-unsaved-changes-guard";
 
 // Page meta keys reference message keys in `topbar.*` (title/subtitle) and
 // `projects/planning/labor/invoices.newProject|newTask|logDay|newInvoice` for actions.
-type PageKey = "dashboard" | "projects" | "settings" | "projectSettings" | "planning" | "labor" | "invoices" | "notes" | "members" | "documents" | "analyses" | "billing";
+type PageKey = "dashboard" | "projects" | "settings" | "projectSettings" | "planning" | "labor" | "invoices" | "notes" | "members" | "documents" | "analyses" | "billing" | "companyPersonalExpenses";
 
-const TOPBAR_KEYS: Record<PageKey, { titleKey: string; subtitleKey: string; actionKey?: string }> = {
+const TOPBAR_KEYS: Record<
+  PageKey,
+  {
+    titleKey: string;
+    subtitleKey: string;
+    actionKey?: string;
+    /** A page one step under another: that page stands in the breadcrumb, as a link. */
+    parent?: { labelKey: string; href: string };
+  }
+> = {
   dashboard: {
     titleKey: "topbar.overviewTitle",
     subtitleKey: "topbar.overviewSubtitle",
@@ -87,6 +97,14 @@ const TOPBAR_KEYS: Record<PageKey, { titleKey: string; subtitleKey: string; acti
     titleKey: "billing.project.title",
     subtitleKey: "billing.project.subtitle",
   },
+  // /billing/personal-expenses — "Chi bằng tiền cá nhân" of a whole company
+  // (S5-WEB-2), opened from the company overview: the same header as the other
+  // pages, the breadcrumb leading back to that overview.
+  companyPersonalExpenses: {
+    titleKey: "companyPersonalExpenses.title",
+    subtitleKey: "companyPersonalExpenses.sub",
+    parent: { labelKey: "companyPersonalExpenses.back", href: "/dashboard" },
+  },
 };
 
 export function Topbar() {
@@ -109,6 +127,7 @@ export function Topbar() {
   if (pathWithoutLocale === "/" || pathWithoutLocale === "/dashboard") pageKey = "dashboard";
   else if (pathWithoutLocale === "/projects") pageKey = "projects";
   else if (pathWithoutLocale === "/settings") pageKey = "settings";
+  else if (pathWithoutLocale === "/billing/personal-expenses") pageKey = "companyPersonalExpenses";
   else {
     // Only the section root (/projects/<id>/invoices), not its sub-pages
     // (/invoices/new, /invoices/<id>), which render their own header.
@@ -155,8 +174,15 @@ export function Topbar() {
   // Tổng quan's company view adds up a whole company: the breadcrumb names that
   // company, not the selected project (D1-013). The switcher keeps the project.
   const overviewCompany = useOverviewCompanyCrumb();
+  // A company page (the personal-money list) names its company the same way and
+  // never a site: the page is not about the selected one.
   const crumbName =
-    pageKey === "dashboard" && overviewCompany !== null ? overviewCompany || undefined : projectName;
+    pageKey === "companyPersonalExpenses"
+      ? overviewCompany || undefined
+      : pageKey === "dashboard" && overviewCompany !== null
+        ? overviewCompany || undefined
+        : projectName;
+  const crumbParent = cfg?.parent ?? null;
   const initials = userInitial(user);
 
   const handleSwitchProject = (projectId: string) => {
@@ -209,6 +235,19 @@ export function Topbar() {
             {crumbName && (
               <>
                 <span className="min-w-0 truncate">{crumbName}</span>
+                <span className="shrink-0" style={{ color: "var(--line-2)" }}>›</span>
+              </>
+            )}
+            {crumbParent && (
+              <>
+                <Link
+                  prefetch={false}
+                  href={crumbParent.href}
+                  className="shrink-0 whitespace-nowrap underline-offset-4 hover:underline"
+                  data-testid="topbar-crumb-parent"
+                >
+                  {tTopbar(crumbParent.labelKey)}
+                </Link>
                 <span className="shrink-0" style={{ color: "var(--line-2)" }}>›</span>
               </>
             )}

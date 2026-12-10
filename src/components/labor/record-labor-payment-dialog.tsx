@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { DateField } from "@/components/ui/date-field";
 import { LaborWorkerSelect } from "@/components/invoices/labor-worker-select";
 import { PaymentMethodSelect } from "@/components/invoices/payment-method-select";
 import { createInvoice } from "@/lib/api/invoice-api";
@@ -104,6 +105,8 @@ export function RecordLaborPaymentDialog({
   const [workerId, setWorkerId] = useState<string | null>(null);
   const [workerName, setWorkerName] = useState<string>("");
   const [issueDate, setIssueDate] = useState(todayKey());
+  // The day this dialog opened on: its first date, "Hôm nay" and the grid's today (one today).
+  const [openedOn, setOpenedOn] = useState(todayKey);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState<string>("");
   // Typed by the user: a change of worker then keeps it instead of refilling.
@@ -121,6 +124,8 @@ export function RecordLaborPaymentDialog({
   const showsWageDefault = !methodTouched && wageDefault !== null;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The date box holds a text that is not a date: saving waits (S3-WEB-23).
+  const [dateInvalid, setDateInvalid] = useState(false);
   // Each label names its field (screen readers, click-to-focus).
   const fieldId = useId();
   const workerFieldId = `${fieldId}-worker`;
@@ -142,7 +147,9 @@ export function RecordLaborPaymentDialog({
     const name = worker ? (worker.person_name ?? worker.name) : "";
     setWorkerId(worker?.id ?? null);
     setWorkerName(name);
-    setIssueDate(todayKey());
+    const day = todayKey();
+    setOpenedOn(day);
+    setIssueDate(day);
     setDescription(name ? `${name} — ${formatMonthYear(month, locale)}` : "");
     setAmountEdited(false);
     prefill(worker?.id ?? null);
@@ -197,6 +204,8 @@ export function RecordLaborPaymentDialog({
   }, [open, prefillTick]);
 
   async function handleSave() {
+    // An emptied box is "" at once: no day, no save (TL should-fix of 23:12Z).
+    if (dateInvalid || !issueDate) return;
     setError(null);
     if (!workerId) {
       setError(t("errorWorkerRequired"));
@@ -286,13 +295,15 @@ export function RecordLaborPaymentDialog({
             <label htmlFor={dateFieldId} className="mb-1 block text-xs font-medium">
               {tLabor("date")}
             </label>
-            <input
+            <DateField
               id={dateFieldId}
-              type="date"
               value={issueDate}
-              onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              onChange={setIssueDate}
+              today={openedOn}
+              className="h-auto py-1.5"
               disabled={isSaving}
+              helpLine
+              onInvalidChange={setDateInvalid}
             />
           </div>
 
@@ -381,7 +392,7 @@ export function RecordLaborPaymentDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
             {tLabor("cancel")}
           </Button>
-          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading}>
+          <Button type="button" onClick={handleSave} disabled={isSaving || wageDefaultLoading || dateInvalid || !issueDate}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {tInvoices("save")}
           </Button>

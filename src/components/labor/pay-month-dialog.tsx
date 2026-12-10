@@ -34,6 +34,8 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DateField } from "@/components/ui/date-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DisabledReason } from "@/components/ui/disabled-reason";
 import { ErrorState } from "@/components/ui/error-state";
@@ -216,13 +218,18 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   const [lines, setLines] = useState<OwedWorker[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
-  const [issueDate, setIssueDate] = useState(todayKey);
+  // The day this dialog opened on (it mounts afresh on each opening): its first date,
+  // "Hôm nay" and the grid's today (one today).
+  const [openedOn] = useState(todayKey);
+  const [issueDate, setIssueDate] = useState(openedOn);
   const [methodId, setMethodId] = useState<string | null>(null);
   const [methodLabel, setMethodLabel] = useState<string | null>(null);
   const [methodsLoading, setMethodsLoading] = useState(Boolean(companyId));
   const methodTouched = useRef(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [pending, setPending] = useState(false);
+  // The date box holds a text that is not a date: paying waits (S3-WEB-23).
+  const [dateInvalid, setDateInvalid] = useState(false);
 
   /** Reads the month's owed list. "open": everyone ticked; "redraw": unticks kept. */
   const load = useCallback(
@@ -350,7 +357,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
   }
 
   async function submit() {
-    if (pendingRef.current || !lines) return;
+    if (pendingRef.current || !lines || dateInvalid) return;
     const expected = expectedLines(lines, ticked, describe);
     if (expected.length === 0) return;
     // A closed month still pays, after "Tháng X đã chốt. Vẫn lưu?" (as a single payment).
@@ -433,13 +440,11 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
                         className="flex min-h-11 cursor-pointer items-center gap-3 py-2"
                         data-testid={`pay-month-row-${w.worker_id}`}
                       >
-                        <input
+                        <Checkbox
                           id={id}
-                          type="checkbox"
-                          className="h-5 w-5 shrink-0 cursor-pointer accent-[var(--ink)] disabled:cursor-default"
                           checked={isTicked}
                           disabled={pending}
-                          onChange={() => toggle(w.worker_id)}
+                          onCheckedChange={() => toggle(w.worker_id)}
                         />
                         <span
                           className="min-w-0 flex-1 break-words text-step-3 font-medium"
@@ -500,15 +505,17 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
               <label htmlFor={dateFieldId} className="mb-1 block text-xs font-medium">
                 {tLabor("date")}
               </label>
-              <input
+              {/* An emptied box keeps the day (as before): the field shows it again on leaving. */}
+              <DateField
                 id={dateFieldId}
-                type="date"
                 value={issueDate}
-                onChange={(e) => {
-                  if (e.target.value) setIssueDate(e.target.value);
+                onChange={(next) => {
+                  if (next) setIssueDate(next);
                 }}
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                today={openedOn}
+                className="h-auto py-1.5"
                 disabled={pending}
+                onInvalidChange={setDateInvalid}
                 data-testid="pay-month-date"
               />
             </div>
@@ -549,7 +556,7 @@ function PayMonthDialog({ projectId, month, siteName, companyId, open, onOpenCha
           <Button
             type="button"
             onClick={() => void submit()}
-            disabled={pending || loading || loadFailed || methodsLoading || selection.count === 0}
+            disabled={pending || loading || loadFailed || methodsLoading || selection.count === 0 || dateInvalid}
             aria-busy={pending || undefined}
             data-testid="pay-month-submit"
           >

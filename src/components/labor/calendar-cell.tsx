@@ -169,7 +169,7 @@ export function CalendarCell({
             <span
               data-testid="calendar-cell-change-indicator"
               title={changeLabel}
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-white"
+              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--warning)] px-1 text-[var(--ink)]"
             >
               <PencilLine className="h-2.5 w-2.5" aria-hidden="true" />
             </span>
@@ -212,7 +212,7 @@ export function CalendarCell({
                 c.pending
                   ? "text-[10px] inline-flex items-center gap-1 truncate rounded-full border border-dashed bg-transparent px-1.5 py-0.5"
                   : "text-[10px] inline-flex items-center gap-1 truncate rounded-full px-1.5 py-0.5 text-white",
-                c.changeRequested && "ring-2 ring-amber-500 ring-offset-1 ring-offset-card",
+                c.changeRequested && "ring-2 ring-[var(--warning)] ring-offset-1 ring-offset-card",
               )}
               style={
                 c.pending

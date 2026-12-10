@@ -242,6 +242,34 @@
       "budgetShort": "budget",
       "closedChip": "Month closed"
     },
+    "companyFunds": {
+      "heading": "Fund balances",
+      "title": "Fund balances · {count, plural, one {# site} other {# sites}}",
+      "company": "Company purse",
+      "personal": "Personal purse",
+      "above": "In credit on {count, plural, one {# site} other {# sites}}",
+      "below": "Overdrawn on {count, plural, one {# site} other {# sites}}",
+      "note": "As of {date} · overdrawn = more spent than paid into the purse",
+      "loading": "Loading fund balances",
+      "partial": "Incomplete: {count, plural, one {# site} other {# sites}} missing",
+      "error": "Could not load",
+      "retry": "Try again"
+    },
+    "companyRefunds": {
+      "heading": "Awaiting refund",
+      "company": "Awaiting company refund",
+      "bank": "Awaiting bank refund",
+      "rowSub": "{count, plural, one {# expense} other {# expenses}} · {sites, plural, one {# site} other {# sites}}",
+      "note": "Each row opens its own list · as of {date}",
+      "loading": "Loading refunds awaited"
+    },
+    "companyLabor": {
+      "heading": "Unpaid wages",
+      "monthToDate": "{month} · to {date}",
+      "total": "Total",
+      "note": "Each worker, each month counted apart · as of {date}",
+      "loading": "Loading unpaid wages"
+    },
     "bankRelease": {
       "headlineNoDraws": "remaining of <c>{credit}</c> credit · nothing drawn yet",
       "customerPaid": "Paid by customers (invoices): {amount} · {count, plural, one {# invoice} other {# invoices}}",
@@ -251,6 +279,83 @@
     "needsAction": {
       "title": "Needs action",
       "loadFailed": "Could not load"
+    }
+  },
+  "explainer": {
+    "trigger": "How this figure is worked out",
+    "triggerName": "How this figure is worked out: {name}",
+    "title": "How this figure is worked out · {name}",
+    "loading": "Loading the calculation",
+    "errorTitle": "Could not load",
+    "errorBody": "Some figures are missing, so the calculation cannot be shown.",
+    "retry": "Try again",
+    "bank": {
+      "figure": "Not yet drawn",
+      "context": "{site} · to {date}",
+      "contextNoSite": "to {date}",
+      "credit": "Bank credit",
+      "manual": "Release",
+      "bankRefund": "Bank refund of an expense",
+      "clientTicked": "Client payments marked “Refunded to the client by the bank”",
+      "resultRemaining": "Not yet drawn",
+      "resultOver": "Over-drawn by",
+      "timesNone": "none yet",
+      "timesOne": "1 time · {date}",
+      "timesMany": "{count} times · last {date}",
+      "times": "{count, plural, one {# time} other {# times}}",
+      "tickedOf": "{marked} of {count, plural, one {# payment} other {# payments}}",
+      "noClientPayments": "no client payment yet",
+      "reading": "Reads: credit {credit} minus releases {manual}, minus bank refunds of expenses {bankRefund}, minus marked client payments {clientTicked}, equals {result}.",
+      "readingOver": "Reads: credit {credit} minus releases {manual}, minus bank refunds of expenses {bankRefund}, minus marked client payments {clientTicked}, equals {result}, that is over-drawn by {over}.",
+      "cashAdvance": "A cash advance is not a release, so it is not deducted.",
+      "notDeducted": "Not deducted",
+      "notDeductedClientNone": "{amount} paid by clients ({count, plural, one {# invoice} other {# invoices}}{dates, select, none {} other {, {dates}}}), because no payment is marked “Refunded to the client by the bank”. Marking one lowers this figure by exactly that payment; unmarking it brings the figure back.",
+      "notDeductedClientSome": "{amount} paid by clients ({count, plural, one {# invoice} other {# invoices}}{dates, select, none {} other {, {dates}}}) not marked “Refunded to the client by the bank”. Marking one lowers this figure by exactly that payment; unmarking it brings the figure back.",
+      "seeReleases": "{count, plural, one {See # release} other {See # releases}}",
+      "seeClientPayments": "{count, plural, one {See # client payment} other {See # client payments}}"
+    },
+    "site": {
+      "figure": "Left to spend",
+      "budget": "Budget",
+      "spent": "Spent",
+      "spentDetail": "every expense, personal money included",
+      "resultRemaining": "Left to spend",
+      "resultOver": "Over budget",
+      "reading": "Read as: budget {budget} minus spent {spent}, equals {result}.",
+      "madeOf": "Spent {spent}, made of",
+      "purseCompany": "{count, plural, one {Company purse · # expense} other {Company purse · # expenses}}",
+      "pursePersonal": "{count, plural, one {Personal purse · # expense} other {Personal purse · # expenses}}",
+      "purseNone": "{count, plural, one {In no purse · # expense} other {In no purse · # expenses}}",
+      "cashAdvance": "The “Company purse” tile shows Spent {tileSpent} because it also counts {advance} of cash advanced. A cash advance is not an expense yet, so it is not in {spent}.",
+      "wages": "Wages count in “Spent” only once paid. Unpaid wages {amount} are not in this figure.",
+      "notDeducted": "Not deducted",
+      "seeExpenses": "See the expenses"
+    },
+    "laborUnpaid": {
+      "figure": "Unpaid wages",
+      "monthOwed": "{month} · still owed",
+      "monthOwedUntil": "{month} · still owed · to {date}",
+      "readingPart": "still owed {month} {amount}",
+      "readingJoin": "plus",
+      "reading": "Reads: {parts}, equals {result}. Each worker, each month on its own.",
+      "notInSum": "Not in the sum:",
+      "paidInFull": "{month} paid in full.",
+      "overpaid": "{month} overpaid {amount}: an overpayment in one month does not reduce what another month owes, so it does not lower this figure.",
+      "openLabor": "Open Labour"
+    },
+    "company": {
+      "context": "{company} · {count, plural, one {# project} other {# projects}} · to {date}",
+      "contextBudgeted": "{company} · {count, plural, one {# project with a budget} other {# projects with a budget}} · to {date}",
+      "sites": "{count, plural, one {# project} other {# projects}}",
+      "budgetOf": "{count, plural, one {Budget of # project} other {Budget of # projects}}",
+      "spentOn": "{count, plural, one {Spent on that project} other {Spent on those # projects}}",
+      "reading": "Read as: budget of {count, plural, one {# project} other {# projects}} {budget} minus spent {spent}, equals {result}.",
+      "readingBudgeted": "Read as: budget of {count, plural, one {# project} other {# projects}} {budget} minus spent on {count, plural, one {that project} other {those projects}} {spent}, equals {result}.",
+      "notCounted": "{count, plural, one {# project without a budget, not counted here} other {# projects without a budget, not counted here}}",
+      "colSite": "Project",
+      "notCountedCell": "not counted",
+      "bySite": "By project",
+      "personal": "“Spent” includes spending with personal money {amount} · {count, plural, one {# project} other {# projects}}."
     }
   },
   "projects": {
@@ -605,7 +710,91 @@
       "retry": "Try again"
     }
   },
+  "companyPersonalExpenses": {
+    "title": "Paid with personal money",
+    "back": "Company overview",
+    "sub": "Expenses paid with personal money, site by site.",
+    "total": "Whole company · {count, plural, one {# expense} other {# expenses}} · {sites, plural, one {# site} other {# sites}}",
+    "rule": "Only expenses paid with a personal method that the company has not paid back yet. A return is deducted from its site.",
+    "siteCount": "{count, plural, one {# expense} other {# expenses}}",
+    "waitingRefund": "waiting for refund",
+    "empty": "No expense paid with personal money yet.",
+    "emptySub": "An expense paid with a personal method will show here.",
+    "forbidden": "Only administrators of the company can see this list.",
+    "loadError": "The list could not be loaded.",
+    "retry": "Try again",
+    "columns": {
+      "date": "Date",
+      "number": "No.",
+      "type": "Type",
+      "recipient": "Recipient",
+      "paidWith": "Paid with",
+      "amount": "Amount"
+    }
+  },
   "invoices": {
+    "viewTabs": {
+      "label": "Expense view",
+      "ledger": "Ledger",
+      "charts": "Charts"
+    },
+    "filterCounts": "{expenses, plural, one {# expense} other {# expenses}} · {rows, plural, one {# row} other {# rows}}",
+    "charts": {
+      "period": {
+        "label": "Period",
+        "all": "Since the first entry",
+        "year": "Year {year}"
+      },
+      "wholeSite": "whole site",
+      "figures": {
+        "bankCredit": "Bank credit",
+        "explained": "Explained in the site overview",
+        "wagesFailed": "Could not load · see the site overview"
+      },
+      "empty": "No expenses yet",
+      "expenseCount": "{n, plural, one {# expense} other {# expenses}}",
+      "belowOne": "< 1 %",
+      "openLedger": "open the ledger",
+      "byMonth": {
+        "title": "Spend by month",
+        "sub": "Which month cost most, and on what? Click a column to open that month in the ledger.",
+        "ledgerRows": "ledger: {n, plural, one {# row} other {# rows}}",
+        "toDate": "{month} up to {day}.",
+        "note": "“ledger: {n} rows” is the number of rows the ledger shows after a click on that column: besides expenses it also lists released funds, cash advances and returns.",
+        "noteSame": "“ledger: … rows” is the number of rows the ledger shows after a click on that column."
+      },
+      "byType": {
+        "title": "Spend by type",
+        "sub": "What did the money go on?",
+        "returns": "{n, plural, one {# return} other {# returns}} deducted ({sum}).",
+        "note": "Click a bar to open that type in the ledger.",
+        "othersNote": "“{type}” is {rows} rows in the ledger: {n} expenses + {cash} cash advances."
+      },
+      "refunds": {
+        "title": "Waiting for refund"
+      },
+      "table": {
+        "title": "Expense type × paying purse",
+        "sub": "Which purse paid for what? Click a cell to open the filtered ledger.",
+        "type": "Expense type",
+        "total": "Total",
+        "landingCell": "the cell “{type} × {purse}” shows {n} rows",
+        "landingColumn": "the column total “{purse}” shows {n} rows",
+        "note": "In the ledger, {list} (it also lists cash advances and returns); the other cells show the number of expenses given here.",
+        "noteSame": "In the ledger, each cell shows the number of expenses given here."
+      },
+      "suppliers": {
+        "title": "Who gets the most",
+        "sub": "{type}, top {n} suppliers. Click a row to search that name in the ledger.",
+        "empty": "No materials & services expense with a supplier name yet."
+      },
+      "elsewhere": "Bank credit (not yet drawn) and the money-flow diagram are here:",
+      "links": {
+        "overview": "Site overview",
+        "moneyFlow": "Money-flow diagram",
+        "refunds": "Refunds"
+      }
+    },
     "title": "Expenses",
     "newInvoice": "New expense",
     "invoiceNumber": "Invoice #",
@@ -1023,7 +1212,7 @@
       "create": "Could not create the task. Please try again.",
       "save": "Could not save the task. Please try again.",
       "delete": "Could not delete the task. Please try again.",
-      "dueDate": "The due date must be between 01/01/2000 and 12/31/2100. Check the year."
+      "dueDate": "The due date must be between 01/01/2000 and 31/12/2100. Check the year."
     },
     "statusLabel": "Status",
     "close": "Close",
@@ -1389,6 +1578,7 @@
       "statusPresent": "Present",
       "statusPending": "Pending",
       "statusAbsent": "Absent",
+      "statusNotLogged": "Not logged",
       "col": {
         "name": "Name",
         "status": "Status",
@@ -2150,9 +2340,9 @@
         "bankOutstanding": "Refundable · bank",
         "refundableHint": "What the company still owes, including an expense the bank alone has refunded. Click to filter.",
         "bankOutstandingHint": "What the bank has not refunded yet. An expense can be owed by both: do not add them up. Click to filter.",
-        "companyShare": "{percent}% company",
-        "bothShare": "{percent}% both",
-        "bankShare": "{percent}% bank"
+        "companyShare": "{percent}\u00a0% company",
+        "bothShare": "{percent}\u00a0% both",
+        "bankShare": "{percent}\u00a0% bank"
       },
       "companyPaidNotRefundable": "Paid with a company payment method, so there is nothing to refund: {numbers}",
       "removed": "Removed from refundable expenses",
@@ -3822,5 +4012,364 @@
     "tooLong": "At most {max} characters. This line has {count}.",
     "offline": "Not saved: no network",
     "retry": "Try again"
+  },
+  "diagrams": {
+    "shell": {
+      "subtitle": "{site} · to {date} · unit: euro",
+      "loadError": "Could not load",
+      "offline": "Could not load: no network",
+      "retry": "Try again",
+      "loading": "Loading the diagram"
+    },
+    "refunds": {
+      "pageTitle": "Refunds diagram",
+      "title": "Refunds: two separate lanes over the same {count} expenses",
+      "itemsHeading": "{count} expenses to refund",
+      "incomplete": "Figures incomplete: {loaded} of {total} expenses loaded",
+      "lane1Name": "Lane 1 · The company repays the person who paid",
+      "lane2Name": "Lane 2 · The bank repays",
+      "sameItems": "over the same {count} expenses above",
+      "sameItemsWithCompany": "over the same {count} expenses above, including {refunded} the company has repaid",
+      "companyWaiting": "Awaiting company refund",
+      "companyWaitingNote": "{count} expenses · the company still owes the person",
+      "companyRefunded": "Refunded by the company",
+      "companyRefundedNote": "{count} expenses · counted in the company purse",
+      "bankWaiting": "Awaiting bank refund",
+      "bankWaitingNote": "{count} expenses · the bank still owes",
+      "bankRefunded": "Refunded by the bank",
+      "bankRefundedNote": "{count} expenses",
+      "bankRefundedNoteRelease": "{count} expenses · once paid, this amount comes off “Not yet released”",
+      "tableTitle": "The same {count} expenses, one state per lane",
+      "colItem": "Expense",
+      "colAmount": "Amount",
+      "colLane1": "Lane 1 · company",
+      "colLane2": "Lane 2 · bank",
+      "stateWaiting": "waiting",
+      "stateRefunded": "refunded",
+      "stateNone": "not in this lane",
+      "empty": "This site has no expense to refund",
+      "imgLabel": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}, {companyRefundedCount} expenses. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}, {bankRefundedCount} expenses. The table below gives the state of each expense.",
+      "companyRefundedNoteNoCount": "counted in the company purse",
+      "bankRefundedNoteReleaseNoCount": "once paid, this amount comes off “Not yet released”",
+      "imgLabelNoCount": "Refunds, two separate lanes. Lane 1, company: waiting {companyWaiting}, {companyWaitingCount} expenses; refunded {companyRefunded}. Lane 2, bank: waiting {bankWaiting}, {bankWaitingCount} expenses; refunded {bankRefunded}.",
+      "company": {
+        "itemsLine": "flagged to refund · {sites} sites",
+        "companyWaitingNote": "{count} expenses · {sites} sites · the company still owes the payer",
+        "bankWaitingNote": "{count} expenses · {sites} sites · the bank still owes",
+        "tableTitle": "By site · one figure per lane",
+        "colSite": "Site",
+        "colItems": "To refund (refunded included)",
+        "colLane1": "Lane 1, waiting on the company",
+        "colLane2": "Lane 2, waiting on the bank",
+        "items": "{count} expenses",
+        "noLongerWaiting": "nothing waiting",
+        "missingSites": "Figures incomplete: {count} site(s) missing",
+        "empty": "No expense to refund",
+        "open": "See the refunds diagram"
+      }
+    },
+    "moneyFlow": {
+      "title": "Where the site's money went",
+      "list": "As a table",
+      "belowZeroNote": "The company purse is below zero, so the diagram cannot be drawn: the table below has every flow.",
+      "sections": {
+        "in": "Money into the purses",
+        "belowZero": "Company purse below zero",
+        "fromCompany": "From the company purse",
+        "fromPersonal": "From the personal purse",
+        "unassigned": "In no purse",
+        "identity": "It adds up to the cent"
+      },
+      "purse": {
+        "company": "Company purse",
+        "personal": "Personal purse",
+        "none": "In no purse"
+      },
+      "source": {
+        "client_payments": "Client payments",
+        "releases": "Releases",
+        "bank_refunds": "Bank refunds of costs",
+        "personal_added": "Personal money added"
+      },
+      "row": {
+        "labor": "Labour",
+        "materials_services": "Materials & services",
+        "others": "Other",
+        "cash_advanced": "Cash advanced",
+        "company_left": "Left in the company purse",
+        "personal_left": "Left in the personal purse"
+      },
+      "detail": {
+        "client_payments": "{count, plural, one {# invoice paid} other {# invoices paid}}",
+        "times": "{count, plural, one {# time} other {# times}}",
+        "personal_added": "the personal purse's part below zero",
+        "labor": "wages paid",
+        "cash_advanced": "not yet expenses",
+        "company_left": "not yet spent",
+        "unassigned": "{count, plural, one {# expense} other {# expenses}} · in no purse"
+      },
+      "identity": {
+        "in_total": "{amount} in",
+        "unassigned": "{amount} spent from no purse",
+        "company_below_zero": "{amount} company purse below zero",
+        "spent": "{amount} spent",
+        "cash_advanced": "{amount} cash advanced",
+        "company_left": "{amount} left in the company purse",
+        "personal_left": "{amount} left in the personal purse",
+        "credit_notes": "{count, plural, one {# credit note taken off} other {# credit notes taken off}} {amount}"
+      },
+      "subtitle": "{site} · from the start of the site to {date} · unit: euro",
+      "table": {
+        "from": "From",
+        "to": "To",
+        "amount": "Amount"
+      },
+      "pendingTitle": "Refunds waiting",
+      "picture": {
+        "label": "Money diagram of {site}, in euros; the table below has the same rows",
+        "purses": "Through which purse",
+        "targets": "Where the money went",
+        "purseIn": "in {amount}",
+        "unassigned": "{amount} · {count, plural, one {# expense} other {# expenses}}",
+        "unassignedNote": "no money in: expenses in no purse",
+        "intoPersonal": "recorded in the personal purse"
+      },
+      "tableNote": "The same flows as the diagram.",
+      "legend": {
+        "scale": "Ribbon width = amount; the thinnest is still 2 px wide"
+      },
+      "readHow": {
+        "title": "How to read it",
+        "text": "Left: where the purses’ money comes from. Middle: which purse it is spent through. Right: where the money goes."
+      }
+    },
+    "wages": {
+      "title": "Wages: from attendance to paid",
+      "stepsTitle": "Wages of month {month}: Attendance → Approval → Earned → Paid → Owed",
+      "subtitle": "{site} · steps: month {month} · table: {count} months · unit: euro",
+      "subtitleNoSteps": "{site} · table: {count} months · unit: euro",
+      "monthCaption": "Month {month}",
+      "steps": {
+        "attendance": "Attendance",
+        "approval": "Approval",
+        "earned": "Wages earned",
+        "paid": "Paid",
+        "owed": "Owed",
+        "closure": "Month close"
+      },
+      "days": "{days}\u00a0days",
+      "waiting": "{count}\u00a0days waiting",
+      "subWorkers": "month {month} · {workers}\u00a0workers",
+      "subMonth": "month {month}",
+      "subApproved": "month {month} fully approved",
+      "subEarned": "days × rate + bonus · month {month}",
+      "subOwed": "each worker, each month on its own",
+      "open": "Not closed",
+      "subOpen": "month {month} not closed",
+      "closed": "Closed",
+      "subClosed": "month {month} closed",
+      "table": {
+        "month": "Month",
+        "earned": "Earned",
+        "paid": "Paid",
+        "owed": "Owed",
+        "state": "Status"
+      },
+      "tableCaption": "Wages by month",
+      "state": {
+        "paidInFull": "Paid in full",
+        "overpaid": "Overpaid\u00a0{amount}, not set off against another month",
+        "owed": "Owed",
+        "running": "Running · to {date}",
+        "runningPending": "Running · to {date} · {count}\u00a0days waiting for approval"
+      },
+      "total": "Total",
+      "why": "Owed is not earned minus paid: {amount} overpaid in {months} is not set off against another month",
+      "noneClosed": "No month is closed yet. A closed month gets a lock here.",
+      "someClosed": "Months with a lock are closed.",
+      "closedMark": "closed",
+      "empty": "No wages on this site yet.",
+      "link": "See the wages diagram",
+      "list": {
+        "monthLine": "Earned\u00a0{earned}\u00a0· paid\u00a0{paid}",
+        "owedCaption": "owed",
+        "total": "Total {count} months",
+        "totalLineWhy": "Earned\u00a0{earned}\u00a0· paid\u00a0{paid}. Owed is not earned minus paid: {amount} overpaid in {months} is not set off against another month."
+      }
+    }
+  },
+  "dateField": {
+    "placeholder": "dd/mm/yyyy",
+    "help": "Type the date as 07/12/2026 or pick it from the calendar",
+    "openCalendar": "Open calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "todayDay": "Today, {date}",
+    "errors": {
+      "noSuchDay": "This day does not exist: month {month} has only {days} days.",
+      "badMonth": "The month must be between 1 and 12. Type the date as 07/12/2026.",
+      "notADate": "Type the date as 07/12/2026 or pick it from the calendar.",
+      "untilToday": "Choose a date up to {max} (today).",
+      "between": "Choose a date from {min} to {max}."
+    }
+  },
+  "siteBlocks": {
+    "heading": "Site figures",
+    "loadError": "Could not load",
+    "offline": "Could not load: no network",
+    "retry": "Try again",
+    "wages": {
+      "title": "Wages by month",
+      "subtitle": "Unit: euro · {from} – {to} · each worker, each month on its own",
+      "open": "Open Labour",
+      "loading": "Loading wages by month",
+      "legendPaid": "Paid",
+      "legendEarned": "Earned (attendance × rate)",
+      "legendOverpaid": "Overpaid",
+      "row": "Earned {earned} · paid {paid}",
+      "rowOverpaid": "overpaid\u00a0{amount}, not carried to another month",
+      "rowUntil": "to {date}",
+      "paidInFull": "Paid in full",
+      "owed": "Still owed {amount}",
+      "closed": "closed",
+      "total": "Total over {count, plural, one {# month} other {# months}} · still owed",
+      "totalLine": "Earned {earned} · paid {paid}.",
+      "why": "Still owed is not earned minus paid: the {amount} overpaid in {months} is not carried to another month.",
+      "noneClosed": "No month is closed yet. A closed month will carry the mark <lock></lock>.",
+      "someClosed": "Months marked <lock></lock> are closed.",
+      "empty": "No wages on this site yet."
+    },
+    "client": {
+      "title": "Client and invoices",
+      "subtitle": "{client} · unit: euro, incl. VAT · as of {date}",
+      "subtitleNoClient": "Unit: euro, incl. VAT · as of {date}",
+      "open": "Open Quotes and invoices",
+      "loading": "Loading the site's invoices",
+      "accepted": "Accepted quotes: {count} ({list})",
+      "acceptedItem": "{number} · {amount}",
+      "acceptedNone": "Accepted quotes: none yet",
+      "paid": "Paid by the client · {count, plural, one {# invoice} other {# invoices}}",
+      "sent": "Sent, awaiting payment · {count, plural, one {# invoice} other {# invoices}}",
+      "sentDue": "Sent, awaiting payment · {count, plural, one {# invoice} other {# invoices}} · due {date}",
+      "draft": "Draft · {count, plural, one {# invoice} other {# invoices}}",
+      "paidLabel": "Paid by the client",
+      "sentLabel": "Sent, awaiting payment",
+      "draftLabel": "Draft",
+      "notInvoiced": "Not yet invoiced",
+      "overdue": "Overdue",
+      "overdueCount": "Overdue · {count, plural, one {# invoice} other {# invoices}}",
+      "rule": "“Not yet invoiced” = accepted quotes {accepted} − invoices issued {invoiced} (drafts, sent, paid; cancelled invoices left out). Never below {zero}.",
+      "colDocument": "Document",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "invoiceLine": "Invoice · {date}",
+      "due": "due {date}",
+      "empty": "No quote or invoice on this site yet."
+    },
+    "flow": {
+      "title": "Where the site's money goes",
+      "subtitle": "From the start of the site to {date} · unit: euro",
+      "loading": "Loading the site's money flow",
+      "colIn": "Into the purses",
+      "colPurse": "Spent through which purse",
+      "colWhere": "Where the money goes",
+      "clientPayments": "Client payments ({count, plural, one {# invoice} other {# invoices}})",
+      "clientPaymentsLabel": "Client payments",
+      "releases": "Releases ({count, plural, one {# time} other {# times}})",
+      "releasesLabel": "Releases",
+      "bankRefunds": "Bank refunds of expenses",
+      "personalAdded": "Personal money added",
+      "belowZero": "Company purse below zero",
+      "company": "Company purse",
+      "cashIncluded": "incl. {amount} <nb>cash advanced</nb>",
+      "personal": "Personal purse",
+      "unassigned": "No purse",
+      "unassignedCount": "{count, plural, one {# expense} other {# expenses}}",
+      "labor": "Labour",
+      "materials": "Materials & services",
+      "others": "Other",
+      "spent": "Spent",
+      "cashAdvanced": "Cash advanced",
+      "companyLeft": "Left in the company purse",
+      "personalLeft": "Left in the personal purse",
+      "idIn": "{amount} into the purses",
+      "idUnassigned": "{amount} spent with no purse",
+      "idBelowZero": "{amount} company purse below zero",
+      "idSpent": "{amount} spent",
+      "idCash": "{amount} cash advanced",
+      "idCompanyLeft": "{amount} left in the company purse",
+      "idPersonalLeft": "{amount} left in the personal purse",
+      "open": "See the full diagram"
+    }
+  },
+  "companyTable": {
+    "hero": {
+      "title": "Left to spend",
+      "remaining": "Left to spend · {count, plural, one {# site} other {# sites}}",
+      "spentLine": "Spent <b>{spent}</b> of <b>{budget}</b> budget\u00a0· {pct}\u00a0· each\u00a0mark\u00a0=\u00a0{tick}",
+      "tapeLabel": "{pct} of the budget used",
+      "personal": "Personal spend not reimbursed",
+      "personalSites": "{count, plural, one {# site} other {# sites}}",
+      "loading": "Loading the company totals",
+      "remainingBudgeted": "Left to spend · {count, plural, one {# site} other {# sites}} with a budget",
+      "unbudgeted": "{count, plural, one {# site has} other {# sites have}} no budget yet, not counted here",
+      "noBudget": "No budget yet"
+    },
+    "clientOwed": {
+      "heading": "Clients still owe",
+      "overdue": "Overdue · {count, plural, one {# invoice} other {# invoices}}",
+      "notDue": "Not yet due · {count, plural, one {# invoice} other {# invoices}}",
+      "total": "Total",
+      "note": "Invoices sent, not paid · as of {date}",
+      "loading": "Loading what clients still owe"
+    },
+    "table": {
+      "title": "Sites",
+      "sub": "Needs attention first · unit: euro · as of {date} · click a site name to open it",
+      "colSite": "Site",
+      "colLabor": "Unpaid wages",
+      "colClientOwed": "Clients owe",
+      "colCompanyRefund": "Company to refund",
+      "colBankRefund": "Bank to refund",
+      "colCompanyPurse": "Company purse",
+      "colAttention": "Needs attention",
+      "budgetLine": "{pct} of budget · {remaining} left",
+      "overdueDays": "{days, plural, one {# day overdue} other {# days overdue}}",
+      "notDue": "not yet due",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "personalPurse": "personal {amount}",
+      "reasonOver": "Over budget",
+      "reasonNear": "Budget nearly used up (from 90%)",
+      "reasonOverdue": "{count, plural, one {# client invoice overdue} other {# client invoices overdue}} · {amount}",
+      "fine": "OK",
+      "totalSites": "{count, plural, one {# site} other {# sites}}",
+      "totalOverdue": "overdue {amount}",
+      "above": "above {amount}",
+      "below": "below {amount}",
+      "personalHeading": "personal",
+      "failedRows": "Figures incomplete: {count, plural, one {# site missing} other {# sites missing}}",
+      "empty": "This company has no sites yet",
+      "noBudget": "No budget yet"
+    },
+    "page": {
+      "noAccess": "You can't see this page",
+      "backToSite": "Back to the site overview",
+      "offline": "Could not load: no network",
+      "wagesCaption": "{shown} of {total} workers · one worker on several sites is added up.",
+      "context": "{day} · {company} · {count, plural, one {# site} other {# sites}}"
+    },
+    "wages": {
+      "title": "Unpaid wages",
+      "sub": "Unit: euro · by site and month · as of {date}",
+      "openLabor": "Open Labour",
+      "legendMonth": "Month {month}",
+      "rowMonthFirst": "Month {month}: {amount}",
+      "rowMonth": "month {month}: {amount}",
+      "workersTitle": "Workers owed the most",
+      "colMonths": "Months",
+      "colOwed": "Owed",
+      "workerMonth": "M{month}"
+    }
   }
 }

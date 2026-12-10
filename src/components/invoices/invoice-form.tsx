@@ -7,6 +7,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { MonthField, isMonthValue } from "@/components/ui/month-picker";
+import { DateField } from "@/components/ui/date-field";
 import { PaymentMethodSelect } from "@/components/invoices/payment-method-select";
 import { LaborWorkerSelect } from "@/components/invoices/labor-worker-select";
 import { parisDayKey } from "@/lib/utils/paris-day";
@@ -200,6 +201,9 @@ export function InvoiceForm({
   const [issueDate, setIssueDate] = useState(
     initialValues?.issue_date ?? (editingInvoiceId ? "" : parisDayKey())
   );
+  // True while the issue-date box holds a text that is not a date: the field
+  // words its own error, and a submit stops there (it never sends the last good day).
+  const [issueDateInvalid, setIssueDateInvalid] = useState(false);
   const [recipientName, setRecipientName] = useState(initialValues?.recipient_name ?? "");
   const [recipientAddress, setRecipientAddress] = useState(
     initialValues?.recipient_address ?? ""
@@ -515,12 +519,15 @@ export function InvoiceForm({
     setError(null);
 
     const errs = validate();
+    // A wrong text in the date box: the field's message is the one shown
+    // (one message at a time), the form's own date check waits for a date.
+    if (issueDateInvalid) delete errs.issueDate;
     setFieldErrors(errs);
-    const errorCount = Object.keys(errs).length;
+    const errorCount = Object.keys(errs).length + (issueDateInvalid ? 1 : 0);
     if (errorCount > 0) {
       // Each message sits under its field; the banner only says where to look.
       setError(t("errorFixFields", { count: errorCount }));
-      focusFirstError(errs);
+      focusFirstError(issueDateInvalid ? { ...errs, issueDate: "typed" } : errs);
       return;
     }
 
@@ -638,18 +645,27 @@ export function InvoiceForm({
                 {t("issueDate")}
                 <span className="text-destructive"> *</span>
               </label>
-              <input
+              {/* S3-WEB-23: the form words the years itself (errorDateOutOfRange) and
+                  keeps its border and message; the box keeps the old 34 px height. */}
+              <DateField
                 id="invoice-issue-date"
-                type="date"
                 aria-required="true"
                 min={MIN_BUSINESS_DATE}
                 max={MAX_BUSINESS_DATE}
                 value={issueDate}
-                onChange={(e) => {
-                  setIssueDate(e.target.value);
+                onChange={(next) => {
+                  setIssueDate(next);
                   clearFieldError("issueDate");
                 }}
-                className={`w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring${errorBorder("issueDate")}`}
+                rangeMessage="form"
+                onInvalidChange={(invalid) => {
+                  setIssueDateInvalid(invalid);
+                  // One message at a time (po.md §7.2): a text that is not a
+                  // date replaces the form's line from the last save, as the
+                  // task form does.
+                  if (invalid) clearFieldError("issueDate");
+                }}
+                className="h-auto py-1.5 text-sm"
                 disabled={isLoading}
                 {...fieldProps("issueDate", "issue-date")}
               />

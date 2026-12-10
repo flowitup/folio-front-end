@@ -132,7 +132,9 @@ function makeDoc(overrides: Partial<BillingDocument> = {}): BillingDocument {
   };
 }
 
-const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+/** The day a date box shows ("14/01/2027", S3-WEB-23), as the form keeps it ("2027-01-14"). */
+const value = (id: string) =>
+  (document.getElementById(id) as HTMLInputElement).value.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
 const setDate = (id: string, date: string) =>
   fireEvent.change(document.getElementById(id) as HTMLInputElement, { target: { value: date } });
 
@@ -152,7 +154,6 @@ describe("billing-25: validity and due dates follow the issue date", () => {
     render(<BillingDocumentForm mode="create" kind="devis" attachedCompanies={[company()]} />);
     setDate("issue-date", "2026-12-15");
     expect(value("validity-until")).toBe("2027-01-14");
-    expect((document.getElementById("validity-until") as HTMLInputElement).min).toBe("2026-12-15");
 
     setDate("validity-until", "2027-03-01");
     setDate("issue-date", "2026-12-20");
@@ -213,6 +214,25 @@ describe("billing-25: validity and due dates follow the issue date", () => {
     await clickCreate();
     expect(mockCreate).not.toHaveBeenCalled();
     expect(screen.getAllByText("The payment due date cannot be before the issue date.")).toHaveLength(2);
+  });
+
+  it("keeps Create shut while a date box holds a text that is not a date (S3-WEB-23)", async () => {
+    render(<BillingDocumentForm mode="create" kind="devis" attachedCompanies={[company()]} />);
+    const create = screen.getByRole("button", { name: /^create$/i });
+    expect(create).not.toBeDisabled();
+
+    setDate("validity-until", "31/02/2027");
+    fireEvent.blur(document.getElementById("validity-until")!);
+    expect(document.getElementById("validity-until")?.getAttribute("aria-invalid")).toBe("true");
+    // The field's own message, alone: one message at a time (po.md §7.2).
+    expect(document.querySelectorAll('[data-slot="date-field-error"]')).toHaveLength(1);
+    expect(document.getElementById("validity-until-error")).toBeNull();
+    expect(create).toBeDisabled();
+    await clickCreate();
+    expect(mockCreate).not.toHaveBeenCalled();
+
+    setDate("validity-until", "28/02/2027");
+    expect(create).not.toBeDisabled();
   });
 });
 

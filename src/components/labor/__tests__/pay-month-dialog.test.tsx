@@ -192,7 +192,8 @@ describe("PayMonth entry", () => {
     expect(boxes).toHaveLength(2);
     boxes.forEach((b) => expect(b).toBeChecked());
     // Read-only amounts: no amount field, the server's figures in the C6 format.
-    expect(within(dialog).queryByRole("textbox")).toBeNull();
+    // The only text box is the typed date (S3-WEB-23), never an amount.
+    expect(within(dialog).queryAllByRole("textbox")).toEqual([within(dialog).getByTestId("pay-month-date")]);
     expect(text(within(dialog).getByTestId("pay-month-row-w-son"))).toContain(formatMoney("1200.00"));
     expect(text(within(dialog).getByTestId("pay-month-row-w-lan"))).toContain(formatMoney("517.5"));
     const total = formatMoney("1717.50");
@@ -270,6 +271,50 @@ describe("PayMonth body", () => {
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
     expect(sent().expected.map((l) => l.worker_id)).toEqual(["w-lan"]);
+  });
+
+  it("S3-WEB-22: each row's box is the shared checkbox; the worker's name ticks it; it waits while the post runs", async () => {
+    const post = deferred<PayMonthResponse>();
+    payMock.mockReturnValue(post.promise);
+    renderPayMonth();
+    const dialog = await openDialog();
+    const boxes = within(dialog).getAllByRole("checkbox");
+    boxes.forEach((b) => {
+      expect(b).toHaveAttribute("data-slot", "checkbox");
+      expect(b.tagName).toBe("BUTTON");
+    });
+    // The row is its label: a click on the name unticks and ticks again, once each.
+    fireEvent.click(within(within(dialog).getByTestId("pay-month-row-w-lan")).getByText(LAN.name));
+    expect(boxes[1]).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(within(within(dialog).getByTestId("pay-month-row-w-lan")).getByText(LAN.name));
+    expect(boxes[1]).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
+    await waitFor(() => boxes.forEach((b) => expect(b).toBeDisabled()));
+    post.resolve(answer(2, "1717.50"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+  });
+
+  it("S3-WEB-23: a date text that is not a day cannot be paid; the day it reads is sent", async () => {
+    payMock.mockResolvedValue(answer(2, "1717.50"));
+    renderPayMonth();
+    const dialog = await openDialog();
+    const date = within(dialog).getByTestId("pay-month-date");
+    expect(date).toHaveAttribute("type", "text");
+    const submit = within(dialog).getByTestId("pay-month-submit");
+
+    fireEvent.change(date, { target: { value: "29/02/2026" } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue("29/02/2026");
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(submit).toBeDisabled());
+    fireEvent.click(submit);
+    expect(payMock).not.toHaveBeenCalled();
+
+    fireEvent.change(date, { target: { value: "28/02/2026" } });
+    await waitFor(() => expect(submit).not.toBeDisabled());
+    fireEvent.click(submit);
+    await waitFor(() => expect(payMock).toHaveBeenCalledTimes(1));
+    expect(sent().issue_date).toBe("2026-02-28");
   });
 
   it("no default set, or the default archived: the method stays empty and null is sent", async () => {
@@ -458,7 +503,7 @@ describe("PayMonth key and answers", () => {
     expect(await within(dialog).findByTestId("pay-month-stale")).toHaveTextContent("labor.payMonth.stale");
     expect(text(within(dialog).getByTestId("pay-month-row-w-son"))).toContain(formatMoney("700.00"));
     const boxes = within(dialog).getAllByRole("checkbox");
-    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, false, true]);
+    expect(boxes.map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "false", "true"]);
     fireEvent.click(within(dialog).getByTestId("pay-month-submit"));
     await waitFor(() => expect(payMock).toHaveBeenCalledTimes(2));
     expect(sent(1).idempotency_key).toBe(sent(0).idempotency_key);
@@ -543,5 +588,30 @@ describe("PayMonth key and answers", () => {
     expect(within(dialog).getByTestId("pay-month-submit")).toBeDisabled();
     fireEvent.click(within(dialog).getByTestId("pay-month-load-failed-retry"));
     expect(await within(dialog).findByTestId("pay-month-list")).toBeInTheDocument();
+  });
+});
+
+describe("PayMonth — one today (TL should-fix of 23:25Z, PO W4-7)", () => {
+  it("a UTC browser at 23:30Z: the first date, the grid's today and \"Hôm nay\" are the browser's day, not Paris'", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 on the 8th in the browser, already 00:30 on the 9th in Paris.
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    try {
+      renderPayMonth();
+      const dialog = await openDialog();
+      const date = within(dialog).getByTestId("pay-month-date") as HTMLInputElement;
+      expect(date.value).toBe("08/12/2026");
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "dateField.openCalendar" }));
+      expect(document.querySelector("[role=gridcell][data-today]")).toHaveAttribute("data-day", "2026-12-08");
+      fireEvent.click(screen.getByRole("button", { name: "dateField.today" }));
+      expect(date.value).toBe("08/12/2026");
+    } finally {
+      vi.useRealTimers();
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
   });
 });

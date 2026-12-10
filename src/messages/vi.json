@@ -242,6 +242,34 @@
       "budgetShort": "ngân sách",
       "closedChip": "Đã chốt tháng"
     },
+    "companyFunds": {
+      "heading": "Số dư các quỹ",
+      "title": "Số dư các quỹ · {count} công trình",
+      "company": "Quỹ công ty",
+      "personal": "Quỹ cá nhân",
+      "above": "Dư ở {count} công trình",
+      "below": "Âm ở {count} công trình",
+      "note": "Đến {date} · âm = đã chi nhiều hơn số đã về quỹ",
+      "loading": "Đang tải số dư các quỹ",
+      "partial": "Chưa đủ số: thiếu {count} công trình",
+      "error": "Không tải được",
+      "retry": "Thử lại"
+    },
+    "companyRefunds": {
+      "heading": "Chờ hoàn tiền",
+      "company": "Chờ công ty hoàn",
+      "bank": "Chờ ngân hàng hoàn",
+      "rowSub": "{count} khoản · {sites} công trình",
+      "note": "Mỗi dòng mở danh sách của nó · đến {date}",
+      "loading": "Đang tải tiền chờ hoàn"
+    },
+    "companyLabor": {
+      "heading": "Lương chưa trả",
+      "monthToDate": "{month} · đến {date}",
+      "total": "Cộng",
+      "note": "Mỗi thợ, mỗi tháng tính riêng · đến {date}",
+      "loading": "Đang tải lương chưa trả"
+    },
     "bankRelease": {
       "headlineNoDraws": "chưa giải ngân trên <c>{credit}</c> tín dụng ngân hàng · ngân hàng chưa giải ngân lần nào",
       "customerPaid": "Khách đã trả (hóa đơn): {amount} · {count} hóa đơn",
@@ -251,6 +279,83 @@
     "needsAction": {
       "title": "Cần xử lý",
       "loadFailed": "Không tải được"
+    }
+  },
+  "explainer": {
+    "trigger": "Số này tính thế nào",
+    "triggerName": "Số này tính thế nào: {name}",
+    "title": "Số này tính thế nào · {name}",
+    "loading": "Đang tải phép tính",
+    "errorTitle": "Không tải được",
+    "errorBody": "Chưa đủ số để hiện phép tính này.",
+    "retry": "Thử lại",
+    "bank": {
+      "figure": "Chưa giải ngân",
+      "context": "{site} · đến {date}",
+      "contextNoSite": "đến {date}",
+      "credit": "Tín dụng ngân hàng",
+      "manual": "Giải ngân",
+      "bankRefund": "Ngân hàng hoàn chi phí",
+      "clientTicked": "Khách trả, đã đánh dấu “Ngân hàng đã hoàn cho khách”",
+      "resultRemaining": "Chưa giải ngân",
+      "resultOver": "Vượt quá",
+      "timesNone": "chưa có lần nào",
+      "timesOne": "1 lần · {date}",
+      "timesMany": "{count} lần · gần nhất {date}",
+      "times": "{count} lần",
+      "tickedOf": "{marked} trên {count} khoản",
+      "noClientPayments": "chưa có khoản khách trả nào",
+      "reading": "Đọc là: tín dụng {credit} trừ giải ngân {manual}, trừ ngân hàng hoàn chi phí {bankRefund}, trừ khách trả đã đánh dấu {clientTicked}, bằng {result}.",
+      "readingOver": "Đọc là: tín dụng {credit} trừ giải ngân {manual}, trừ ngân hàng hoàn chi phí {bankRefund}, trừ khách trả đã đánh dấu {clientTicked}, bằng {result}, tức là vượt quá {over}.",
+      "cashAdvance": "Tiền mặt ứng trước không phải giải ngân nên không bị trừ.",
+      "notDeducted": "Không trừ",
+      "notDeductedClientNone": "{amount} khách đã trả ({count} hóa đơn{dates, select, none {} other {, {dates}}}), vì chưa khoản nào được đánh dấu “Ngân hàng đã hoàn cho khách”. Đánh dấu một khoản thì số này giảm đúng bằng khoản đó; bỏ đánh dấu thì số trở lại.",
+      "notDeductedClientSome": "{amount} khách đã trả ({count} hóa đơn{dates, select, none {} other {, {dates}}}) chưa được đánh dấu “Ngân hàng đã hoàn cho khách”. Đánh dấu một khoản thì số này giảm đúng bằng khoản đó; bỏ đánh dấu thì số trở lại.",
+      "seeReleases": "Xem {count} lần giải ngân",
+      "seeClientPayments": "Xem {count} khoản khách trả"
+    },
+    "site": {
+      "figure": "Còn lại để chi",
+      "budget": "Ngân sách",
+      "spent": "Đã chi",
+      "spentDetail": "mọi khoản, cả tiền cá nhân",
+      "resultRemaining": "Còn lại để chi",
+      "resultOver": "Vượt ngân sách",
+      "reading": "Đọc là: ngân sách {budget} trừ đã chi {spent}, bằng {result}.",
+      "madeOf": "Đã chi {spent} gồm",
+      "purseCompany": "Quỹ công ty · {count} khoản",
+      "pursePersonal": "Quỹ cá nhân · {count} khoản",
+      "purseNone": "Không thuộc quỹ nào · {count} khoản",
+      "cashAdvance": "Ô “Quỹ công ty” ghi Đã chi {tileSpent} vì có thêm {advance} tiền mặt ứng trước. Tiền mặt ứng trước chưa thành khoản chi nên không nằm trong {spent}.",
+      "wages": "Lương chỉ tính vào “Đã chi” khi đã trả. Lương chưa trả {amount} chưa nằm trong số này.",
+      "notDeducted": "Không trừ",
+      "seeExpenses": "Xem các khoản chi"
+    },
+    "laborUnpaid": {
+      "figure": "Lương chưa trả",
+      "monthOwed": "Tháng {month} · còn nợ",
+      "monthOwedUntil": "Tháng {month} · còn nợ · đến {date}",
+      "readingPart": "còn nợ tháng {month} {amount}",
+      "readingJoin": "cộng",
+      "reading": "Đọc là: {parts}, bằng {result}. Mỗi thợ, mỗi tháng tính riêng.",
+      "notInSum": "Không có trong phép cộng:",
+      "paidInFull": "{month} đã trả đủ.",
+      "overpaid": "{month} trả dư {amount}: tiền trả dư của một tháng không trừ vào nợ của tháng khác, nên không làm số này nhỏ đi.",
+      "openLabor": "Mở Nhân công"
+    },
+    "company": {
+      "context": "{company} · {count} công trình · đến {date}",
+      "contextBudgeted": "{company} · {count} công trình có ngân sách · đến {date}",
+      "sites": "{count} công trình",
+      "budgetOf": "Ngân sách của {count} công trình",
+      "spentOn": "Đã chi ở {count} công trình đó",
+      "reading": "Đọc là: ngân sách của {count} công trình {budget} trừ đã chi {spent}, bằng {result}.",
+      "readingBudgeted": "Đọc là: ngân sách của {count} công trình {budget} trừ đã chi ở {count} công trình đó {spent}, bằng {result}.",
+      "notCounted": "{count} công trình chưa có ngân sách, không tính ở đây",
+      "colSite": "Công trình",
+      "notCountedCell": "không tính",
+      "bySite": "Theo công trình",
+      "personal": "“Đã chi” có cả chi bằng tiền cá nhân {amount} · {count} công trình."
     }
   },
   "projects": {
@@ -533,14 +638,14 @@
   },
   "paymentMethods": {
     "title": "Phương thức thanh toán",
-    "description": "Quản lý phương thức thanh toán chi phí của công ty này và quỹ mà mỗi phương thức được tính vào. Phương thức mặc định không thể xóa nhưng có thể đổi tên.",
+    "description": "Quản lý phương thức thanh toán chi phí của công ty này và quỹ mà mỗi phương thức được tính vào. Phương thức có sẵn không thể xóa nhưng có thể đổi tên.",
     "addPlaceholder": "vd. Thẻ công ty BNP, Tiền mặt, Chuyển khoản",
     "addButton": "Thêm",
     "purseLabel": "Quỹ",
     "purseCompany": "Quỹ công ty",
     "pursePersonal": "Quỹ cá nhân",
     "purseNone": "Không quỹ nào",
-    "builtin": "Mặc định",
+    "builtin": "Có sẵn",
     "noMethods": "Chưa có phương thức thanh toán. Thêm một phương thức ở trên.",
     "usedInInvoices": "{count, plural, other {# chi phí}}",
     "deleteConfirmTitle": "Xóa phương thức thanh toán này?",
@@ -552,7 +657,7 @@
     "deleteLabelAria": "Xóa \"{name}\"",
     "errors": {
       "duplicate_label": "Đã tồn tại phương thức thanh toán với tên này.",
-      "builtin_protected": "Không thể xóa phương thức mặc định.",
+      "builtin_protected": "Không thể xóa phương thức có sẵn.",
       "not_found": "Không tìm thấy phương thức thanh toán.",
       "permission_denied": "Bạn không có quyền quản lý phương thức thanh toán cho công ty này.",
       "label_required": "Tên là bắt buộc.",
@@ -562,7 +667,7 @@
       "conflict": "Đã xảy ra xung đột. Vui lòng thử lại.",
       "rate_limited": "Quá nhiều yêu cầu. Vui lòng đợi rồi thử lại.",
       "generic": "Đã có lỗi xảy ra. Vui lòng thử lại.",
-      "builtin_company_flag": "Phương thức mặc định của doanh nghiệp luôn do doanh nghiệp chi trả.",
+      "builtin_company_flag": "Phương thức có sẵn của doanh nghiệp luôn do doanh nghiệp chi trả.",
       "refund_tracked_expenses": "Có {count} khoản chi trả bằng phương thức này đang được theo dõi hoàn tiền: hãy bỏ theo dõi hoàn tiền trước khi đánh dấu do doanh nghiệp chi trả."
     },
     "toasts": {
@@ -605,7 +710,91 @@
       "retry": "Thử lại"
     }
   },
+  "companyPersonalExpenses": {
+    "title": "Chi bằng tiền cá nhân",
+    "back": "Tổng quan công ty",
+    "sub": "Các khoản chi trả bằng tiền cá nhân, theo từng công trình.",
+    "total": "Tổng cả công ty · {count} khoản chi · {sites} công trình",
+    "rule": "Chỉ tính khoản trả bằng phương thức cá nhân mà công ty chưa hoàn lại. Trả hàng được trừ vào công trình của nó.",
+    "siteCount": "{count} khoản chi",
+    "waitingRefund": "đang chờ hoàn",
+    "empty": "Chưa có khoản chi nào trả bằng tiền cá nhân.",
+    "emptySub": "Khi một khoản chi được trả bằng phương thức cá nhân, nó sẽ hiện ở đây.",
+    "forbidden": "Chỉ quản trị viên của công ty xem được danh sách này.",
+    "loadError": "Không tải được danh sách.",
+    "retry": "Thử lại",
+    "columns": {
+      "date": "Ngày",
+      "number": "Mã",
+      "type": "Loại",
+      "recipient": "Người nhận",
+      "paidWith": "Trả bằng",
+      "amount": "Số tiền"
+    }
+  },
   "invoices": {
+    "viewTabs": {
+      "label": "Cách xem chi phí",
+      "ledger": "Sổ chi",
+      "charts": "Biểu đồ"
+    },
+    "filterCounts": "{expenses, plural, other {# khoản chi}} · {rows, plural, other {# mục}}",
+    "charts": {
+      "period": {
+        "label": "Khoảng thời gian",
+        "all": "Từ ngày nhập đầu tiên",
+        "year": "Năm {year}"
+      },
+      "wholeSite": "cả công trình",
+      "figures": {
+        "bankCredit": "Tín dụng ngân hàng",
+        "explained": "Cách tính ở Tổng quan công trình",
+        "wagesFailed": "Không tải được · xem ở Tổng quan công trình"
+      },
+      "empty": "Chưa có khoản chi nào",
+      "expenseCount": "{n, plural, other {# khoản chi}}",
+      "belowOne": "< 1 %",
+      "openLedger": "mở Sổ chi",
+      "byMonth": {
+        "title": "Chi theo tháng",
+        "sub": "Tháng nào chi nhiều, vào việc gì? Bấm một cột để mở Sổ chi của tháng đó.",
+        "ledgerRows": "sổ: {n, plural, other {# mục}}",
+        "toDate": "{month} tính đến {day}.",
+        "note": "“sổ: {n} mục” là số dòng Sổ chi hiện ra khi bấm cột đó: ngoài khoản chi, sổ còn đếm vốn giải ngân, ứng tiền mặt và trả hàng.",
+        "noteSame": "“sổ: … mục” là số dòng Sổ chi hiện ra khi bấm cột đó."
+      },
+      "byType": {
+        "title": "Chi theo loại",
+        "sub": "Tiền đi vào việc gì?",
+        "returns": "Đã trừ {n, plural, other {# khoản trả hàng}} ({sum}).",
+        "note": "Bấm một thanh để mở Sổ chi theo loại đó.",
+        "othersNote": "“{type}” trong sổ là {rows} mục: {n} khoản chi + {cash} lần ứng tiền mặt."
+      },
+      "refunds": {
+        "title": "Đang chờ hoàn"
+      },
+      "table": {
+        "title": "Loại chi × quỹ trả",
+        "sub": "Quỹ nào trả cho việc gì? Bấm một ô để mở Sổ chi đã lọc.",
+        "type": "Loại chi",
+        "total": "Tổng",
+        "landingCell": "ô “{type} × {purse}” hiện {n} mục",
+        "landingColumn": "tổng cột “{purse}” hiện {n} mục",
+        "note": "Khi mở sổ, {list} (sổ còn đếm ứng tiền mặt và trả hàng); các ô khác hiện đúng số khoản chi ghi ở đây.",
+        "noteSame": "Khi mở sổ, mỗi ô hiện đúng số khoản chi ghi ở đây."
+      },
+      "suppliers": {
+        "title": "Chi nhiều nhất cho ai",
+        "sub": "{type}, {n} nơi bán đầu. Bấm một dòng để tìm tên đó trong Sổ chi.",
+        "empty": "Chưa có khoản vật tư & dịch vụ nào ghi tên nơi bán."
+      },
+      "elsewhere": "Tín dụng ngân hàng (Chưa giải ngân) và sơ đồ dòng tiền xem ở:",
+      "links": {
+        "overview": "Tổng quan công trình",
+        "moneyFlow": "Sơ đồ dòng tiền",
+        "refunds": "Hoàn tiền"
+      }
+    },
     "title": "Chi phí",
     "newInvoice": "Chi phí mới",
     "invoiceNumber": "Mã",
@@ -818,10 +1007,10 @@
       "totalExpenses": "Tổng chi phí",
       "companyPurse": "Quỹ công ty",
       "personalPurse": "Quỹ cá nhân",
-      "released": "Đã giải ngân",
+      "released": "Tiền đã về quỹ",
       "spent": "Đã chi",
       "left": "số dư",
-      "ofReleased": "trên {amount} đã giải ngân",
+      "ofReleased": "trên {amount} đã về quỹ",
       "refundableCount": "{n, plural, other {# khoản chờ hoàn}}",
       "credit": "Ghi có",
       "refundsReceived": "{n, plural, other {Đã nhận # khoản trả hàng}}",
@@ -1389,6 +1578,7 @@
       "statusPresent": "Có mặt",
       "statusPending": "Đang chờ",
       "statusAbsent": "Vắng mặt",
+      "statusNotLogged": "Chưa chấm",
       "col": {
         "name": "Tên",
         "status": "Trạng thái",
@@ -2150,9 +2340,9 @@
         "bankOutstanding": "Chờ ngân hàng hoàn",
         "refundableHint": "Số công ty còn nợ, kể cả khoản chi chỉ mới được ngân hàng hoàn. Nhấn để lọc.",
         "bankOutstandingHint": "Số ngân hàng chưa hoàn. Một khoản chi có thể được cả hai nợ. Nhấn để lọc.",
-        "companyShare": "{percent}% công ty",
-        "bothShare": "{percent}% cả hai",
-        "bankShare": "{percent}% ngân hàng"
+        "companyShare": "{percent}\u00a0% công ty",
+        "bothShare": "{percent}\u00a0% cả hai",
+        "bankShare": "{percent}\u00a0% ngân hàng"
       },
       "companyPaidNotRefundable": "Đã thanh toán bằng phương thức của công ty nên không có gì để hoàn trả: {numbers}",
       "removed": "Đã gỡ khỏi chi phí được hoàn",
@@ -3822,5 +4012,364 @@
     "tooLong": "Tối đa {max} ký tự. Dòng này đang có {count}.",
     "offline": "Chưa lưu được vì mất mạng",
     "retry": "Thử lại"
+  },
+  "diagrams": {
+    "shell": {
+      "subtitle": "{site} · đến {date} · đơn vị: euro",
+      "loadError": "Không tải được",
+      "offline": "Không tải được vì mất mạng",
+      "retry": "Thử lại",
+      "loading": "Đang tải sơ đồ"
+    },
+    "refunds": {
+      "pageTitle": "Sơ đồ hoàn tiền",
+      "title": "Hoàn tiền: hai đường riêng trên cùng {count} khoản chi",
+      "itemsHeading": "{count} khoản cần hoàn",
+      "incomplete": "Chưa đủ số: mới tải {loaded} trên {total} khoản",
+      "lane1Name": "Đường 1 · Công ty hoàn cho người đã chi",
+      "lane2Name": "Đường 2 · Ngân hàng hoàn",
+      "sameItems": "trên cùng {count} khoản ở trên",
+      "sameItemsWithCompany": "trên cùng {count} khoản ở trên, kể cả {refunded} khoản công ty đã hoàn",
+      "companyWaiting": "Chờ công ty hoàn",
+      "companyWaitingNote": "{count} khoản · công ty còn nợ người đã chi",
+      "companyRefunded": "Công ty đã hoàn",
+      "companyRefundedNote": "{count} khoản · tính vào quỹ công ty",
+      "bankWaiting": "Chờ ngân hàng hoàn",
+      "bankWaitingNote": "{count} khoản · ngân hàng còn nợ",
+      "bankRefunded": "Ngân hàng đã hoàn",
+      "bankRefundedNote": "{count} khoản",
+      "bankRefundedNoteRelease": "{count} khoản · khi có, số này trừ vào “Chưa giải ngân”",
+      "tableTitle": "Cùng {count} khoản, mỗi đường một trạng thái",
+      "colItem": "Khoản chi",
+      "colAmount": "Số tiền",
+      "colLane1": "Đường 1 · công ty",
+      "colLane2": "Đường 2 · ngân hàng",
+      "stateWaiting": "chờ",
+      "stateRefunded": "đã hoàn",
+      "stateNone": "không thuộc đường này",
+      "empty": "Công trình này chưa có khoản cần hoàn",
+      "imgLabel": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}, {companyRefundedCount} khoản. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}, {bankRefundedCount} khoản. Bảng bên dưới ghi trạng thái của từng khoản.",
+      "companyRefundedNoteNoCount": "tính vào quỹ công ty",
+      "bankRefundedNoteReleaseNoCount": "khi có, số này trừ vào “Chưa giải ngân”",
+      "imgLabelNoCount": "Hoàn tiền, hai đường riêng. Đường 1, công ty: chờ {companyWaiting}, {companyWaitingCount} khoản; đã hoàn {companyRefunded}. Đường 2, ngân hàng: chờ {bankWaiting}, {bankWaitingCount} khoản; đã hoàn {bankRefunded}.",
+      "company": {
+        "itemsLine": "có đánh dấu cần hoàn · {sites} công trình",
+        "companyWaitingNote": "{count} khoản · {sites} công trình · công ty còn nợ người đã chi",
+        "bankWaitingNote": "{count} khoản · {sites} công trình · ngân hàng còn nợ",
+        "tableTitle": "Theo công trình · mỗi đường một số riêng",
+        "colSite": "Công trình",
+        "colItems": "Khoản cần hoàn (cả đã hoàn)",
+        "colLane1": "Đường 1 chờ công ty hoàn",
+        "colLane2": "Đường 2 chờ ngân hàng hoàn",
+        "items": "{count} khoản",
+        "noLongerWaiting": "không còn chờ",
+        "missingSites": "Chưa đủ số: thiếu {count} công trình",
+        "empty": "Không có khoản nào cần hoàn",
+        "open": "Xem sơ đồ hoàn tiền"
+      }
+    },
+    "moneyFlow": {
+      "title": "Tiền của công trình đi đâu",
+      "list": "Dạng bảng",
+      "belowZeroNote": "Quỹ công ty đang âm nên sơ đồ không vẽ được: bảng dưới đây có đủ các dòng tiền.",
+      "sections": {
+        "in": "Tiền vào quỹ",
+        "belowZero": "Quỹ công ty đang âm",
+        "fromCompany": "Từ Quỹ công ty",
+        "fromPersonal": "Từ Quỹ cá nhân",
+        "unassigned": "Không thuộc quỹ nào",
+        "identity": "Cộng lại khớp từng xu"
+      },
+      "purse": {
+        "company": "Quỹ công ty",
+        "personal": "Quỹ cá nhân",
+        "none": "Không thuộc quỹ nào"
+      },
+      "source": {
+        "client_payments": "Khách trả",
+        "releases": "Giải ngân",
+        "bank_refunds": "Ngân hàng hoàn chi phí",
+        "personal_added": "Tiền cá nhân bỏ thêm"
+      },
+      "row": {
+        "labor": "Nhân công",
+        "materials_services": "Vật tư & dịch vụ",
+        "others": "Khác",
+        "cash_advanced": "Tiền mặt ứng trước",
+        "company_left": "Còn trong quỹ công ty",
+        "personal_left": "Còn trong quỹ cá nhân"
+      },
+      "detail": {
+        "client_payments": "{count} hóa đơn đã trả",
+        "times": "{count} lần",
+        "personal_added": "phần quỹ cá nhân đang âm",
+        "labor": "lương đã trả",
+        "cash_advanced": "chưa thành khoản chi",
+        "company_left": "chưa chi",
+        "unassigned": "{count} khoản · khoản chi chưa ghi quỹ nào"
+      },
+      "identity": {
+        "in_total": "{amount} vào quỹ",
+        "unassigned": "{amount} chi không thuộc quỹ nào",
+        "company_below_zero": "{amount} quỹ công ty đang âm",
+        "spent": "{amount} đã chi",
+        "cash_advanced": "{amount} tiền mặt ứng trước",
+        "company_left": "{amount} còn trong quỹ công ty",
+        "personal_left": "{amount} còn trong quỹ cá nhân",
+        "credit_notes": "đã trừ {count} khoản trả hàng {amount}"
+      },
+      "subtitle": "{site} · từ đầu công trình đến {date} · đơn vị: euro",
+      "table": {
+        "from": "Từ",
+        "to": "Đến",
+        "amount": "Số tiền"
+      },
+      "pendingTitle": "Chờ hoàn tiền",
+      "picture": {
+        "label": "Sơ đồ tiền của {site}, đơn vị euro; bảng bên dưới có cùng các dòng",
+        "purses": "Chi qua quỹ nào",
+        "targets": "Tiền đi đâu",
+        "purseIn": "vào {amount}",
+        "unassigned": "{amount} · {count} khoản",
+        "unassignedNote": "không có tiền vào: khoản chi chưa ghi quỹ nào",
+        "intoPersonal": "ghi vào quỹ cá nhân"
+      },
+      "tableNote": "Cùng các dòng tiền của hình.",
+      "legend": {
+        "scale": "Độ dày dải = số tiền, dải nhỏ nhất vẫn dày 2 px"
+      },
+      "readHow": {
+        "title": "Đọc thế nào",
+        "text": "Trái: tiền vào quỹ từ đâu. Giữa: chi qua quỹ nào. Phải: tiền đi đâu."
+      }
+    },
+    "wages": {
+      "title": "Lương: từ chấm công đến đã trả",
+      "stepsTitle": "Lương tháng {month}: Chấm công → Duyệt → Phát sinh → Đã trả → Còn nợ",
+      "subtitle": "{site} · các bước: tháng {month} · bảng: {count} tháng · đơn vị: euro",
+      "subtitleNoSteps": "{site} · bảng: {count} tháng · đơn vị: euro",
+      "monthCaption": "Tháng {month}",
+      "steps": {
+        "attendance": "Chấm công",
+        "approval": "Duyệt",
+        "earned": "Lương phát sinh",
+        "paid": "Đã trả",
+        "owed": "Còn nợ",
+        "closure": "Chốt tháng"
+      },
+      "days": "{days}\u00a0công",
+      "waiting": "{count}\u00a0ngày chờ",
+      "subWorkers": "tháng {month} · {workers}\u00a0thợ",
+      "subMonth": "tháng {month}",
+      "subApproved": "tháng {month} đã duyệt hết",
+      "subEarned": "công × đơn giá + thưởng · tháng {month}",
+      "subOwed": "mỗi thợ, mỗi tháng tính riêng",
+      "open": "Chưa chốt",
+      "subOpen": "tháng {month} chưa chốt",
+      "closed": "Đã chốt",
+      "subClosed": "tháng {month} đã chốt",
+      "table": {
+        "month": "Tháng",
+        "earned": "Phát sinh",
+        "paid": "Đã trả",
+        "owed": "Còn nợ",
+        "state": "Trạng thái"
+      },
+      "tableCaption": "Lương theo tháng",
+      "state": {
+        "paidInFull": "Đã trả đủ",
+        "overpaid": "Trả dư\u00a0{amount}, không trừ sang tháng khác",
+        "owed": "Còn nợ",
+        "running": "Đang chạy · đến {date}",
+        "runningPending": "Đang chạy · đến {date} · {count}\u00a0ngày\u00a0công\u00a0chờ\u00a0duyệt"
+      },
+      "total": "Cộng",
+      "why": "Còn nợ không bằng phát sinh trừ đã trả: {amount} trả dư của {months} không trừ vào tháng khác",
+      "noneClosed": "Chưa tháng nào được chốt. Khi một tháng được chốt, tháng đó có dấu khóa ở đây.",
+      "someClosed": "Tháng có dấu khóa đã chốt.",
+      "closedMark": "đã chốt",
+      "empty": "Chưa có lương nào trên công trình này.",
+      "link": "Xem sơ đồ lương",
+      "list": {
+        "monthLine": "Phát\u00a0sinh\u00a0{earned}\u00a0· đã\u00a0trả\u00a0{paid}",
+        "owedCaption": "còn nợ",
+        "total": "Cộng {count} tháng",
+        "totalLineWhy": "Phát\u00a0sinh\u00a0{earned}\u00a0· đã\u00a0trả\u00a0{paid}. Còn nợ không bằng phát sinh trừ đã trả: {amount} trả dư của {months} không trừ vào tháng khác."
+      }
+    }
+  },
+  "dateField": {
+    "placeholder": "ngày/tháng/năm",
+    "help": "Gõ ngày dạng 07/12/2026 hoặc chọn trên lịch",
+    "openCalendar": "Mở lịch",
+    "previousMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "today": "Hôm nay",
+    "todayDay": "Hôm nay, {date}",
+    "errors": {
+      "noSuchDay": "Ngày không có: tháng {month} chỉ có {days} ngày.",
+      "badMonth": "Tháng phải từ 1 đến 12. Gõ dạng 07/12/2026.",
+      "notADate": "Gõ ngày dạng 07/12/2026 hoặc chọn trên lịch.",
+      "untilToday": "Chọn ngày đến {max} (hôm nay).",
+      "between": "Chọn ngày từ {min} đến {max}."
+    }
+  },
+  "siteBlocks": {
+    "heading": "Bảng số liệu của công trình",
+    "loadError": "Không tải được",
+    "offline": "Không tải được vì mất mạng",
+    "retry": "Thử lại",
+    "wages": {
+      "title": "Lương theo tháng",
+      "subtitle": "Đơn vị: euro · {from} – {to} · mỗi thợ, mỗi tháng tính riêng",
+      "open": "Mở Nhân công",
+      "loading": "Đang tải lương theo tháng",
+      "legendPaid": "Đã trả",
+      "legendEarned": "Phát sinh (chấm công × đơn giá)",
+      "legendOverpaid": "Trả dư",
+      "row": "Phát sinh {earned} · đã trả {paid}",
+      "rowOverpaid": "trả\u00a0dư\u00a0{amount}, không trừ sang tháng khác",
+      "rowUntil": "đến {date}",
+      "paidInFull": "Đã trả đủ",
+      "owed": "Còn nợ {amount}",
+      "closed": "đã chốt",
+      "total": "Cộng {count} tháng · còn nợ",
+      "totalLine": "Phát sinh {earned} · đã trả {paid}.",
+      "why": "Còn nợ không bằng phát sinh trừ đã trả: {amount} trả dư của {months} không trừ vào tháng khác.",
+      "noneClosed": "Chưa tháng nào chốt. Tháng đã chốt sẽ có dấu <lock></lock>.",
+      "someClosed": "Tháng có dấu <lock></lock> đã chốt.",
+      "empty": "Chưa có lương nào trên công trình này."
+    },
+    "client": {
+      "title": "Khách hàng & hóa đơn",
+      "subtitle": "{client} · đơn vị: euro, có thuế (TTC) · đến {date}",
+      "subtitleNoClient": "Đơn vị: euro, có thuế (TTC) · đến {date}",
+      "open": "Mở Báo giá & hóa đơn",
+      "loading": "Đang tải hóa đơn của công trình",
+      "accepted": "Báo giá đã chấp nhận: {count} ({list})",
+      "acceptedItem": "{number} · {amount}",
+      "acceptedNone": "Báo giá đã chấp nhận: chưa có",
+      "paid": "Khách đã trả · {count} hóa đơn",
+      "sent": "Đã gửi, chờ trả · {count} hóa đơn",
+      "sentDue": "Đã gửi, chờ trả · {count} hóa đơn · hạn {date}",
+      "draft": "Nháp · {count} hóa đơn",
+      "paidLabel": "Khách đã trả",
+      "sentLabel": "Đã gửi, chờ trả",
+      "draftLabel": "Nháp",
+      "notInvoiced": "Chưa lập hóa đơn",
+      "overdue": "Quá hạn",
+      "overdueCount": "Quá hạn · {count} hóa đơn",
+      "rule": "“Chưa lập hóa đơn” = báo giá đã chấp nhận {accepted} − hóa đơn đã lập {invoiced} (nháp, đã gửi, đã trả; không tính hóa đơn đã hủy). Không bao giờ dưới {zero}.",
+      "colDocument": "Chứng từ",
+      "colAmount": "Số tiền",
+      "colStatus": "Trạng thái",
+      "invoiceLine": "Hóa đơn · {date}",
+      "due": "hạn {date}",
+      "empty": "Công trình chưa có báo giá hay hóa đơn."
+    },
+    "flow": {
+      "title": "Tiền của công trình đi đâu",
+      "subtitle": "Từ đầu công trình đến {date} · đơn vị: euro",
+      "loading": "Đang tải dòng tiền của công trình",
+      "colIn": "Tiền vào quỹ",
+      "colPurse": "Chi qua quỹ nào",
+      "colWhere": "Tiền đi đâu",
+      "clientPayments": "Khách trả ({count} hóa đơn)",
+      "clientPaymentsLabel": "Khách trả",
+      "releases": "Giải ngân ({count} lần)",
+      "releasesLabel": "Giải ngân",
+      "bankRefunds": "Ngân hàng hoàn chi phí",
+      "personalAdded": "Tiền cá nhân bỏ thêm",
+      "belowZero": "Quỹ công ty đang âm",
+      "company": "Quỹ công ty",
+      "cashIncluded": "gồm {amount} <nb>tiền mặt ứng trước</nb>",
+      "personal": "Quỹ cá nhân",
+      "unassigned": "Không thuộc quỹ nào",
+      "unassignedCount": "{count} khoản",
+      "labor": "Nhân công",
+      "materials": "Vật tư & dịch vụ",
+      "others": "Khác",
+      "spent": "Đã chi",
+      "cashAdvanced": "Tiền mặt ứng trước",
+      "companyLeft": "Còn trong quỹ công ty",
+      "personalLeft": "Còn trong quỹ cá nhân",
+      "idIn": "{amount} vào quỹ",
+      "idUnassigned": "{amount} chi không thuộc quỹ nào",
+      "idBelowZero": "{amount} quỹ công ty đang âm",
+      "idSpent": "{amount} đã chi",
+      "idCash": "{amount} tiền mặt ứng trước",
+      "idCompanyLeft": "{amount} còn trong quỹ công ty",
+      "idPersonalLeft": "{amount} còn trong quỹ cá nhân",
+      "open": "Xem sơ đồ đầy đủ"
+    }
+  },
+  "companyTable": {
+    "hero": {
+      "title": "Còn lại để chi",
+      "remaining": "Còn lại để chi · {count} công trình",
+      "spentLine": "Đã chi <b>{spent}</b> trên <b>{budget}</b> ngân\u00a0sách\u00a0· {pct}\u00a0· mỗi\u00a0vạch\u00a0=\u00a0{tick}",
+      "tapeLabel": "Đã dùng {pct} ngân sách",
+      "personal": "Chi bằng tiền cá nhân",
+      "personalSites": "{count} công trình",
+      "loading": "Đang tải số tổng của công ty",
+      "remainingBudgeted": "Còn lại để chi · {count} công trình có ngân sách",
+      "unbudgeted": "{count} công trình chưa có ngân sách, không tính ở đây",
+      "noBudget": "Chưa có ngân sách"
+    },
+    "clientOwed": {
+      "heading": "Khách còn nợ",
+      "overdue": "Quá hạn · {count} hóa đơn",
+      "notDue": "Chưa đến hạn · {count} hóa đơn",
+      "total": "Cộng",
+      "note": "Hóa đơn đã gửi, chưa trả · đến {date}",
+      "loading": "Đang tải tiền khách còn nợ"
+    },
+    "table": {
+      "title": "Các công trình",
+      "sub": "Cần chú ý xếp trước · đơn vị: euro · đến {date} · bấm tên công trình để mở công trình đó",
+      "colSite": "Công trình",
+      "colLabor": "Lương chưa trả",
+      "colClientOwed": "Khách còn nợ",
+      "colCompanyRefund": "Chờ công ty hoàn",
+      "colBankRefund": "Chờ ngân hàng hoàn",
+      "colCompanyPurse": "Quỹ công ty",
+      "colAttention": "Cần chú ý",
+      "budgetLine": "{pct} ngân sách · còn {remaining}",
+      "overdueDays": "quá hạn {days} ngày",
+      "notDue": "chưa đến hạn",
+      "items": "{count} khoản",
+      "personalPurse": "cá nhân {amount}",
+      "reasonOver": "Vượt ngân sách",
+      "reasonNear": "Gần hết ngân sách (từ 90\u00a0%)",
+      "reasonOverdue": "{count} hóa đơn khách quá hạn · {amount}",
+      "fine": "Ổn",
+      "totalSites": "{count} công trình",
+      "totalOverdue": "quá hạn {amount}",
+      "above": "dư {amount}",
+      "below": "âm {amount}",
+      "personalHeading": "cá nhân",
+      "failedRows": "Chưa đủ số: thiếu {count} công trình",
+      "empty": "Công ty này chưa có công trình",
+      "noBudget": "Chưa có ngân sách"
+    },
+    "page": {
+      "noAccess": "Bạn không xem được trang này",
+      "backToSite": "Về Tổng quan công trình",
+      "offline": "Không tải được vì mất mạng",
+      "wagesCaption": "{shown} trên {total} thợ · cùng một thợ ở nhiều công trình được cộng lại.",
+      "context": "{day} · {company} · {count} công trình"
+    },
+    "wages": {
+      "title": "Lương chưa trả",
+      "sub": "Đơn vị: euro · theo công trình và tháng · đến {date}",
+      "openLabor": "Mở Nhân công",
+      "legendMonth": "Tháng {month}",
+      "rowMonthFirst": "Tháng {month}: {amount}",
+      "rowMonth": "tháng {month}: {amount}",
+      "workersTitle": "Thợ chờ lương nhiều nhất",
+      "colMonths": "Tháng",
+      "colOwed": "Còn nợ",
+      "workerMonth": "T{month}"
+    }
   }
 }

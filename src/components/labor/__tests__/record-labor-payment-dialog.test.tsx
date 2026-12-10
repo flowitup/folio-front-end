@@ -202,6 +202,41 @@ describe("RecordLaborPaymentDialog — worker preselected (row trigger)", () => 
     expect(mockCreateInvoice.mock.calls[0][1].items[0].unit_price).toBe(1000.5);
   });
 
+  it("S3-WEB-23: a date text that is not a day cannot be saved; the day it reads is sent", async () => {
+    mockCreateInvoice.mockResolvedValue({ id: "inv-1" } as never);
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "1200" } });
+    const date = screen.getByLabelText("labor.date");
+    const save = screen.getByText("invoices.save").closest("button")!;
+
+    fireEvent.change(date, { target: { value: "31/11/2026" } });
+    fireEvent.blur(date);
+    expect(date).toHaveValue("31/11/2026");
+    expect(date).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(save).toBeDisabled());
+    fireEvent.click(save);
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
+
+    fireEvent.change(date, { target: { value: "30/11/2026" } });
+    await waitFor(() => expect(save).not.toBeDisabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(mockCreateInvoice).toHaveBeenCalledTimes(1));
+    expect(mockCreateInvoice.mock.calls[0][1].issue_date).toBe("2026-11-30");
+  });
+
+  it("S3-WEB-23: an emptied date box cannot be saved (TL should-fix of 23:12Z)", async () => {
+    render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
+    fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "1200" } });
+    const date = screen.getByLabelText("labor.date");
+    const save = screen.getByText("invoices.save").closest("button")!;
+    await waitFor(() => expect(save).not.toBeDisabled());
+
+    fireEvent.change(date, { target: { value: "" } });
+    await waitFor(() => expect(save).toBeDisabled());
+    fireEvent.click(save);
+    expect(mockCreateInvoice).not.toHaveBeenCalled();
+  });
+
   it("rejects a non-positive amount without calling createInvoice", async () => {
     render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
     fireEvent.change(screen.getByTestId("record-payment-amount"), { target: { value: "0" } });
@@ -401,7 +436,9 @@ describe("RecordLaborPaymentDialog — labels and errors", () => {
   it("names every field through its label", () => {
     render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={null} companyId="co-1" />);
     expect(screen.getByLabelText("invoices.workerPicker")).toBe(screen.getByTestId("labor-worker-select-mock"));
-    expect(screen.getByLabelText("labor.date")).toHaveAttribute("type", "date");
+    // Folio's typed date field (S3-WEB-23), never the browser's date input.
+    expect(screen.getByLabelText("labor.date")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("labor.date")).toHaveAttribute("inputmode", "numeric");
     expect(screen.getByLabelText("invoices.description")).toHaveAttribute("type", "text");
     expect(screen.getByLabelText("invoices.totalAmount")).toBe(screen.getByTestId("record-payment-amount"));
     expect(screen.getByLabelText("invoices.paymentMethod.label")).toBe(
@@ -491,5 +528,29 @@ describe("RecordLaborPaymentDialog — prefilled with what is still owed", () =>
     fireEvent.change(input(), { target: { value: "120" } });
     fireEvent.change(screen.getByTestId("labor-worker-select-mock"), { target: { value: "worker-9" } });
     expect(input().value).toBe("120");
+  });
+});
+
+describe("RecordLaborPaymentDialog — one today (TL should-fix of 23:25Z, PO W4-7)", () => {
+  it("a UTC browser at 23:30Z: the first date, the grid's today and \"Hôm nay\" are the browser's day, not Paris'", () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "UTC";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 on the 8th in the browser, already 00:30 on the 9th in Paris.
+    vi.setSystemTime(new Date("2026-12-08T23:30:00Z"));
+    try {
+      render(<RecordLaborPaymentDialog {...BASE_PROPS} worker={PRESELECTED_WORKER} />);
+      const date = screen.getByLabelText("labor.date") as HTMLInputElement;
+      expect(date.value).toBe("08/12/2026");
+
+      fireEvent.click(screen.getByRole("button", { name: "dateField.openCalendar" }));
+      expect(document.querySelector("[role=gridcell][data-today]")).toHaveAttribute("data-day", "2026-12-08");
+      fireEvent.click(screen.getByRole("button", { name: "dateField.today" }));
+      expect(date.value).toBe("08/12/2026");
+    } finally {
+      vi.useRealTimers();
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
   });
 });

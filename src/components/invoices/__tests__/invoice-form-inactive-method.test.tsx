@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { InvoiceForm, classifySubmitError } from "../invoice-form";
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "vi", useTranslations: () => (key: string) => key }));
 
 const select = vi.hoisted(() => ({ onChange: null as null | ((id: string | null) => void) }));
 vi.mock("@/components/invoices/payment-method-select", () => ({

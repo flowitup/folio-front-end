@@ -14,6 +14,9 @@ vi.mock("@/lib/api/invoice-api", () => ({
   fetchInvoicesWithMeta: vi.fn().mockResolvedValue({ invoices: [], funds_released_total: 0, company_spent_total: 0, personal_spent_total: 0 }),
 }));
 vi.mock("@/lib/api/task-api", () => ({ fetchTasks: vi.fn().mockResolvedValue([]) }));
+// The site blocks (S3-WEB-18) fetch for themselves and link through
+// next-intl's navigation; this page test is not about them.
+vi.mock("@/components/dashboard/site-blocks", () => ({ SiteBlocks: () => null }));
 vi.mock("@/lib/api/labor", () => ({
   fetchLaborMonthlySummary: vi.fn().mockResolvedValue({ rows: [] }),
   fetchLaborPaymentsSummary: vi.fn().mockResolvedValue({ months: [] }),

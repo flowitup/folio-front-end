@@ -108,10 +108,10 @@ export function RefundableSummaryCards({
         <Card data-testid="summary-card-refunded-by-company">
           <CardContent className="space-y-1">
             <p className="flex items-center gap-1.5 text-xs uppercase text-muted-foreground">
-              <Building2 size={14} className="text-emerald-600" />
+              <Building2 size={14} className="text-[var(--positive-ink)]" />
               {t("summary.refundedByCompany")}
             </p>
-            <p className="tabular-nums font-semibold text-lg text-emerald-600">
+            <p className="tabular-nums font-semibold text-lg text-[var(--positive-ink)]">
               {formatEUR(refunded_by_company)}
             </p>
           </CardContent>
@@ -120,10 +120,10 @@ export function RefundableSummaryCards({
         <Card data-testid="summary-card-refunded-by-bank">
           <CardContent className="space-y-1">
             <p className="flex items-center gap-1.5 text-xs uppercase text-muted-foreground">
-              <Landmark size={14} className="text-sky-600" />
+              <Landmark size={14} className="text-[var(--series-2)]" />
               {t("summary.refundedByBank")}
             </p>
-            <p className="tabular-nums font-semibold text-lg text-sky-600">
+            <p className="tabular-nums font-semibold text-lg text-[var(--series-2)]">
               {formatEUR(refunded_by_bank)}
             </p>
           </CardContent>
@@ -134,7 +134,7 @@ export function RefundableSummaryCards({
           t("summary.refundable"),
           t("summary.refundableHint"),
           refundable_amount,
-          "text-amber-700",
+          "text-[var(--warning-ink)]",
           "summary-card-refundable"
         )}
         {bank_outstanding !== undefined &&
@@ -143,7 +143,7 @@ export function RefundableSummaryCards({
             t("summary.bankOutstanding"),
             t("summary.bankOutstandingHint"),
             bank_outstanding,
-            "text-sky-700",
+            "text-[var(--series-2)]",
             "summary-card-bank-outstanding"
           )}
       </div>
@@ -152,17 +152,17 @@ export function RefundableSummaryCards({
         <div className="mt-3" data-testid="refund-split-bar">
           <div className="flex h-2 overflow-hidden rounded-full">
             <div
-              className="bg-emerald-600"
+              className="bg-[var(--positive)]"
               style={{ width: `${companyPercent}%` }}
               data-testid="refund-split-bar-company"
             />
             <div
-              className="bg-teal-500"
+              className="bg-[color-mix(in_srgb,var(--positive)_50%,var(--series-2))]"
               style={{ width: `${bothPercent}%` }}
               data-testid="refund-split-bar-both"
             />
             <div
-              className="bg-sky-600"
+              className="bg-[var(--series-2)]"
               style={{ width: `${bankPercent}%` }}
               data-testid="refund-split-bar-bank"
             />

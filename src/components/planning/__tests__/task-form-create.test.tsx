@@ -1,6 +1,7 @@
 /**
  * TaskForm in create mode: a Status field showing the lane (mobile parity),
- * due dates bounded like the API (2000–2100) with their own message, the
+ * due dates bounded like the API (2000–2100) with their own message, typed
+ * in the web date field (a non-date is not saved), the
  * title focused only when creating, and "dirty" reported as soon as
  * something is typed so the create dialog can ask before discarding it.
  */
@@ -36,14 +37,50 @@ describe("TaskForm — create mode", () => {
   it("refuses a due date outside 2000–2100 with a message about the date", async () => {
     const { onSubmit } = renderForm({ defaultStatus: "todo" });
     await userEvent.type(screen.getByLabelText(en.planning.titleLabel), "Pour slab");
-    fireEvent.change(screen.getByLabelText(en.planning.dueDateLabel), { target: { value: "2101-01-01" } });
-    // Browsers that enforce min/max stop the submit natively; the form's own
-    // check covers the others (and names the date in the app's language).
+    // The typed date field (S3-WEB-23) passes a year outside the API's up to
+    // the form, which words it itself (po.md §7.2, W4-13).
+    const box = screen.getByLabelText(en.planning.dueDateLabel);
+    await userEvent.type(box, "01/01/2101");
+    await userEvent.tab();
     const form = screen.getByRole("button", { name: en.planning.save }).closest("form");
     fireEvent.submit(form as HTMLFormElement);
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(en.planning.errors.dueDate);
-    expect(screen.getByLabelText(en.planning.dueDateLabel)).toHaveAttribute("max", "2100-12-31");
+    // One message at a time: the field adds none of its own; the text stays as typed.
+    expect(document.querySelector('[data-slot="date-field-error"]')).toBeNull();
+    expect(box).toHaveValue("01/01/2101");
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box.getAttribute("aria-describedby")).toContain("due-date-error");
+  });
+
+  it("does not save a typed text that is not a date, and says why under the box", async () => {
+    const { onSubmit } = renderForm({ defaultStatus: "todo" });
+    await userEvent.type(screen.getByLabelText(en.planning.titleLabel), "Pour slab");
+    const box = screen.getByLabelText(en.planning.dueDateLabel);
+    const save = screen.getByRole("button", { name: en.planning.save });
+    // First a year the form refuses: its own line.
+    await userEvent.type(box, "01/01/1999");
+    await userEvent.tab();
+    fireEvent.submit(save.closest("form") as HTMLFormElement);
+    expect(screen.getByRole("alert")).toHaveTextContent(en.planning.errors.dueDate);
+    // Then a day that does not exist: the field's message replaces the form's.
+    await userEvent.clear(box);
+    await userEvent.type(box, "31/02/2027");
+    await userEvent.tab();
+    expect(box).toHaveValue("31/02/2027");
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(en.dateField.errors.noSuchDay.replace("{month}", "2").replace("{days}", "28"))).toBeInTheDocument();
+    expect(screen.queryByText(en.planning.errors.dueDate)).toBeNull();
+    expect(save).toBeDisabled();
+    fireEvent.submit(save.closest("form") as HTMLFormElement);
+    expect(onSubmit).not.toHaveBeenCalled();
+    // A real date saves, sent as the day it reads.
+    await userEvent.clear(box);
+    await userEvent.type(box, "07/12/2026");
+    await userEvent.tab();
+    expect(save).toBeEnabled();
+    await userEvent.click(save);
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ due_date: "2026-12-07" }));
   });
 
   it("focuses the title and reports dirty once something is typed", async () => {

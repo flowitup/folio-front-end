@@ -120,6 +120,8 @@ export function LogDayDialog({
   const tCommon = useTranslations("common");
   const { closureFor, confirmWrite } = useLaborMonthClosures();
   const [date, setDate] = useState<string>(initialDate || todayKey());
+  // The date box holds a text that is not a day in range: saving waits (S3-WEB-23).
+  const [dateInvalid, setDateInvalid] = useState(false);
   // Day-level description for the picked date (separate from per-worker notes).
   // Seeded from the backend whenever the dialog opens or the date changes, and
   // upserted on save. `initialDayDescription` lets us skip a write when unchanged.
@@ -403,6 +405,8 @@ export function LogDayDialog({
   }
 
   async function handleSave() {
+    // An emptied box is "" at once: no day, no save (TL should-fix of 23:12Z).
+    if (dateInvalid || !date) return;
     setError(null);
     if (date && (date > todayKey() || date < EARLIEST_ATTENDANCE_DATE)) {
       setError(tLabor("errors.dateOutOfRange"));
@@ -487,6 +491,8 @@ export function LogDayDialog({
             label={t("dateLabel")}
             min={EARLIEST_ATTENDANCE_DATE}
             max={todayKey()}
+            today={todayKey()}
+            onInvalidChange={setDateInvalid}
           />
           <DisabledReason reason={canUseLastDay ? undefined : t("noPreviousDay")}>
             <Button
@@ -598,7 +604,7 @@ export function LogDayDialog({
           <Button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || checkedUnlockedCount === 0}
+            disabled={isSaving || checkedUnlockedCount === 0 || dateInvalid || !date}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {t("saveButton", { count: checkedUnlockedCount })}

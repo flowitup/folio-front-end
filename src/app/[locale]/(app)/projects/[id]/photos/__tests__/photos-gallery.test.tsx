@@ -37,6 +37,8 @@ vi.mock("../actions", () => ({
 }));
 
 vi.mock("next-intl", () => ({
+  // The upload sheet's date field (S3-WEB-23) reads the locale for its grid.
+  useLocale: () => "vi",
   useTranslations: (ns: string) => (key: string, params?: Record<string, unknown>) => {
     const full = `${ns}.${key}`;
     if (!params) return full;

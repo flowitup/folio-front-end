@@ -68,6 +68,15 @@ describe("OverviewTypeMinis screen-reader table", () => {
     expect(table.textContent?.replace(/[\u202f\u00a0]/g, " ")).toContain("\u221250,00 €");
     expect(table).toHaveTextContent(/return/i);
   });
+
+  it("hides the table in a 1 px sr-only block, never sr-only on the table itself (390: no sideways scroll)", () => {
+    renderMinis("en", buckets([750, 0, 0]));
+    for (const table of screen.getAllByRole("table")) {
+      expect(table).not.toHaveClass("sr-only");
+      expect(table.parentElement).toHaveClass("sr-only");
+      expect(table.parentElement?.tagName).toBe("DIV");
+    }
+  });
 });
 
 describe("OverviewTypeMinis header at narrow widths", () => {

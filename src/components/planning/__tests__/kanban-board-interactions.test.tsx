@@ -113,14 +113,18 @@ describe("KanbanBoard keyboard", () => {
     expect(screen.queryByText(en.planning.dnd.pickedUp.replace("{title}", T2.title))).toBeNull();
   });
 
+  // On a loaded CI runner the announcement has come late (web #366, runs of
+  // 21:56Z and 03:18Z): the wait gets 10 s and the test's own limit stays
+  // above it, so the wait, not Vitest's 5 s default, decides.
   it("picks a board card up with Space", async () => {
     renderBoard();
     fireEvent.keyDown(await cardFor(T2), { key: " ", code: "Space" });
-    await waitFor(() =>
-      expect(screen.getByText(en.planning.dnd.pickedUp.replace("{title}", T2.title))).toBeInTheDocument()
+    await waitFor(
+      () => expect(screen.getByText(en.planning.dnd.pickedUp.replace("{title}", T2.title))).toBeInTheDocument(),
+      { timeout: 10_000 }
     );
     expect(mockReplace).not.toHaveBeenCalled();
-  });
+  }, 15_000);
 
   it("opens a backlog card with Enter instead of picking it up", async () => {
     renderBoard();

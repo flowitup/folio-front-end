@@ -28,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateField } from "@/components/ui/date-field";
 import { formatDate } from "@/lib/utils/formatters";
 
 function photoDayKey(photo: ProjectPhoto): string {
@@ -79,6 +80,9 @@ export function PhotoLightbox({
   const [editing, setEditing] = useState(false);
   const [captionDraft, setCaptionDraft] = useState("");
   const [capturedAtDraft, setCapturedAtDraft] = useState("");
+  // True while the date box holds a text that is not a date the field
+  // accepts (S3-WEB-23): Save waits.
+  const [dateInvalid, setDateInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Delete confirm dialog state
@@ -155,7 +159,7 @@ export function PhotoLightbox({
   }
 
   async function handleSave() {
-    if (!photo) return;
+    if (!photo || dateInvalid) return;
     setSaving(true);
     const result = await updatePhotoAction(projectId, photo.id, {
       // An emptied caption is sent as "" — the API reads null as "field
@@ -400,14 +404,15 @@ export function PhotoLightbox({
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="photo-captured-at">{t("capturedAt.label")}</Label>
-                    <Input
+                    <DateField
                       id="photo-captured-at"
-                      type="date"
-                      // The API refuses capture dates before 1900 or in the future
+                      // The API refuses capture dates before 1900 or in the
+                      // future; the field's today is the Paris day too.
                       min="1900-01-01"
                       max={parisDayKey()}
                       value={capturedAtDraft}
-                      onChange={(e) => setCapturedAtDraft(e.target.value)}
+                      onChange={setCapturedAtDraft}
+                      onInvalidChange={setDateInvalid}
                     />
                   </div>
                 </div>
@@ -416,7 +421,7 @@ export function PhotoLightbox({
                     type="button"
                     size="sm"
                     onClick={handleSave}
-                    disabled={saving}
+                    disabled={saving || dateInvalid}
                   >
                     {saving ? <Loader2 className="size-3.5 animate-spin mr-1" /> : null}
                     {t("save")}

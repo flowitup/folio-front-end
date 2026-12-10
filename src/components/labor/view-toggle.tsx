@@ -1,59 +1,35 @@
 "use client";
 
 /**
- * ViewToggle — segmented control for switching between Calendar and
- * List views of the attendance tab (Phase 2d). Tiny, focused. State
- * lives in the parent (LaborPage).
+ * ViewToggle: the switch between the Calendar and the List view of the
+ * attendance tab, on the shared tabs piece (S3-WEB-22, ui/tabs.tsx). It is
+ * the TabsList of the attendance area: the page wraps the area in <Tabs>
+ * (value / onValueChange, the state stays in LaborPage, default "calendar")
+ * and each view in a <TabsContent>, so the tab names its panel, Left and
+ * Right move between the two, and a tab is chosen on focus.
  *
- * Plan: 260512-2341-labor-calendar-and-bulk-log → phase-02 (2d).
+ * Plan: 260512-2341-labor-calendar-and-bulk-log -> phase-02 (2d).
  */
 
 import { CalendarDays, List } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { cn } from "@/lib/utils";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type AttendanceViewMode = "calendar" | "list";
 
-interface ViewToggleProps {
-  value: AttendanceViewMode;
-  onChange: (next: AttendanceViewMode) => void;
-}
-
-export function ViewToggle({ value, onChange }: ViewToggleProps) {
+export function ViewToggle() {
   const t = useTranslations("labor.view");
   return (
-    <div
-      role="tablist"
-      aria-label={t("ariaLabel")}
-      className="bg-muted/60 inline-flex items-center gap-1 rounded-md p-0.5"
-    >
-      {(
-        [
-          { id: "calendar" as const, label: t("calendar"), Icon: CalendarDays },
-          { id: "list" as const, label: t("list"), Icon: List },
-        ]
-      ).map(({ id, label, Icon }) => {
-        const active = value === id;
-        return (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={active}
-            type="button"
-            onClick={() => onChange(id)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition",
-              active
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="h-3.5 w-3.5" />
-            {label}
-          </button>
-        );
-      })}
-    </div>
+    <TabsList aria-label={t("ariaLabel")}>
+      <TabsTrigger value="calendar">
+        <CalendarDays aria-hidden />
+        {t("calendar")}
+      </TabsTrigger>
+      <TabsTrigger value="list">
+        <List aria-hidden />
+        {t("list")}
+      </TabsTrigger>
+    </TabsList>
   );
 }

@@ -151,7 +151,8 @@ describe("ExpenseCharts", () => {
     expect(bank).toHaveAttribute("href", "/vi/billing/refundable-invoices?project=p1&channel=bank");
     // Two tiles and no third figure that adds them up.
     expect(within(refunds).getAllByRole("link")).toHaveLength(2);
-    expect(plain(refunds)).toContain("Hai số riêng, không cộng");
+    // No "không cộng" line under the two tiles (owner, Part C row 5).
+    expect(plain(refunds)).not.toMatch(/không cộng/i);
   });
 
   it("opens Sổ chi on type and purse from a cell of the table, and leaves the table out on an older API", () => {

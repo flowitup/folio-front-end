@@ -771,8 +771,7 @@
         "othersNote": "« {type} » compte {rows} lignes dans le journal : {n} dépenses + {cash} avances en espèces."
       },
       "refunds": {
-        "title": "En attente de remboursement",
-        "separate": "Deux montants distincts, jamais additionnés : une dépense peut attendre des deux côtés."
+        "title": "En attente de remboursement"
       },
       "table": {
         "title": "Type de dépense × caisse",

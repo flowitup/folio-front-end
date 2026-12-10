@@ -771,8 +771,7 @@
         "othersNote": "“{type}” is {rows} rows in the ledger: {n} expenses + {cash} cash advances."
       },
       "refunds": {
-        "title": "Waiting for refund",
-        "separate": "Two separate figures, never added: one expense can wait on both sides."
+        "title": "Waiting for refund"
       },
       "table": {
         "title": "Expense type × paying purse",

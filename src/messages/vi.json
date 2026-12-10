@@ -771,8 +771,7 @@
         "othersNote": "“{type}” trong sổ là {rows} mục: {n} khoản chi + {cash} lần ứng tiền mặt."
       },
       "refunds": {
-        "title": "Đang chờ hoàn",
-        "separate": "Hai số riêng, không cộng: một khoản có thể chờ cả hai nơi."
+        "title": "Đang chờ hoàn"
       },
       "table": {
         "title": "Loại chi × quỹ trả",

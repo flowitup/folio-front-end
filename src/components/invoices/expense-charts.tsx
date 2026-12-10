@@ -478,9 +478,6 @@ export function ExpenseCharts({
                 </Link>
               ))}
             </div>
-            <p className="text-step-2 mt-3" style={{ color: "var(--muted)" }}>
-              {t("charts.refunds.separate")}
-            </p>
           </section>
         </div>
 

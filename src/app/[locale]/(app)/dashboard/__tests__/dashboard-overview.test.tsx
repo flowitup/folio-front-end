@@ -31,6 +31,17 @@ vi.mock("@/lib/api/task-api", () => ({
   fetchTasks: (...args: unknown[]) => mockFetchTasks(...args),
 }));
 
+// The site blocks (S3-WEB-18) fetch for themselves and link through
+// next-intl's navigation: here only the mount line is under test, the
+// rights it hands over.
+const mockSiteBlocks = vi.fn();
+vi.mock("@/components/dashboard/site-blocks", () => ({
+  SiteBlocks: (props: Record<string, unknown>) => {
+    mockSiteBlocks(props);
+    return <div data-testid="site-blocks-mount" />;
+  },
+}));
+
 const mockUseProject = vi.fn();
 vi.mock("@/context/ProjectContext", () => ({
   useProject: () => mockUseProject(),
@@ -109,6 +120,17 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+
+/**
+ * The hero's headline figure, under the label "Remaining to spend". Since the
+ * (i) "Số này tính thế nào" sits beside the label (S3-WEB-20), the figure is
+ * no longer the label's next sibling: it is found by its own test id.
+ */
+const headlineOf = (panel: ReturnType<typeof within>) => {
+  panel.getByText("Remaining to spend");
+  return panel.getByTestId("overview-headline-figure");
+};
 
 describe("DashboardPage — no project selected", () => {
   it("offers to create a project instead of a dashboard of zeros", () => {
@@ -392,7 +414,7 @@ describe("DashboardPage — project switch race (H1)", () => {
     const moneyPanel = within(await screen.findByTestId("overview-money-panel"));
     const normalizeSpaces = (s: string) => s.replace(/[  ]/g, " ");
     const headlineValue = () =>
-      normalizeSpaces(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent ?? "");
+      normalizeSpaces(headlineOf(moneyPanel)?.textContent ?? "");
     await waitFor(() => expect(headlineValue()).toBe(eur(1800)));
 
     // A's stale response resolves late (budget 1000, spent 999 → left 1) — a
@@ -418,7 +440,7 @@ describe("DashboardPage — project switch race (H1)", () => {
 describe("DashboardPage — load failures", () => {
   const project: Partial<Project> = { id: "p-1", name: "Villa", budget: 10000 };
   const headline = (panel: ReturnType<typeof within>) =>
-    panel.getByText("Remaining to spend").nextElementSibling?.textContent;
+    headlineOf(panel)?.textContent;
 
   beforeEach(() => {
     mockUseProject.mockReturnValue({ selectedProject: project });
@@ -517,7 +539,7 @@ describe("DashboardPage — remaining is the credit minus total expenses", () =>
     const moneyPanel = within(await screen.findByTestId("overview-money-panel"));
     const norm = (v: string | null | undefined) => (v ?? "").replace(/[\u202f\u00a0]/g, " ");
     await waitFor(() =>
-      expect(norm(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent)).toBe(eur(6500))
+      expect(norm(headlineOf(moneyPanel)?.textContent)).toBe(eur(6500))
     );
     expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toBe(`35 % of credit spent · ${eur(3500)} (all expenses)`);
   });
@@ -540,7 +562,7 @@ describe("DashboardPage — remaining is the credit minus total expenses", () =>
     // 5 000 € − 3 368,50 € = 1 631,50 €, to the cent: never a rounded 1 632 €
     // (or a rounded-up credit).
     await waitFor(() =>
-      expect(norm(moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent)).toBe("1 631,50 €")
+      expect(norm(headlineOf(moneyPanel)?.textContent)).toBe("1 631,50 €")
     );
     expect(norm(moneyPanel.getByText(/of credit spent/).textContent)).toContain("3 368,50 €");
   });
@@ -625,8 +647,122 @@ describe("DashboardPage — retry after a failed load (J1-003)", () => {
     const moneyPanel = within(screen.getByTestId("overview-money-panel"));
     await waitFor(() =>
       expect(
-        moneyPanel.getByText("Remaining to spend").nextElementSibling?.textContent?.replace(/[  ]/g, " ")
+        headlineOf(moneyPanel)?.textContent?.replace(/[  ]/g, " ")
       ).toBe(eur(9500))
     );
+  });
+});
+
+describe("DashboardPage — (i) \"Chưa giải ngân\" follows the bank card (S3-WEB-20, po.md §17.2 rule 7)", () => {
+  const TRIGGER = `${enMessages.explainer.trigger}: ${enMessages.explainer.bank.figure}`;
+  const answer = {
+    invoices: [
+      mkInvoice({
+        type: "released_funds",
+        issue_date: "2026-07-02",
+        total_amount: 1500,
+        bank_credit_kind: "manual",
+        bank_credit_drawn: true,
+        not_bank_money: false,
+      }),
+    ],
+    funds_released_total: 1500,
+    company_spent_total: 0,
+    personal_spent_total: 0,
+    company_name: null,
+    bank_credit_drawn_total: 1500,
+    bank_credit_drawn_count: 1,
+    bank_credit_manual_total: 1500,
+    bank_credit_manual_count: 1,
+    bank_credit_manual_drawn_total: 1500,
+    bank_credit_manual_drawn_count: 1,
+    bank_credit_bank_refund_total: 0,
+    bank_credit_bank_refund_count: 0,
+    bank_credit_client_payments_total: 0,
+    bank_credit_client_payments_count: 0,
+    bank_credit_client_payments_refunded_total: 0,
+    bank_credit_client_payments_refunded_count: 0,
+    bank_credit_manual_not_bank_total: 0,
+    bank_credit_manual_not_bank_count: 0,
+  };
+
+  it("an administrator who sees the bank card gets its (i), named after the figure", async () => {
+    mockUseProject.mockReturnValue({ selectedProject: { id: "p-1", name: "Villa", budget: 10000 } });
+    mockFetchInvoicesWithMeta.mockResolvedValue(answer);
+    renderDashboard();
+
+    const card = await screen.findByTestId("bank-release-chart");
+    await waitFor(() => expect(within(card).getByRole("button", { name: TRIGGER })).toBeInTheDocument());
+    fireEvent.click(within(card).getByRole("button", { name: TRIGGER }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByTestId("bank-explainer-result-amount").textContent).toBe(
+      within(card).getByTestId("bank-release-remaining").textContent
+    );
+  });
+
+  it("a site manager without the budget has no bank card, so no (i)", async () => {
+    mockPermissions = ["project:manage_labor", "project:manage_invoices"];
+    mockUseProject.mockReturnValue({
+      selectedProject: {
+        id: "p-1",
+        name: "Villa",
+        budget: null,
+        my_permissions: ["project:manage_labor", "project:manage_invoices"],
+      },
+    });
+    mockFetchInvoicesWithMeta.mockResolvedValue({ ...answer, invoices: [], funds_released_total: 0 });
+    renderDashboard();
+
+    await screen.findByTestId("overview-money-panel");
+    expect(screen.queryByTestId("bank-release-chart")).toBeNull();
+    expect(screen.queryByRole("button", { name: TRIGGER })).toBeNull();
+  });
+});
+
+describe("DashboardPage — the site blocks are mounted (S3-WEB-18)", () => {
+  const site: Partial<Project> = { id: "p-1", name: "Villa", budget: 4000, company_id: "c-1" };
+  const lastProps = () => mockSiteBlocks.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+
+  it("an administrator of the site's company gets the blocks for the selected site, every right on", async () => {
+    mockUser = { permissions: MANAGER_PERMS, companies: [{ id: "c-1", role: "admin" }] };
+    mockUseProject.mockReturnValue({ selectedProject: site });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toEqual({
+      projectId: "p-1",
+      // The site's name, for the context line of block 1's (i) "Lương chưa trả".
+      siteName: "Villa",
+      canViewBudget: true,
+      canViewLabor: true,
+      canViewClientInvoices: true,
+    });
+  });
+
+  it("a member without wage rights gets no block 1 and no client invoices", async () => {
+    mockUser = { permissions: [], companies: [{ id: "c-1", role: "member" }] };
+    mockUseProject.mockReturnValue({ selectedProject: { ...site, my_permissions: [] } });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toMatchObject({ canViewBudget: false, canViewLabor: false, canViewClientInvoices: false });
+  });
+
+  it("a pay reader sees the wages in full (block 1) but is not an administrator (no blocks 2 and 3)", async () => {
+    mockUser = { permissions: [], companies: [{ id: "c-1", role: "member" }] };
+    mockUseProject.mockReturnValue({ selectedProject: { ...site, my_permissions: ["project:view_pay"] } });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toMatchObject({ canViewLabor: true, canViewClientInvoices: false });
+  });
+
+  it("an administrator of another company is not handed this site's client invoices", async () => {
+    mockUser = { permissions: MANAGER_PERMS, companies: [{ id: "c-2", role: "admin" }] };
+    mockUseProject.mockReturnValue({ selectedProject: site });
+    renderDashboard();
+
+    await screen.findByTestId("site-blocks-mount");
+    expect(lastProps()).toMatchObject({ canViewClientInvoices: false });
   });
 });

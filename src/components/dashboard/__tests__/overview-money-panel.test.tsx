@@ -86,6 +86,15 @@ describe("OverviewMoneyPanel drill-down", () => {
     expect(hit.getAttribute("tabindex")).toBe("0");
   });
 
+  it("lets the sparkline shrink with its viewBox at 390, 158 px wide where there is room", () => {
+    const { container } = renderPanel([100, 200, 300, 400, 500, 600], { expensesHref: BASE });
+    const spark = container.querySelector('[data-testid="overview-spark"]')!;
+    const svg = spark.querySelector("svg")!;
+    expect(spark).toHaveClass("min-w-0");
+    expect(svg).toHaveClass("max-w-full", "h-auto");
+    expect([svg.getAttribute("width"), svg.getAttribute("viewBox")]).toEqual(["158", "0 0 158 40"]);
+  });
+
   it("links the purses and the spend in no purse; the refund pills left the hero for Cần xử lý [L52]", () => {
     renderPanel([0, 0, 0, 0, 0, 100], {
       expensesHref: BASE,

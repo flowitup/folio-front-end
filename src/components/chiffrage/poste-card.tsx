@@ -99,7 +99,7 @@ export function PosteCard({
             <div className="mt-1 flex items-center gap-2" data-testid="poste-progress">
               <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-emerald-600"
+                  className="h-full rounded-full bg-[var(--positive)]"
                   style={{ width: `${(100 * poste.purchased_count) / poste.articles.length}%` }}
                 />
               </div>

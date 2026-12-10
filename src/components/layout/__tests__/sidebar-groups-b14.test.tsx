@@ -89,6 +89,18 @@ describe("Sidebar — two groups and the owner's order", () => {
     ]);
   });
 
+  // S5-WEB-2: the company's personal-money list is a company page; on it no
+  // item of "Công trình này" is the current page (under /dashboard the selected
+  // site's "Tổng quan" was).
+  it("marks no item of the site group on the company's personal-money list", () => {
+    mockPathname = "/en/billing/personal-expenses";
+    setup();
+    render(<Sidebar canViewBilling />);
+    const site = screen.getByTestId("sidebar-group-site");
+    expect(within(site).queryAllByRole("link", { current: "page" })).toHaveLength(0);
+    expect(within(site).getByText("navigation.dashboard").closest("a")).not.toHaveClass("active");
+  });
+
   it("puts the company pages in their own group, Hoàn tiền as its own item (L18)", () => {
     setup();
     render(<Sidebar canViewBilling />);

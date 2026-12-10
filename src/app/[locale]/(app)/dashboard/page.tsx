@@ -31,6 +31,9 @@ import { OverviewTypeMinis } from "@/components/dashboard/overview-type-minis";
 import { OverviewAgenda } from "@/components/dashboard/overview-agenda";
 import { OverviewNeedsAction } from "@/components/dashboard/overview-needs-action";
 import { BankReleaseChart } from "@/components/project/bank-release-chart";
+import { SiteRemainingExplainer } from "@/components/explainer/site-remaining-explainer";
+import { SiteBlocks } from "@/components/dashboard/site-blocks";
+import { pursesFromSpentByPurseAndType, type SiteRemainingInput } from "@/lib/dashboard/site-remaining-explainer";
 import { readBankCreditMeta, type BankCreditMeta } from "@/lib/dashboard/bank-release-metrics";
 import { expenseListHref } from "@/lib/invoices/expense-filters";
 import Link from "next/link";
@@ -57,6 +60,8 @@ interface OverviewMeta {
   companyCashAdvancedTotal?: number;
   /** Bank rule A: what the bank card counts as drawn (S3-BE-6 contract). */
   bankCredit: BankCreditMeta;
+  /** "Đã chi" by purse and type (S3-BE-11 wave 2); absent on an older API. */
+  spentByPurseAndType?: unknown;
 }
 
 const EMPTY_META: OverviewMeta = {
@@ -150,6 +155,24 @@ export default function DashboardPage() {
   // a stored "company" without the right falls back to the project view.
   const scope: OverviewScope =
     scopePref === undefined || !canSeeCompany ? "project" : (scopePref ?? "company");
+  // A site name of "Tổng quan công ty" opened in a new tab (S3-WEB-17):
+  // /dashboard?project=<id> opens that site, as a plain click does in place.
+  // Read after mount like the stored scope; an id not in the list is ignored.
+  const [linkedProject, setLinkedProject] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the URL is read after mount, as the stored scope is
+    setLinkedProject(new URLSearchParams(window.location.search).get("project"));
+  }, []);
+  useEffect(() => {
+    if (!linkedProject || !projectList.some((p) => p.id === linkedProject)) return;
+    selectProject(linkedProject);
+    // The site for this visit only: the stored choice is not written.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hand-over from the link, then the URL is plain again
+    setScopePref("project");
+    setLinkedProject(null);
+    // Next keeps its router in step with history.replaceState (no RSC round trip).
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [linkedProject, projectList, selectProject]);
   // The Topbar breadcrumb names the company while the company view is shown,
   // not the selected project (D1-013). Same condition as the render below.
   const companyViewName =
@@ -211,6 +234,7 @@ export default function DashboardPage() {
           personalSpentTotal: invoiceRes.personal_spent_total ?? 0,
           companyCashAdvancedTotal: invoiceRes.company_cash_advanced_total ?? 0,
           bankCredit: readBankCreditMeta(invoiceRes),
+          spentByPurseAndType: invoiceRes.spent_by_purse_and_type,
         });
         setInvoicesStatus("ok");
       })
@@ -281,6 +305,21 @@ export default function DashboardPage() {
   const bankOutstanding = useMemo(() => computeBankOutstanding(activeInvoices), [activeInvoices]);
   const purses = useMemo(() => buildPurseViews(activeInvoices, activeMeta), [activeInvoices, activeMeta]);
   const unassigned = useMemo(() => computeUnassignedSpend(activeInvoices), [activeInvoices]);
+  // The (i) "Còn lại để chi" (S3-WEB-20, po.md §17.8): the hero's own budget
+  // figures, "Đã chi" by purse from the same answer, the cash advance of the
+  // company purse tile, and the site's unpaid wages when the API gives them.
+  const laborUnpaid = selectedProject?.labor_unpaid;
+  const remainingInput = useMemo<SiteRemainingInput>(
+    () => ({
+      budget: budgetMetrics,
+      purses: pursesFromSpentByPurseAndType(activeMeta.spentByPurseAndType),
+      cashAdvanced: activeMeta.companyCashAdvancedTotal ?? null,
+      // The company tile's own "Đã chi" (the figure the tile prints): quoted, not re-added.
+      companyTileSpent: purses.find((purse) => purse.key === "company")?.spent ?? null,
+      laborUnpaid: typeof laborUnpaid === "number" ? laborUnpaid : null,
+    }),
+    [budgetMetrics, activeMeta.spentByPurseAndType, activeMeta.companyCashAdvancedTotal, purses, laborUnpaid]
+  );
   const typeBuckets = useMemo(
     () =>
       referenceDate ? buildTypeMonthlyBuckets(activeInvoices, MONTHS_BACK, referenceDate) : EMPTY_TYPE_BUCKETS,
@@ -306,8 +345,20 @@ export default function DashboardPage() {
     can("project:view_pay", user?.permissions, selectedProject?.my_permissions) ||
     can("project:manage_invoices", user?.permissions, selectedProject?.my_permissions);
   const showMemberNote = Boolean(projectId) && !seesProjectMoney;
+  // "Bảng số liệu của công trình" (S3-WEB-18, po.md §17.2 rule 7). Block 1
+  // "Lương theo tháng": whoever reads the site's wages in full, the server's
+  // unrestricted labor scope (`labor_scope_for`: manage_labor or view_pay); a
+  // member's own-pay scope gets no block. Blocks 2 and 3: an administrator of
+  // the company that runs the site. The server still refuses what it refuses.
+  const canViewLabor =
+    can("project:manage_labor", user?.permissions, selectedProject?.my_permissions) ||
+    can("project:view_pay", user?.permissions, selectedProject?.my_permissions);
+  const canViewClientInvoices =
+    Boolean(selectedProject?.company_id) &&
+    isCompanyAdmin(user?.companies, selectedProject?.company_id, user?.permissions);
 
-  const viewExpenseHref = projectId ? `/${locale}/projects/${projectId}/invoices` : null;
+  // "Sổ chi": the list, not the charts the bare address opens (sprint 5).
+  const viewExpenseHref = projectId ? `/${locale}/projects/${projectId}/invoices?view=ledger` : null;
   const planningHref = projectId ? `/${locale}/projects/${projectId}/planning` : null;
   const projectSettingsHref = projectId ? `/${locale}/projects/${projectId}/settings` : null;
   const laborHref = projectId ? `/${locale}/projects/${projectId}/labor` : null;
@@ -386,6 +437,8 @@ export default function DashboardPage() {
           selectProject(id);
           setScope("project");
         }}
+        canView={isCompanyAdmin(user?.companies, activeCompanyId, user?.permissions)}
+        laborHref={selectedProject?.company_id === activeCompanyId ? laborHref : null}
       />
     );
   }
@@ -421,6 +474,16 @@ export default function DashboardPage() {
           canViewBudget={canViewBudget}
           settingsHref={projectSettingsHref}
           expensesHref={viewExpenseHref}
+          renderRemainingInfo={(figure, block) => (
+            <SiteRemainingExplainer
+              input={remainingInput}
+              figure={figure}
+              siteName={selectedProject?.name ?? null}
+              expensesHref={viewExpenseHref}
+              onRetry={() => setReloadKey((k) => k + 1)}
+              anchorRef={block}
+            />
+          )}
         />
       )}
 
@@ -433,6 +496,8 @@ export default function DashboardPage() {
           loading={showLoading}
           expensesHref={viewExpenseHref}
           customerPaidHref={viewExpenseHref ? expenseListHref(viewExpenseHref, { type: "released_funds" }) : null}
+          siteName={selectedProject?.name ?? null}
+          onRetry={() => setReloadKey((k) => k + 1)}
         />
       )}
 
@@ -481,6 +546,16 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      {projectId && (
+        <SiteBlocks
+          projectId={projectId}
+          siteName={selectedProject?.name ?? null}
+          canViewBudget={canViewBudget}
+          canViewLabor={canViewLabor}
+          canViewClientInvoices={canViewClientInvoices}
+        />
+      )}
     </div>
   );
 }

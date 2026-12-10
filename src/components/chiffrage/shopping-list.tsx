@@ -118,7 +118,7 @@ function Gap({ value, testId }: { value: number; testId?: string }) {
   return (
     <span
       data-testid={testId}
-      className={`tabular-nums ${value > 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}
+      className={`tabular-nums ${value > 0 ? "text-[var(--negative-ink)]" : "text-[var(--positive-ink)]"}`}
     >
       {value > 0 ? "+" : ""}
       {money(value)}
@@ -283,8 +283,8 @@ export function ShoppingList({
               bought.length === 0
                 ? ""
                 : diff > 0
-                  ? "text-red-600 dark:text-red-400"
-                  : "text-emerald-600 dark:text-emerald-400"
+                  ? "text-[var(--negative-ink)]"
+                  : "text-[var(--positive-ink)]"
             }`}
           >
             {bought.length === 0 ? "—" : `${diff > 0 ? "+" : ""}${money(diff)}`}

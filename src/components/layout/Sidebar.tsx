@@ -331,7 +331,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
               <button
                 type="button"
                 aria-label={switcherLabel}
-                className="card-paper-surface flex w-full min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:border-[#c9bfa9] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                className="card-paper-surface flex w-full min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:border-[var(--line-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
                 style={{ borderRadius: 12, cursor: "pointer" }}
               >
                 <div
@@ -398,7 +398,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
               title={tTopbar("projectSettingsTitle")}
               aria-current={settingsActive ? "page" : undefined}
               data-testid="sidebar-project-settings"
-              className="card-paper-surface flex w-10 flex-shrink-0 items-center justify-center transition-colors hover:border-[#c9bfa9] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+              className="card-paper-surface flex w-10 flex-shrink-0 items-center justify-center transition-colors hover:border-[var(--line-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
               style={
                 settingsActive
                   ? { borderRadius: 12, background: "var(--ink)", color: "var(--accent)" }

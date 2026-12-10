@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { InvoiceForm } from "../invoice-form";
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+vi.mock("next-intl", () => ({ useLocale: () => "vi", useTranslations: () => (key: string) => key }));
 vi.mock("@/components/invoices/payment-method-select", () => ({ PaymentMethodSelect: () => null }));
 
 function submitWith(

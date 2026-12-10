@@ -14,6 +14,7 @@ import { DatePickerWithArrows, shiftDate } from "../date-picker-with-arrows";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) =>
     ({ prevDay: "Jour précédent", nextDay: "Jour suivant" })[key] ?? key,
+  useLocale: () => "fr",
 }));
 
 describe("shiftDate", () => {
@@ -64,13 +65,33 @@ describe("DatePickerWithArrows component", () => {
     );
     expect(screen.getByLabelText("Jour suivant")).toBeDisabled();
     expect(screen.getByLabelText("Jour précédent")).toBeEnabled();
-    const input = document.querySelector('input[type="date"]') as HTMLInputElement;
-    expect(input.min).toBe("2000-01-01");
-    expect(input.max).toBe("2026-10-09");
 
     rerender(<DatePickerWithArrows value="2000-01-01" onChange={() => {}} min="2000-01-01" max="2026-10-09" />);
     expect(screen.getByLabelText("Jour précédent")).toBeDisabled();
     expect(screen.getByLabelText("Jour suivant")).toBeEnabled();
+  });
+
+  it("S3-WEB-23: the middle is the typed field; a day past max keeps the value and reports it", () => {
+    const onChange = vi.fn();
+    const onInvalid = vi.fn();
+    render(
+      <DatePickerWithArrows
+        value="2026-10-09"
+        onChange={onChange}
+        min="2000-01-01"
+        max="2026-10-09"
+        today="2026-10-09"
+        onInvalidChange={onInvalid}
+      />,
+    );
+    const box = screen.getByRole("textbox") as HTMLInputElement;
+    expect(box.value).toBe("09/10/2026");
+    expect(document.querySelector('input[type="date"]')).toBeNull();
+    fireEvent.change(box, { target: { value: "10/10/2026" } });
+    expect(onInvalid).toHaveBeenLastCalledWith(true);
+    fireEvent.change(box, { target: { value: "08/10/2026" } });
+    expect(onChange).toHaveBeenLastCalledWith("2026-10-08");
+    expect(onInvalid).toHaveBeenLastCalledWith(false);
   });
 
   it("disables controls when disabled prop is set", () => {

@@ -21,6 +21,8 @@ import { InvoiceForm } from "../invoice-form";
 // ── Module mocks ──────────────────────────────────────────────────────────────
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: (namespace?: string) => (key: string, values?: Record<string, unknown>) => {
     const translations: Record<string, string> = {
       "type": "Type",
@@ -84,6 +86,9 @@ vi.mock("@/lib/api/invoice-api", () => ({
 }));
 
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
+
+/** The issue date is a text box since S3-WEB-23; the old queries meant the boxes after it. */
+const notIssueDate = (el: HTMLElement) => el.id !== "invoice-issue-date";
 
 const mockFetchInvoices = vi.mocked(fetchInvoicesWithMeta);
 
@@ -309,7 +314,7 @@ describe("InvoiceForm — submitted payload", () => {
     const user = userEvent.setup();
     render(<InvoiceForm onSubmit={onSubmit} initialValues={{ type: "return" }} projectId="proj-1" />);
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");
@@ -334,7 +339,7 @@ describe("InvoiceForm — submitted payload", () => {
     const user = userEvent.setup();
     render(<InvoiceForm onSubmit={onSubmit} initialValues={{ type: "return" }} projectId="proj-1" />);
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");
@@ -359,7 +364,7 @@ describe("InvoiceForm — submitted payload", () => {
     const user = userEvent.setup();
     render(<InvoiceForm onSubmit={onSubmit} initialValues={{ type: "return" }} projectId="proj-1" />);
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");
@@ -411,7 +416,7 @@ describe("InvoiceForm — submitted payload", () => {
     const user = userEvent.setup();
     render(<InvoiceForm onSubmit={onSubmit} initialValues={{ type: "materials_services" }} />);
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Item");
@@ -447,7 +452,7 @@ describe("InvoiceForm — cap error (AppliedExceedsTarget)", () => {
     const user = userEvent.setup();
     render(<InvoiceForm onSubmit={onSubmit} initialValues={{ type: "return" }} projectId="proj-1" />);
 
-    const textInputs = screen.getAllByRole("textbox");
+    const textInputs = screen.getAllByRole("textbox").filter(notIssueDate);
     await user.type(textInputs[0], "Supplier");
     const descInputs = screen.getAllByPlaceholderText(/description/i);
     await user.type(descInputs[0], "Credit note");

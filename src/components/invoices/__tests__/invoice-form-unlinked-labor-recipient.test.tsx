@@ -18,6 +18,8 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { InvoiceForm } from "../invoice-form";
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     const map: Record<string, string> = {
       type: "Type",

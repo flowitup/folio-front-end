@@ -10,6 +10,7 @@ vi.mock("@/lib/api/project-photo-blob", () => ({
 }));
 vi.mock("../actions", () => ({ updatePhotoAction: vi.fn(), deletePhotoAction: vi.fn() }));
 vi.mock("next-intl", () => ({
+  useLocale: () => "vi",
   useTranslations: (ns: string) => (key: string) => `${ns}.${key}`,
   useFormatter: () => ({
     dateTime: (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", opts),
@@ -79,7 +80,46 @@ describe("PhotoLightbox caption edit", () => {
     );
     expect(screen.getByText("27/09/2026")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /photos\.edit/ }));
-    expect(screen.getByDisplayValue("2026-09-27")).toBeInTheDocument();
+    // The typed date field (S3-WEB-23) shows the day as 27/09/2026.
+    expect(screen.getByLabelText("photos.capturedAt.label")).toHaveValue("27/09/2026");
+  });
+
+  it("does not save while the date box holds a wrong text", async () => {
+    vi.mocked(updatePhotoAction).mockReset();
+    vi.mocked(updatePhotoAction).mockResolvedValue({ ok: true, data: photo } as never);
+    render(
+      <PhotoLightbox
+        projectId="11111111-1111-4111-8111-111111111111"
+        photo={photo}
+        canEdit
+        onClose={vi.fn()}
+        onDeleted={vi.fn()}
+        onUpdated={vi.fn()}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /photos\.edit/ }));
+    const dateBox = screen.getByLabelText("photos.capturedAt.label") as HTMLInputElement;
+    fireEvent.change(dateBox, { target: { value: "31/09/2026" } });
+    fireEvent.blur(dateBox);
+    expect(dateBox.value).toBe("31/09/2026");
+    expect(screen.getByText("dateField.errors.noSuchDay")).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: /photos\.save/ });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    await Promise.resolve();
+    expect(updatePhotoAction).not.toHaveBeenCalled();
+    // After today (the Paris day) is refused too, with the field's own words.
+    fireEvent.change(dateBox, { target: { value: "01/01/2100" } });
+    fireEvent.blur(dateBox);
+    expect(screen.getByText("dateField.errors.untilToday")).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    // A real day goes out as that day.
+    fireEvent.change(dateBox, { target: { value: "21/09/2026" } });
+    fireEvent.blur(dateBox);
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(updatePhotoAction).toHaveBeenCalled());
+    expect(vi.mocked(updatePhotoAction).mock.calls[0][2]).toMatchObject({ capturedAt: "2026-09-21" });
   });
 
   it("reports a failed save as a save error, not an upload error", async () => {

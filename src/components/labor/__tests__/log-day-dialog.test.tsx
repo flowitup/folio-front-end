@@ -159,9 +159,47 @@ describe("LogDayDialog — date range", () => {
 
     expect(screen.getByRole("button", { name: "labor.nextDay" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "labor.prevDay" })).toBeEnabled();
-    const input = document.querySelector('input[type="date"]') as HTMLInputElement;
-    expect(input.max).toBe("2026-10-09");
-    expect(input.min).toBe("2000-01-01");
+    // Folio's typed field (S3-WEB-23): it reads 09/10/2026 and refuses a later day itself.
+    const input = screen.getByLabelText("labor.logDayDialog.dateLabel") as HTMLInputElement;
+    expect(input.type).toBe("text");
+    expect(input.value).toBe("09/10/2026");
+    fireEvent.change(input, { target: { value: "10/10/2026" } });
+    fireEvent.blur(input);
+    expect(screen.getByText(/dateField\.errors\.untilToday/)).toBeInTheDocument();
+  });
+
+  it("S3-WEB-23: a date text that is not a day cannot be saved; an arrow replaces it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 9, 12) });
+    renderOn("2026-10-08");
+    fireEvent.click(await screen.findByRole("button", { name: "pick Alice" }));
+    const input = screen.getByLabelText("labor.logDayDialog.dateLabel") as HTMLInputElement;
+    const saveButton = screen.getByRole("button", { name: /labor\.logDayDialog\.saveButton/ });
+
+    fireEvent.change(input, { target: { value: "31/09/2026" } });
+    fireEvent.blur(input);
+    expect(input.value).toBe("31/09/2026");
+    await waitFor(() => expect(saveButton).toBeDisabled());
+    save();
+    expect(bulkLogAttendance).not.toHaveBeenCalled();
+
+    // The ◀ arrow moves the dialog's day: the box shows it and saving is open again.
+    fireEvent.click(screen.getByRole("button", { name: "labor.prevDay" }));
+    expect(input.value).toBe("07/10/2026");
+    await waitFor(() => expect(saveButton).toBeEnabled());
+  });
+
+  it("S3-WEB-23: an emptied date box cannot be saved (TL should-fix of 23:12Z)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 9, 9, 12) });
+    renderOn("2026-10-08");
+    fireEvent.click(await screen.findByRole("button", { name: "pick Alice" }));
+    const input = screen.getByLabelText("labor.logDayDialog.dateLabel") as HTMLInputElement;
+    const saveButton = screen.getByRole("button", { name: /labor\.logDayDialog\.saveButton/ });
+    await waitFor(() => expect(saveButton).toBeEnabled());
+
+    fireEvent.change(input, { target: { value: "" } });
+    await waitFor(() => expect(saveButton).toBeDisabled());
+    save();
+    expect(bulkLogAttendance).not.toHaveBeenCalled();
   });
 
   it("refuses a typed future day before sending", async () => {

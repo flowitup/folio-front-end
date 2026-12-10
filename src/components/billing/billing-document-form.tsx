@@ -34,6 +34,7 @@ import { ArrowLeft, Loader2, Download, Eye, FileSpreadsheet, ArrowRightLeft, Cop
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -278,6 +279,13 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
   const [paymentDueDate, setPaymentDueDate] = useState(
     toIsoDate(dateSeed?.payment_due_date) ?? plus30Days(seedIssueDate)
   );
+  // S3-WEB-23: a date box holding text that is not a day blocks Save (the form
+  // saves from a button, so the field's custom validity alone would not). A
+  // field that is not shown reports false.
+  const [issueDateInvalid, setIssueDateInvalid] = useState(false);
+  const [validityInvalid, setValidityInvalid] = useState(false);
+  const [dueInvalid, setDueInvalid] = useState(false);
+  const datesInvalid = issueDateInvalid || validityInvalid || dueInvalid;
   // A new facture started on its project's company shows that company's default
   // terms, as when the company picker sets its default.
   const urlCompanyTerms =
@@ -446,7 +454,8 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
   }
 
   async function handleSave() {
-    if (submittingRef.current) return;
+    // The field already says what is wrong with its text, under the box.
+    if (submittingRef.current || datesInvalid) return;
     submittingRef.current = true;
     const err = validate();
     if (err) { setFormError(err); submittingRef.current = false; return; }
@@ -881,29 +890,35 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
           )}
           <div className="space-y-1">
             <Label htmlFor="issue-date" className="text-[12px]">{tForm("details.issueDate")}</Label>
-            <Input
+            {/* S3-WEB-23: no help line here, the three dates share one row (po.md §7.2). */}
+            <DateField
               id="issue-date"
-              type="date"
               value={issueDate}
-              onChange={(e) => handleIssueDateChange(e.target.value)}
+              onChange={handleIssueDateChange}
+              disabled={lockedByFacture}
+              onInvalidChange={setIssueDateInvalid}
             />
           </div>
           {kind === "devis" && (
             <div className="space-y-1">
               <Label htmlFor="validity-until" className="text-[12px]">{tForm("details.validityUntil")}</Label>
-              <Input
+              {/* The form words "before the issue date" itself (rangeMessage "form");
+                  while the box holds a non-date, the field's own message is the one shown. */}
+              <DateField
                 id="validity-until"
-                type="date"
                 min={issueDate || undefined}
+                rangeMessage="form"
                 value={validityUntil}
-                aria-invalid={validityBeforeIssue || undefined}
-                aria-describedby={validityBeforeIssue ? "validity-until-error" : undefined}
-                onChange={(e) => {
+                disabled={lockedByFacture}
+                aria-invalid={(validityBeforeIssue && !validityInvalid) || undefined}
+                aria-describedby={validityBeforeIssue && !validityInvalid ? "validity-until-error" : undefined}
+                onChange={(value) => {
                   validityTouchedRef.current = true;
-                  setValidityUntil(e.target.value);
+                  setValidityUntil(value);
                 }}
+                onInvalidChange={setValidityInvalid}
               />
-              {validityBeforeIssue && (
+              {validityBeforeIssue && !validityInvalid && (
                 <p id="validity-until-error" className="text-[12px] text-destructive">
                   {tForm("errors.validityBeforeIssue")}
                 </p>
@@ -914,19 +929,21 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
             <>
               <div className="space-y-1">
                 <Label htmlFor="payment-due" className="text-[12px]">{tForm("details.paymentDue")}</Label>
-                <Input
+                <DateField
                   id="payment-due"
-                  type="date"
                   min={issueDate || undefined}
+                  rangeMessage="form"
                   value={paymentDueDate}
-                  aria-invalid={dueBeforeIssue || undefined}
-                  aria-describedby={dueBeforeIssue ? "payment-due-error" : undefined}
-                  onChange={(e) => {
+                  disabled={lockedByFacture}
+                  aria-invalid={(dueBeforeIssue && !dueInvalid) || undefined}
+                  aria-describedby={dueBeforeIssue && !dueInvalid ? "payment-due-error" : undefined}
+                  onChange={(value) => {
                     dueTouchedRef.current = true;
-                    setPaymentDueDate(e.target.value);
+                    setPaymentDueDate(value);
                   }}
+                  onInvalidChange={setDueInvalid}
                 />
-                {dueBeforeIssue && (
+                {dueBeforeIssue && !dueInvalid && (
                   <p id="payment-due-error" className="text-[12px] text-destructive">
                     {tForm("errors.dueBeforeIssue")}
                   </p>
@@ -1067,7 +1084,7 @@ function BillingDocumentFormFields(props: BillingDocumentFormProps) {
         <Button
           type="button"
           onClick={handleSave}
-          disabled={isSubmitting || lockedByFacture}
+          disabled={isSubmitting || lockedByFacture || datesInvalid}
           aria-describedby={lockedByFacture ? "devis-locked-note" : undefined}
         >
           {isSubmitting ? (

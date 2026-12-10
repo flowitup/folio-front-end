@@ -9,6 +9,7 @@ import type { ProjectPhoto } from "@/lib/api/project-photo-blob";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DateField } from "@/components/ui/date-field";
 import { parisDayKey } from "@/lib/utils/paris-day";
 import { retryAfterOf } from "@/lib/api/rate-limit";
 import { abortableSleep } from "@/lib/import/rate-limit-retry";
@@ -110,12 +111,15 @@ export function PhotosUpload({ projectId, onUploaded, sleep = abortableSleep }: 
 
   const [caption, setCaption] = useState("");
   const [capturedAt, setCapturedAt] = useState("");
+  // True while the date box holds a text that is not a date the field
+  // accepts (S3-WEB-23): no batch goes out with it.
+  const [dateInvalid, setDateInvalid] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [pausedFor, setPausedFor] = useState<number | null>(null);
 
   async function handleFiles(files: File[]) {
-    if (files.length === 0) return;
+    if (files.length === 0 || dateInvalid) return;
 
     // Client-side validation: skip (and report) each invalid file, upload
     // the rest — one bad file must not drop the whole batch.
@@ -219,20 +223,18 @@ export function PhotosUpload({ projectId, onUploaded, sleep = abortableSleep }: 
         </div>
         <div className="space-y-1">
           <Label htmlFor="upload-captured-at">{t("capturedAt.label")}</Label>
-          <Input
+          <DateField
             id="upload-captured-at"
-            type="date"
-            // The API refuses capture dates before 1900 or in the future
+            // The API refuses capture dates before 1900 or in the future; the
+            // field's today is the Paris day too, so its last day is "today".
             min="1900-01-01"
             max={parisDayKey()}
             value={capturedAt}
-            onChange={(e) => setCapturedAt(e.target.value)}
+            onChange={setCapturedAt}
+            onInvalidChange={setDateInvalid}
             disabled={uploading}
-            aria-describedby="upload-captured-at-hint"
+            hint={{ id: "upload-captured-at-hint", text: t("capturedAt.batchHint") }}
           />
-          <p id="upload-captured-at-hint" className="text-xs text-muted-foreground">
-            {t("capturedAt.batchHint")}
-          </p>
         </div>
       </div>
 
@@ -242,7 +244,7 @@ export function PhotosUpload({ projectId, onUploaded, sleep = abortableSleep }: 
           type="button"
           variant="outline"
           size="sm"
-          disabled={uploading}
+          disabled={uploading || dateInvalid}
           onClick={() => inputRef.current?.click()}
           className="gap-2"
         >

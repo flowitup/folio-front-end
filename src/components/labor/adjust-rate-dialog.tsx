@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 
@@ -81,6 +82,20 @@ export function AdjustRateDialog({
   // Form state
   const [newRate, setNewRate] = useState("");
   const [effectiveDate, setEffectiveDate] = useState(todayIso());
+  // The day the form was set to today (on opening, after a save): its first date,
+  // "Hôm nay" and the grid's today (one today).
+  const [formDay, setFormDay] = useState(todayIso);
+  // The date box holds a text that is not a date: the form waits (S3-WEB-23).
+  const [dateInvalid, setDateInvalid] = useState(false);
+
+  // Each opening starts on the day it opens on (PO W4-7), even when the page
+  // has stayed open since an earlier day.
+  useEffect(() => {
+    if (!open) return;
+    const day = todayIso();
+    setFormDay(day);
+    setEffectiveDate(day);
+  }, [open]);
 
   // Silently load history whenever the dialog opens with a valid worker.
   // No loading spinner here — the initial fetch is fast and the empty state
@@ -90,7 +105,9 @@ export function AdjustRateDialog({
       setRateChanges([]);
       setError(null);
       setNewRate("");
-      setEffectiveDate(todayIso());
+      const day = todayIso();
+      setFormDay(day);
+      setEffectiveDate(day);
       return;
     }
 
@@ -120,6 +137,7 @@ export function AdjustRateDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (dateInvalid) return;
     setError(null);
 
     // "130,50" and "130.50" both read as 130.5 (a number input dropped the comma).
@@ -150,7 +168,9 @@ export function AdjustRateDialog({
       const list = await fetchWorkerRateChanges(projectId, worker.id);
       setRateChanges(list);
       setNewRate("");
-      setEffectiveDate(todayIso());
+      const day = todayIso();
+      setFormDay(day);
+      setEffectiveDate(day);
       toast.success(t("rateChange.addedToast"));
       onChanged?.();
     } catch {
@@ -241,12 +261,14 @@ export function AdjustRateDialog({
 
           <div className="space-y-2">
             <Label htmlFor="adjust-rate-date">{t("rateChange.effectiveDate")}</Label>
-            <Input
+            <DateField
               id="adjust-rate-date"
-              type="date"
               value={effectiveDate}
-              onChange={(e) => setEffectiveDate(e.target.value)}
+              onChange={setEffectiveDate}
+              today={formDay}
               required
+              helpLine
+              onInvalidChange={setDateInvalid}
               data-testid="adjust-rate-date"
             />
           </div>
@@ -261,7 +283,7 @@ export function AdjustRateDialog({
             <Button type="button" variant="outline" onClick={handleClose}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={isSaving}>
+            <Button type="submit" disabled={isSaving || dateInvalid}>
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {t("rateChange.add")}
             </Button>

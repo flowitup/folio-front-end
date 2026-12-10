@@ -25,6 +25,8 @@ import { InvoiceForm } from "../invoice-form";
 // ── Mock next-intl ─────────────────────────────────────────────────────────────
 
 vi.mock("next-intl", () => ({
+  // S3-WEB-23: the date field reads the locale for its grid words.
+  useLocale: () => "vi",
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     const map: Record<string, string> = {
       type: "Type",

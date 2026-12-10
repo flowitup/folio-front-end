@@ -88,11 +88,11 @@ export function targetForActivity(event: ActivityEvent, locale: string): Activit
     return project(data.task_id ? `/planning?task=${encodeURIComponent(data.task_id)}` : "/planning");
   }
   if (kind === "refund_requested" || kind === "refund_completed") {
-    return project(data.invoice_id ? `/invoices/${data.invoice_id}` : "/invoices");
+    return project(data.invoice_id ? `/invoices/${data.invoice_id}` : "/invoices?view=ledger");
   }
   if (EXPENSE_KINDS.has(kind)) {
-    // A deleted expense has no page of its own any more: open the list.
-    return project(data.invoice_id && kind !== "invoice_deleted" ? `/invoices/${data.invoice_id}` : "/invoices");
+    // A deleted expense has no page of its own any more: open the list ("Sổ chi").
+    return project(data.invoice_id && kind !== "invoice_deleted" ? `/invoices/${data.invoice_id}` : "/invoices?view=ledger");
   }
   if (kind === "worker_added" || kind === "worker_removed") return project("/labor?tab=workers");
   if (ATTENDANCE_KINDS.has(kind)) return project("/labor?tab=attendance");

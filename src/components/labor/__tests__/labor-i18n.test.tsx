@@ -1,11 +1,12 @@
 /** Labor strings that used to be hard-coded English or not pluralised. */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider, createTranslator } from "next-intl";
 import fr from "@/messages/fr.json";
 import en from "@/messages/en.json";
 import viMessages from "@/messages/vi.json";
 import { ViewToggle } from "../view-toggle";
+import { Tabs } from "@/components/ui/tabs";
 
 describe("labor i18n", () => {
   it("pluralises the worker count", () => {
@@ -72,7 +73,9 @@ describe("labor i18n", () => {
   it("shows the attendance view toggle in the app language", () => {
     render(
       <NextIntlClientProvider locale="fr" messages={fr}>
-        <ViewToggle value="calendar" onChange={vi.fn()} />
+        <Tabs value="calendar">
+          <ViewToggle />
+        </Tabs>
       </NextIntlClientProvider>
     );
     expect(screen.getByRole("tablist", { name: "Affichage des présences" })).toBeInTheDocument();

@@ -1,11 +1,15 @@
 "use client";
 
 /**
- * DatePickerWithArrows — date input flanked by prev/next-day arrows
+ * DatePickerWithArrows — date field flanked by prev/next-day arrows
  * (Phase 3c). Used in the LogDayDialog header so users can sweep
- * through consecutive days without re-opening the native picker.
+ * through consecutive days without re-opening the calendar.
  *
  * Pure controlled component; `value` is YYYY-MM-DD, parent owns state.
+ * The middle is Folio's typed date field (S3-WEB-23, po.md §7.2): it reads
+ * "07/12/2026" in every language; the arrows are unchanged. No help line
+ * here (the row cannot take one). A text that is not a day in min..max
+ * keeps the parent's last day and says so through `onInvalidChange`.
  *
  * Plan: 260512-2341-labor-calendar-and-bulk-log → phase-03 (3c).
  */
@@ -15,7 +19,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/ui/date-field";
 import { Label } from "@/components/ui/label";
 
 interface DatePickerWithArrowsProps {
@@ -25,9 +29,13 @@ interface DatePickerWithArrowsProps {
   /** Disable both arrows + input. */
   disabled?: boolean;
   /** Earliest / latest selectable day (YYYY-MM-DD): the arrow pointing past
-   *  it is disabled and the native picker greys out the days beyond. */
+   *  it is disabled and the calendar strikes out the days beyond. */
   min?: string;
   max?: string;
+  /** The day the field calls today ("Hôm nay"); default the Paris day. */
+  today?: string;
+  /** True while the box holds a text that is not a day the field accepts. */
+  onInvalidChange?: (invalid: boolean) => void;
 }
 
 /**
@@ -53,6 +61,8 @@ export function DatePickerWithArrows({
   disabled = false,
   min,
   max,
+  today,
+  onInvalidChange,
 }: DatePickerWithArrowsProps) {
   const t = useTranslations("labor");
   const inputId = useId();
@@ -63,7 +73,8 @@ export function DatePickerWithArrows({
           {label}
         </Label>
       )}
-      <div className="flex items-center gap-1">
+      {/* Top-aligned: a message under the box leaves the arrows beside it. */}
+      <div className="flex items-start gap-1">
         <Button
           type="button"
           variant="outline"
@@ -74,16 +85,18 @@ export function DatePickerWithArrows({
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <Input
-          id={inputId}
-          type="date"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          min={min}
-          max={max}
-          className="flex-1"
-        />
+        <div className="min-w-0 flex-1">
+          <DateField
+            id={inputId}
+            value={value}
+            onChange={onChange}
+            disabled={disabled}
+            min={min}
+            max={max}
+            today={today}
+            onInvalidChange={onInvalidChange}
+          />
+        </div>
         <Button
           type="button"
           variant="outline"

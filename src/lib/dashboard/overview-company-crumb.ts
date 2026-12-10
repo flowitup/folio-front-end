@@ -7,6 +7,9 @@
  * The dashboard page publishes the company's name while it shows the company
  * view and clears it when it shows a project or unmounts. null = no company
  * view; a string (possibly empty, name unknown) = the company view is shown.
+ *
+ * The company's personal-money list (/billing/personal-expenses, S5-WEB-2)
+ * publishes its company the same way: a company page, never a site's.
  */
 
 import { useSyncExternalStore } from "react";

@@ -16,49 +16,57 @@
   --paper-2: #efe9de;
   --ink: #1a1a1a;
   --ink-2: #2c2a26;
-  /* Colour values follow design-spec §1.1 (light column; the web has no dark
-     mode). Today's names keep their place; the keys marked "new" there are
-     added below. Text tokens meet WCAG AA: --muted 5.8:1 on paper, 6.5:1 on
-     card. --muted-2 3.3:1 is for chart ticks and glyphs, never for text. */
-  --muted: #625d54;
+  /* Colour values follow P1 "Ô liu tinh chỉnh" (design-track tokens/P1-final.md
+     §2, light column; the web has no dark mode). Today's names keep their
+     place. Text tokens meet WCAG AA: --muted 6.57:1 on paper, 7.40:1 on card.
+     --muted-2 is for chart ticks and glyphs, never for text. */
+  --muted: #5a554c;
   --muted-2: #8a8479;
   --line: #e3dccd;
   --line-2: #d6cdbb;
-  /* Edge of a control on a card (outline buttons, inputs): 3.5:1 on card,
-     3.2:1 on paper. */
-  --line-strong: #8f877a;
+  /* Edge of a control on a card (outline buttons, inputs): 4.01:1 on card,
+     3.56:1 on paper. */
+  --line-strong: #867e71;
   --card-paper: #ffffff;
   /* The orange fill is 2.7:1 on white: decoration and fills only. Text on it
      is --on-accent (ink, 6.5:1), never white. */
   --accent: #e8843c;
   --on-accent: #1a1a1a;
-  /* Orange text and links: 5.4:1 on paper, 5.0:1 on its tint. */
-  --accent-ink: #97501a;
+  /* Orange text and links: 5.66:1 on paper, 5.30:1 on its tint. */
+  --accent-ink: #924d18;
   --accent-tint: #fbe7d4;
+  /* A warm edge between the orange and its tint (personal purse card). */
+  --accent-edge: color-mix(in srgb, var(--accent) 40%, var(--accent-tint));
   /* Fills (dots, bars, small marks). Text on a tint uses the matching *-ink. */
-  --positive: #5a7a4a;
-  --positive-tint: #e6ecdc;
-  --positive-ink: #3f6131;
+  --positive: #179b89;
+  --positive-tint: #ddefe4;
+  --positive-ink: #016a5d;
   --warning: #c98e2b;
   --warning-tint: #f5e9cf;
-  --warning-ink: #875c10;
-  --negative: #b3543d;
-  --negative-tint: #f3dccf;
-  --negative-ink: #9e3f2a;
+  --warning-ink: #7f560c;
+  --negative: #b83f2f;
+  --negative-tint: #f7dcd7;
+  --negative-ink: #a8302a;
 
   /* The dark money band (hero) and its parts. */
   --hero: #1a1a1a;
   --hero-tile: #2c2a26;
   --hero-track: #3a3631;
   --hero-ink: #f5f1ea;
-  --hero-muted: #b5ada0;
+  --hero-muted: #b9b1a4;
   --hero-line: #45403a;
+  /* Coloured words and amounts on the hero: the palette colour lifted towards
+     the hero text, so they follow the palette and stay above 4.5:1 on --hero
+     and --hero-tile (S3-WEB-21). */
+  --hero-negative: color-mix(in srgb, var(--negative) 55%, var(--hero-ink));
+  --hero-accent: color-mix(in srgb, var(--accent) 50%, var(--hero-ink));
+  --hero-series-2: color-mix(in srgb, var(--series-2) 50%, var(--hero-ink));
 
   /* Chart series (mockup --s1 to --s3) and grid. Blue lives only in charts. */
   --series-1: #dd7630;
   --series-2: #3b6ea5;
-  --series-3: #8c8478;
-  --chart-grid: #ece6da;
+  --series-3: #857d71;
+  --chart-grid: #f0ece3;
 
   /* Behind dialogs and sheets. */
   --scrim: rgba(26, 26, 26, 0.42);
@@ -296,8 +304,10 @@ table.ledger th::first-letter,
 
   /* Amounts and status labels stay readable inside the scaled content: at
      least 13.5px before the 0.9 zoom, about 12px on screen. Larger sizes
-     (headline figures) are left alone. */
-  .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):not([class*="text-["]):not(.text-xs):not(.stamp) {
+     (headline figures) are left alone from 1280 px, the app's xl; from 1024
+     to 1279 px the band rule after this block puts the floor back on them.
+     The two rules change together. */
+  .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):not([class*="text-["]):not([class*="text-step-4"]):not([class*="text-step-5"]):not([class*="text-step-6"]):not([class*="text-step-7"]):not(.text-xs):not(.stamp) {
     font-size: max(13.5px, 1em);
   }
   .app-zoom .stamp {
@@ -307,6 +317,15 @@ table.ledger th::first-letter,
       [class*="text-[9"], [class*="text-[10"], [class*="text-[11"], [class*="text-[12"],
       [class*="text-[13px"], [class*="text-[13."], .text-xs) {
     font-size: 13.5px;
+  }
+}
+/* From 1024 to 1279 px a headline step (text-step-4 to 7) keeps the floor
+   too: the purse tiles are too narrow there for a 20 px figure. Same floor
+   and exclusions as the amounts rule in the 1024 px block above; the two
+   rules change together. The band ends at 1280, where xl: classes start. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .app-zoom :is(.num, .tabular-nums, [data-slot="badge"]):is([class*="text-step-4"], [class*="text-step-5"], [class*="text-step-6"], [class*="text-step-7"]):not([class*="text-["]):not(.text-xs):not(.stamp) {
+    font-size: max(13.5px, 1em);
   }
 }
 .app-zoom { zoom: var(--app-zoom); --zoom-here: var(--app-zoom); }
@@ -489,7 +508,7 @@ table.ledger th::first-letter,
   }
   .folio-month-picker:hover {
     background: var(--card-paper);
-    border-color: #c9bfa9;
+    border-color: var(--line-2);
   }
   .folio-month-picker:focus-visible {
     outline: none;
@@ -915,7 +934,7 @@ table.ledger th::first-letter,
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
   white-space: nowrap; position: relative;
 }
-.pill:hover { background: #fff; border-color: #c9bfa9; }
+.pill:hover { background: #fff; border-color: var(--line-2); }
 .pill.set { background: #fff; border-color: var(--line-2); color: var(--ink); }
 .pill svg { color: var(--muted); }
 .pill.set svg { color: var(--accent-ink); }
@@ -964,7 +983,7 @@ table.ledger th::first-letter,
   font-size: calc(13px / var(--zoom-here)); font-weight: 500; color: var(--ink-2); cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
-.chip:hover { background: #fff; border-color: #c9bfa9; }
+.chip:hover { background: #fff; border-color: var(--line-2); }
 .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chip .chip-n { font-size: calc(12px / var(--zoom-here)); color: var(--muted); }
 .chip.on .chip-n { color: var(--paper); opacity: 0.65; }

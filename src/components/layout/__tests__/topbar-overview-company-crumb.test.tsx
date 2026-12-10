@@ -24,6 +24,7 @@ vi.mock("next-intl", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, prefetch: _prefetch, ...rest }: { children: React.ReactNode; prefetch?: boolean }) => <a {...rest}>{children}</a>,
   useRouter: () => ({ replace: vi.fn() }),
   usePathname: () => mockPath.replace(/^\/vi/, ""),
 }));
@@ -100,5 +101,43 @@ describe("Topbar breadcrumb on Tổng quan", () => {
     act(() => setOverviewCompanyCrumb(COMPANY));
     const title = screen.getAllByText("topbar.laborTitle").find((el) => el.tagName === "SPAN")!;
     expect(title.parentElement).toHaveTextContent(`${PROJECT}›topbar.laborTitle`);
+  });
+});
+
+// S5-WEB-2: "Chi bằng tiền cá nhân" of a whole company has the header of the
+// other pages (the display-face title, one context line) and a breadcrumb that
+// names the company and leads back to its overview; never the selected site.
+describe("Topbar on the company's personal-money list", () => {
+  it("shows the page title as the h1, in the display face, with its context line", () => {
+    mockPath = "/vi/billing/personal-expenses";
+    render(<Topbar />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("companyPersonalExpenses.title");
+    expect(h1).toHaveClass("font-display");
+    expect(screen.getByText("companyPersonalExpenses.sub")).toBeInTheDocument();
+  });
+
+  it("names the company, then links back to the company overview", () => {
+    mockPath = "/vi/billing/personal-expenses";
+    render(<Topbar />);
+    act(() => setOverviewCompanyCrumb(COMPANY));
+    const parent = screen.getByTestId("topbar-crumb-parent");
+    expect(parent).toHaveAttribute("href", "/dashboard");
+    expect(parent.parentElement).toHaveTextContent(
+      `${COMPANY}›companyPersonalExpenses.back›companyPersonalExpenses.title`
+    );
+  });
+
+  it("never names the selected site, even before the company is known", () => {
+    mockPath = "/vi/billing/personal-expenses";
+    render(<Topbar />);
+    const row = screen.getByTestId("topbar-crumb-parent").parentElement as HTMLElement;
+    expect(row).not.toHaveTextContent(PROJECT);
+    expect(row).toHaveTextContent(/^companyPersonalExpenses\.back›companyPersonalExpenses\.title$/);
+  });
+
+  it("gives the other pages no parent link", () => {
+    render(<Topbar />);
+    expect(screen.queryByTestId("topbar-crumb-parent")).toBeNull();
   });
 });

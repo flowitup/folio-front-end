@@ -17,7 +17,7 @@ vi.mock("next-intl", () => ({
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "proj-x", locale: "en" }),
-  useSearchParams: () => ({ get: () => null, toString: () => "" }),
+  useSearchParams: () => ({ get: (k: string) => (k === "view" ? "ledger" : null), toString: () => "view=ledger" }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/en/projects/proj-x/invoices",
 }));

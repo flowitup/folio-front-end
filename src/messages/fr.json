@@ -242,6 +242,34 @@
       "budgetShort": "budget",
       "closedChip": "Mois clôturé"
     },
+    "companyFunds": {
+      "heading": "Soldes des caisses",
+      "title": "Soldes des caisses · {count, plural, one {# chantier} other {# chantiers}}",
+      "company": "Caisse entreprise",
+      "personal": "Caisse personnelle",
+      "above": "Positif sur {count, plural, one {# chantier} other {# chantiers}}",
+      "below": "Négatif sur {count, plural, one {# chantier} other {# chantiers}}",
+      "note": "Au {date} · négatif = plus dépensé que versé dans la caisse",
+      "loading": "Chargement des soldes des caisses",
+      "partial": "Incomplet : {count, plural, one {# chantier manque} other {# chantiers manquent}}",
+      "error": "Chargement impossible",
+      "retry": "Réessayer"
+    },
+    "companyRefunds": {
+      "heading": "En attente de remboursement",
+      "company": "À rembourser par l’entreprise",
+      "bank": "À rembourser par la banque",
+      "rowSub": "{count, plural, one {# dépense} other {# dépenses}} · {sites, plural, one {# chantier} other {# chantiers}}",
+      "note": "Chaque ligne ouvre sa liste · au {date}",
+      "loading": "Chargement des remboursements attendus"
+    },
+    "companyLabor": {
+      "heading": "Salaires impayés",
+      "monthToDate": "{month} · au {date}",
+      "total": "Total",
+      "note": "Chaque ouvrier, chaque mois compté à part · au {date}",
+      "loading": "Chargement des salaires impayés"
+    },
     "bankRelease": {
       "headlineNoDraws": "restant sur <c>{credit}</c> de crédit · aucun déblocage",
       "customerPaid": "Payé par les clients (factures) : {amount} · {count, plural, one {# facture} other {# factures}}",
@@ -251,6 +279,83 @@
     "needsAction": {
       "title": "À traiter",
       "loadFailed": "Chargement impossible"
+    }
+  },
+  "explainer": {
+    "trigger": "Comment ce chiffre est calculé",
+    "triggerName": "Comment ce chiffre est calculé : {name}",
+    "title": "Comment ce chiffre est calculé · {name}",
+    "loading": "Chargement du calcul",
+    "errorTitle": "Chargement impossible",
+    "errorBody": "Il manque des chiffres pour afficher ce calcul.",
+    "retry": "Réessayer",
+    "bank": {
+      "figure": "Reste à débloquer",
+      "context": "{site} · au {date}",
+      "contextNoSite": "au {date}",
+      "credit": "Crédit bancaire",
+      "manual": "Déblocage",
+      "bankRefund": "Remboursement d'une dépense par la banque",
+      "clientTicked": "Paiements clients marqués « Remboursé au client par la banque »",
+      "resultRemaining": "Reste à débloquer",
+      "resultOver": "Dépassement de",
+      "timesNone": "aucun pour l'instant",
+      "timesOne": "1 fois · {date}",
+      "timesMany": "{count} fois · dernier le {date}",
+      "times": "{count} fois",
+      "tickedOf": "{marked} sur {count, plural, one {# paiement} other {# paiements}}",
+      "noClientPayments": "aucun paiement client",
+      "reading": "Se lit : crédit {credit} moins déblocages {manual}, moins remboursements de dépenses par la banque {bankRefund}, moins paiements clients marqués {clientTicked}, égale {result}.",
+      "readingOver": "Se lit : crédit {credit} moins déblocages {manual}, moins remboursements de dépenses par la banque {bankRefund}, moins paiements clients marqués {clientTicked}, égale {result}, soit un dépassement de {over}.",
+      "cashAdvance": "Une avance en espèces n'est pas un déblocage : elle n'est pas déduite.",
+      "notDeducted": "Non déduit",
+      "notDeductedClientNone": "{amount} payés par les clients ({count, plural, one {# facture} other {# factures}}{dates, select, none {} other {, {dates}}}), car aucun paiement n'est marqué « Remboursé au client par la banque ». Marquer un paiement baisse ce chiffre d'exactement ce montant ; le démarquer le rétablit.",
+      "notDeductedClientSome": "{amount} payés par les clients ({count, plural, one {# facture} other {# factures}}{dates, select, none {} other {, {dates}}}) non marqués « Remboursé au client par la banque ». Marquer un paiement baisse ce chiffre d'exactement ce montant ; le démarquer le rétablit.",
+      "seeReleases": "{count, plural, one {Voir # déblocage} other {Voir # déblocages}}",
+      "seeClientPayments": "{count, plural, one {Voir # paiement client} other {Voir # paiements client}}"
+    },
+    "site": {
+      "figure": "Reste à dépenser",
+      "budget": "Budget",
+      "spent": "Dépensé",
+      "spentDetail": "toutes les dépenses, argent personnel compris",
+      "resultRemaining": "Reste à dépenser",
+      "resultOver": "Budget dépassé",
+      "reading": "À lire : budget {budget} moins dépensé {spent}, égale {result}.",
+      "madeOf": "Dépensé {spent}, dont",
+      "purseCompany": "{count, plural, one {Caisse entreprise · # dépense} other {Caisse entreprise · # dépenses}}",
+      "pursePersonal": "{count, plural, one {Caisse personnelle · # dépense} other {Caisse personnelle · # dépenses}}",
+      "purseNone": "{count, plural, one {Hors caisse · # dépense} other {Hors caisse · # dépenses}}",
+      "cashAdvance": "La case « Caisse entreprise » indique Dépensé {tileSpent} car elle compte aussi {advance} d’avance en espèces. Une avance en espèces n’est pas encore une dépense : elle n’est pas dans {spent}.",
+      "wages": "Les salaires ne comptent dans « Dépensé » qu’une fois payés. Salaires à payer {amount} : pas dans ce chiffre.",
+      "notDeducted": "Non déduit",
+      "seeExpenses": "Voir les dépenses"
+    },
+    "laborUnpaid": {
+      "figure": "Salaires impayés",
+      "monthOwed": "{month} · reste dû",
+      "monthOwedUntil": "{month} · reste dû · au {date}",
+      "readingPart": "reste dû {month} {amount}",
+      "readingJoin": "plus",
+      "reading": "Se lit : {parts}, égale {result}. Chaque ouvrier, chaque mois compte à part.",
+      "notInSum": "Pas dans l’addition :",
+      "paidInFull": "{month} payé en entier.",
+      "overpaid": "{month} payé en trop {amount} : le trop-payé d’un mois ne réduit pas la dette d’un autre mois, donc il ne diminue pas ce chiffre.",
+      "openLabor": "Ouvrir Main-d'œuvre"
+    },
+    "company": {
+      "context": "{company} · {count, plural, one {# projet} other {# projets}} · au {date}",
+      "contextBudgeted": "{company} · {count, plural, one {# projet avec budget} other {# projets avec budget}} · au {date}",
+      "sites": "{count, plural, one {# projet} other {# projets}}",
+      "budgetOf": "{count, plural, one {Budget de # projet} other {Budget des # projets}}",
+      "spentOn": "{count, plural, one {Dépensé sur ce projet} other {Dépensé sur ces # projets}}",
+      "reading": "À lire : budget {count, plural, one {de # projet} other {des # projets}} {budget} moins dépensé {spent}, égale {result}.",
+      "readingBudgeted": "À lire : budget {count, plural, one {de # projet} other {des # projets}} {budget} moins dépensé sur {count, plural, one {ce projet} other {ces projets}} {spent}, égale {result}.",
+      "notCounted": "{count, plural, one {# projet sans budget, non compté ici} other {# projets sans budget, non comptés ici}}",
+      "colSite": "Projet",
+      "notCountedCell": "non compté",
+      "bySite": "Par projet",
+      "personal": "« Dépensé » comprend des dépenses en argent personnel {amount} · {count, plural, one {# projet} other {# projets}}."
     }
   },
   "projects": {
@@ -605,7 +710,91 @@
       "retry": "Réessayer"
     }
   },
+  "companyPersonalExpenses": {
+    "title": "Payé avec de l’argent personnel",
+    "back": "Vue d’ensemble de l’entreprise",
+    "sub": "Les dépenses payées avec de l’argent personnel, chantier par chantier.",
+    "total": "Total de l’entreprise · {count, plural, one {# dépense} other {# dépenses}} · {sites, plural, one {# chantier} other {# chantiers}}",
+    "rule": "Seules comptent les dépenses payées avec un moyen personnel que l’entreprise n’a pas encore remboursées. Un retour est déduit de son chantier.",
+    "siteCount": "{count, plural, one {# dépense} other {# dépenses}}",
+    "waitingRefund": "en attente de remboursement",
+    "empty": "Aucune dépense payée avec de l’argent personnel.",
+    "emptySub": "Une dépense payée avec un moyen personnel apparaîtra ici.",
+    "forbidden": "Seuls les administrateurs de l’entreprise peuvent voir cette liste.",
+    "loadError": "Impossible de charger la liste.",
+    "retry": "Réessayer",
+    "columns": {
+      "date": "Date",
+      "number": "N°",
+      "type": "Type",
+      "recipient": "Destinataire",
+      "paidWith": "Payé avec",
+      "amount": "Montant"
+    }
+  },
   "invoices": {
+    "viewTabs": {
+      "label": "Vue des dépenses",
+      "ledger": "Journal",
+      "charts": "Graphiques"
+    },
+    "filterCounts": "{expenses, plural, one {# dépense} other {# dépenses}} · {rows, plural, one {# ligne} other {# lignes}}",
+    "charts": {
+      "period": {
+        "label": "Période",
+        "all": "Depuis la première saisie",
+        "year": "Année {year}"
+      },
+      "wholeSite": "tout le chantier",
+      "figures": {
+        "bankCredit": "Crédit bancaire",
+        "explained": "Calcul dans la Vue d'ensemble du chantier",
+        "wagesFailed": "Chargement impossible · voir la Vue d'ensemble du chantier"
+      },
+      "empty": "Aucune dépense pour l'instant",
+      "expenseCount": "{n, plural, one {# dépense} other {# dépenses}}",
+      "belowOne": "< 1 %",
+      "openLedger": "ouvrir le journal",
+      "byMonth": {
+        "title": "Dépenses par mois",
+        "sub": "Quel mois a coûté le plus, et pour quoi ? Cliquez sur une colonne pour ouvrir le journal de ce mois.",
+        "ledgerRows": "journal : {n, plural, one {# ligne} other {# lignes}}",
+        "toDate": "{month} jusqu'au {day}.",
+        "note": "« journal : {n} lignes » est le nombre de lignes que le journal affiche après un clic sur cette colonne : en plus des dépenses, il compte les fonds débloqués, les avances en espèces et les retours.",
+        "noteSame": "« journal : … lignes » est le nombre de lignes que le journal affiche après un clic sur cette colonne."
+      },
+      "byType": {
+        "title": "Dépenses par type",
+        "sub": "Où va l'argent ?",
+        "returns": "{n, plural, one {# retour déduit} other {# retours déduits}} ({sum}).",
+        "note": "Cliquez sur une barre pour ouvrir le journal de ce type.",
+        "othersNote": "« {type} » compte {rows} lignes dans le journal : {n} dépenses + {cash} avances en espèces."
+      },
+      "refunds": {
+        "title": "En attente de remboursement"
+      },
+      "table": {
+        "title": "Type de dépense × caisse",
+        "sub": "Quelle caisse a payé quoi ? Cliquez sur une case pour ouvrir le journal filtré.",
+        "type": "Type de dépense",
+        "total": "Total",
+        "landingCell": "la case « {type} × {purse} » affiche {n} lignes",
+        "landingColumn": "le total de la colonne « {purse} » affiche {n} lignes",
+        "note": "Dans le journal, {list} (il compte aussi les avances en espèces et les retours) ; les autres cases affichent le nombre de dépenses indiqué ici.",
+        "noteSame": "Dans le journal, chaque case affiche le nombre de dépenses indiqué ici."
+      },
+      "suppliers": {
+        "title": "Les plus gros bénéficiaires",
+        "sub": "{type}, les {n} premiers fournisseurs. Cliquez sur une ligne pour chercher ce nom dans le journal.",
+        "empty": "Aucune dépense de matériaux et services avec un nom de fournisseur."
+      },
+      "elsewhere": "Le crédit bancaire (non débloqué) et le schéma des flux se lisent ici :",
+      "links": {
+        "overview": "Vue d'ensemble du chantier",
+        "moneyFlow": "Schéma des flux",
+        "refunds": "Remboursements"
+      }
+    },
     "title": "Dépenses",
     "newInvoice": "Nouvelle dépense",
     "invoiceNumber": "Facture #",
@@ -1389,6 +1578,7 @@
       "statusPresent": "Présent",
       "statusPending": "En attente",
       "statusAbsent": "Absent",
+      "statusNotLogged": "Non pointé",
       "col": {
         "name": "Nom",
         "status": "Statut",
@@ -2150,9 +2340,9 @@
         "bankOutstanding": "À rembourser · banque",
         "refundableHint": "Ce que l'entreprise doit encore, y compris une dépense déjà remboursée par la banque seule. Cliquez pour filtrer.",
         "bankOutstandingHint": "Ce que la banque n'a pas encore remboursé. Une dépense peut être due par les deux : ne pas additionner. Cliquez pour filtrer.",
-        "companyShare": "{percent}% entreprise",
-        "bothShare": "{percent}% les deux",
-        "bankShare": "{percent}% banque"
+        "companyShare": "{percent}\u00a0% entreprise",
+        "bothShare": "{percent}\u00a0% les deux",
+        "bankShare": "{percent}\u00a0% banque"
       },
       "companyPaidNotRefundable": "Payé avec un moyen de paiement de l'entreprise, il n'y a donc rien à rembourser : {numbers}",
       "removed": "Retirée des dépenses remboursables",
@@ -3822,5 +4012,364 @@
     "tooLong": "{max} caractères au maximum. Cette ligne en compte {count}.",
     "offline": "Non enregistré : pas de réseau",
     "retry": "Réessayer"
+  },
+  "diagrams": {
+    "shell": {
+      "subtitle": "{site} · au {date} · unité : euro",
+      "loadError": "Chargement impossible",
+      "offline": "Chargement impossible : pas de réseau",
+      "retry": "Réessayer",
+      "loading": "Chargement du schéma"
+    },
+    "refunds": {
+      "pageTitle": "Schéma des remboursements",
+      "title": "Remboursements : deux voies distinctes sur les mêmes {count} dépenses",
+      "itemsHeading": "{count} dépenses à rembourser",
+      "incomplete": "Chiffres incomplets : {loaded} dépenses chargées sur {total}",
+      "lane1Name": "Voie 1 · L’entreprise rembourse la personne qui a payé",
+      "lane2Name": "Voie 2 · La banque rembourse",
+      "sameItems": "sur les mêmes {count} dépenses ci-dessus",
+      "sameItemsWithCompany": "sur les mêmes {count} dépenses ci-dessus, y compris {refunded} déjà remboursées par l’entreprise",
+      "companyWaiting": "À rembourser par l’entreprise",
+      "companyWaitingNote": "{count} dépenses · l’entreprise doit encore à la personne",
+      "companyRefunded": "Remboursé par l’entreprise",
+      "companyRefundedNote": "{count} dépenses · comptées dans la caisse de l’entreprise",
+      "bankWaiting": "À rembourser par la banque",
+      "bankWaitingNote": "{count} dépenses · la banque doit encore",
+      "bankRefunded": "Remboursé par la banque",
+      "bankRefundedNote": "{count} dépenses",
+      "bankRefundedNoteRelease": "{count} dépenses · une fois versé, ce montant est déduit de « Non débloqué »",
+      "tableTitle": "Les mêmes {count} dépenses, un état par voie",
+      "colItem": "Dépense",
+      "colAmount": "Montant",
+      "colLane1": "Voie 1 · entreprise",
+      "colLane2": "Voie 2 · banque",
+      "stateWaiting": "en attente",
+      "stateRefunded": "remboursé",
+      "stateNone": "hors de cette voie",
+      "empty": "Ce chantier n’a aucune dépense à rembourser",
+      "imgLabel": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}, {companyRefundedCount} dépenses. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}, {bankRefundedCount} dépenses. Le tableau ci-dessous donne l’état de chaque dépense.",
+      "companyRefundedNoteNoCount": "compté dans la caisse de l’entreprise",
+      "bankRefundedNoteReleaseNoCount": "une fois versé, ce montant est déduit de « Non débloqué »",
+      "imgLabelNoCount": "Remboursements, deux voies distinctes. Voie 1, entreprise : en attente {companyWaiting}, {companyWaitingCount} dépenses ; remboursé {companyRefunded}. Voie 2, banque : en attente {bankWaiting}, {bankWaitingCount} dépenses ; remboursé {bankRefunded}.",
+      "company": {
+        "itemsLine": "marqués à rembourser · {sites} chantiers",
+        "companyWaitingNote": "{count} dépenses · {sites} chantiers · l'entreprise doit encore à qui a payé",
+        "bankWaitingNote": "{count} dépenses · {sites} chantiers · la banque doit encore",
+        "tableTitle": "Par chantier · un chiffre par voie",
+        "colSite": "Chantier",
+        "colItems": "À rembourser (remboursées comprises)",
+        "colLane1": "Voie 1, attend l'entreprise",
+        "colLane2": "Voie 2, attend la banque",
+        "items": "{count} dépenses",
+        "noLongerWaiting": "plus rien en attente",
+        "missingSites": "Chiffres incomplets : il manque {count} chantier(s)",
+        "empty": "Aucune dépense à rembourser",
+        "open": "Voir le schéma des remboursements"
+      }
+    },
+    "moneyFlow": {
+      "title": "Où va l'argent du chantier",
+      "list": "Sous forme de tableau",
+      "belowZeroNote": "La caisse entreprise est en négatif, le schéma ne peut pas être tracé : le tableau ci-dessous a tous les flux.",
+      "sections": {
+        "in": "Entrées dans les caisses",
+        "belowZero": "Caisse entreprise en négatif",
+        "fromCompany": "Depuis la caisse entreprise",
+        "fromPersonal": "Depuis la caisse perso",
+        "unassigned": "Sans caisse",
+        "identity": "Le compte est juste au centime"
+      },
+      "purse": {
+        "company": "Caisse entreprise",
+        "personal": "Caisse perso",
+        "none": "Sans caisse"
+      },
+      "source": {
+        "client_payments": "Paiements clients",
+        "releases": "Déblocages",
+        "bank_refunds": "Remboursements de la banque",
+        "personal_added": "Argent perso ajouté"
+      },
+      "row": {
+        "labor": "Main-d'œuvre",
+        "materials_services": "Matériaux et services",
+        "others": "Autres",
+        "cash_advanced": "Avances en espèces",
+        "company_left": "Reste dans la caisse entreprise",
+        "personal_left": "Reste dans la caisse perso"
+      },
+      "detail": {
+        "client_payments": "{count, plural, one {# facture payée} other {# factures payées}}",
+        "times": "{count, plural, one {# fois} other {# fois}}",
+        "personal_added": "part de la caisse perso en négatif",
+        "labor": "salaires payés",
+        "cash_advanced": "pas encore des dépenses",
+        "company_left": "pas encore dépensé",
+        "unassigned": "{count, plural, one {# dépense} other {# dépenses}} · sans caisse"
+      },
+      "identity": {
+        "in_total": "{amount} entrés",
+        "unassigned": "{amount} dépensés sans caisse",
+        "company_below_zero": "{amount} de caisse entreprise en négatif",
+        "spent": "{amount} dépensés",
+        "cash_advanced": "{amount} d'avances en espèces",
+        "company_left": "{amount} restant dans la caisse entreprise",
+        "personal_left": "{amount} restant dans la caisse perso",
+        "credit_notes": "{count, plural, one {# avoir déduit} other {# avoirs déduits}} {amount}"
+      },
+      "subtitle": "{site} · depuis le début du chantier jusqu’au {date} · unité : euro",
+      "table": {
+        "from": "De",
+        "to": "Vers",
+        "amount": "Montant"
+      },
+      "pendingTitle": "Remboursements en attente",
+      "picture": {
+        "label": "Schéma de l'argent de {site}, en euros ; le tableau ci-dessous a les mêmes lignes",
+        "purses": "Par quelle caisse",
+        "targets": "Où va l'argent",
+        "purseIn": "entrées {amount}",
+        "unassigned": "{amount} · {count, plural, one {# dépense} other {# dépenses}}",
+        "unassignedNote": "aucune entrée : dépenses sans caisse",
+        "intoPersonal": "versé dans la caisse perso"
+      },
+      "tableNote": "Les mêmes flux que le schéma.",
+      "legend": {
+        "scale": "Épaisseur du ruban = montant, le plus fin garde 2 px"
+      },
+      "readHow": {
+        "title": "Comment lire",
+        "text": "À gauche : d’où vient l’argent des caisses. Au milieu : par quelle caisse il est dépensé. À droite : où va l’argent."
+      }
+    },
+    "wages": {
+      "title": "Salaires : du pointage au payé",
+      "stepsTitle": "Salaires du mois {month} : Pointage → Validation → Acquis → Payé → Reste dû",
+      "subtitle": "{site} · étapes : mois {month} · tableau : {count} mois · unité : euro",
+      "subtitleNoSteps": "{site} · tableau : {count} mois · unité : euro",
+      "monthCaption": "Mois {month}",
+      "steps": {
+        "attendance": "Pointage",
+        "approval": "Validation",
+        "earned": "Salaires acquis",
+        "paid": "Payé",
+        "owed": "Reste dû",
+        "closure": "Clôture du mois"
+      },
+      "days": "{days}\u00a0jours",
+      "waiting": "{count}\u00a0jours en attente",
+      "subWorkers": "mois {month} · {workers}\u00a0ouvriers",
+      "subMonth": "mois {month}",
+      "subApproved": "mois {month} entièrement validé",
+      "subEarned": "jours × taux + primes · mois {month}",
+      "subOwed": "chaque ouvrier, chaque mois à part",
+      "open": "Non clôturé",
+      "subOpen": "mois {month} non clôturé",
+      "closed": "Clôturé",
+      "subClosed": "mois {month} clôturé",
+      "table": {
+        "month": "Mois",
+        "earned": "Acquis",
+        "paid": "Payé",
+        "owed": "Reste dû",
+        "state": "État"
+      },
+      "tableCaption": "Salaires par mois",
+      "state": {
+        "paidInFull": "Payé en entier",
+        "overpaid": "Trop-payé\u00a0{amount}, non reporté sur un autre mois",
+        "owed": "Reste dû",
+        "running": "En cours · au {date}",
+        "runningPending": "En cours · au {date} · {count}\u00a0jours en attente de validation"
+      },
+      "total": "Total",
+      "why": "Le reste dû n'est pas l'acquis moins le payé : {amount} de trop-payé de {months} ne se reporte pas sur un autre mois",
+      "noneClosed": "Aucun mois n'est clôturé. Un mois clôturé porte ici un cadenas.",
+      "someClosed": "Les mois avec un cadenas sont clôturés.",
+      "closedMark": "clôturé",
+      "empty": "Aucun salaire sur ce chantier.",
+      "link": "Voir le schéma des salaires",
+      "list": {
+        "monthLine": "Acquis\u00a0{earned}\u00a0· payé\u00a0{paid}",
+        "owedCaption": "reste dû",
+        "total": "Total {count} mois",
+        "totalLineWhy": "Acquis\u00a0{earned}\u00a0· payé\u00a0{paid}. Le reste dû n'est pas l'acquis moins le payé : {amount} de trop-payé de {months} ne se reporte pas sur un autre mois."
+      }
+    }
+  },
+  "dateField": {
+    "placeholder": "jj/mm/aaaa",
+    "help": "Saisissez la date au format 07/12/2026 ou choisissez-la dans le calendrier",
+    "openCalendar": "Ouvrir le calendrier",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "today": "Aujourd’hui",
+    "todayDay": "Aujourd’hui, {date}",
+    "errors": {
+      "noSuchDay": "Ce jour n’existe pas : le mois {month} n’a que {days} jours.",
+      "badMonth": "Le mois doit être entre 1 et 12. Saisissez la date au format 07/12/2026.",
+      "notADate": "Saisissez la date au format 07/12/2026 ou choisissez-la dans le calendrier.",
+      "untilToday": "Choisissez une date jusqu’au {max} (aujourd’hui).",
+      "between": "Choisissez une date du {min} au {max}."
+    }
+  },
+  "siteBlocks": {
+    "heading": "Chiffres du chantier",
+    "loadError": "Chargement impossible",
+    "offline": "Chargement impossible : pas de réseau",
+    "retry": "Réessayer",
+    "wages": {
+      "title": "Salaires par mois",
+      "subtitle": "Unité : euro · {from} – {to} · chaque ouvrier, chaque mois à part",
+      "open": "Ouvrir Main-d'œuvre",
+      "loading": "Chargement des salaires par mois",
+      "legendPaid": "Payé",
+      "legendEarned": "Dû (pointage × tarif)",
+      "legendOverpaid": "Trop-payé",
+      "row": "Dû {earned} · payé {paid}",
+      "rowOverpaid": "trop\u2011payé\u00a0{amount}, non reporté sur un autre mois",
+      "rowUntil": "au {date}",
+      "paidInFull": "Payé en entier",
+      "owed": "Reste dû {amount}",
+      "closed": "clôturé",
+      "total": "Total sur {count} mois · reste dû",
+      "totalLine": "Dû {earned} · payé {paid}.",
+      "why": "Le reste dû n'est pas le dû moins le payé : le trop-payé de {amount} en {months} n'est pas reporté sur un autre mois.",
+      "noneClosed": "Aucun mois clôturé. Un mois clôturé portera la marque <lock></lock>.",
+      "someClosed": "Les mois marqués <lock></lock> sont clôturés.",
+      "empty": "Aucun salaire sur ce chantier pour l'instant."
+    },
+    "client": {
+      "title": "Client et factures",
+      "subtitle": "{client} · unité : euro, TTC · au {date}",
+      "subtitleNoClient": "Unité : euro, TTC · au {date}",
+      "open": "Ouvrir Devis et factures",
+      "loading": "Chargement des factures du chantier",
+      "accepted": "Devis acceptés : {count} ({list})",
+      "acceptedItem": "{number} · {amount}",
+      "acceptedNone": "Devis acceptés : aucun",
+      "paid": "Payé par le client · {count, plural, one {# facture} other {# factures}}",
+      "sent": "Envoyé, en attente · {count, plural, one {# facture} other {# factures}}",
+      "sentDue": "Envoyé, en attente · {count, plural, one {# facture} other {# factures}} · échéance {date}",
+      "draft": "Brouillon · {count, plural, one {# facture} other {# factures}}",
+      "paidLabel": "Payé par le client",
+      "sentLabel": "Envoyé, en attente",
+      "draftLabel": "Brouillon",
+      "notInvoiced": "Pas encore facturé",
+      "overdue": "En retard",
+      "overdueCount": "En retard · {count, plural, one {# facture} other {# factures}}",
+      "rule": "« Pas encore facturé » = devis acceptés {accepted} − factures émises {invoiced} (brouillons, envoyées, payées ; hors factures annulées). Jamais sous {zero}.",
+      "colDocument": "Document",
+      "colAmount": "Montant",
+      "colStatus": "Statut",
+      "invoiceLine": "Facture · {date}",
+      "due": "échéance {date}",
+      "empty": "Aucun devis ni facture sur ce chantier."
+    },
+    "flow": {
+      "title": "Où va l'argent du chantier",
+      "subtitle": "Depuis le début du chantier jusqu’au {date} · unité : euro",
+      "loading": "Chargement des flux d’argent du chantier",
+      "colIn": "Entré dans les caisses",
+      "colPurse": "Dépensé par quelle caisse",
+      "colWhere": "Où va l'argent",
+      "clientPayments": "Paiements du client ({count, plural, one {# facture} other {# factures}})",
+      "clientPaymentsLabel": "Paiements du client",
+      "releases": "Déblocages ({count, plural, one {# fois} other {# fois}})",
+      "releasesLabel": "Déblocages",
+      "bankRefunds": "Remboursements de dépenses par la banque",
+      "personalAdded": "Apport personnel",
+      "belowZero": "Caisse entreprise en négatif",
+      "company": "Caisse entreprise",
+      "cashIncluded": "dont {amount} <nb>d’avances en espèces</nb>",
+      "personal": "Caisse personnelle",
+      "unassigned": "Aucune caisse",
+      "unassignedCount": "{count, plural, one {# dépense} other {# dépenses}}",
+      "labor": "Main-d'œuvre",
+      "materials": "Achats & prestations",
+      "others": "Autres",
+      "spent": "Dépensé",
+      "cashAdvanced": "Avances en espèces",
+      "companyLeft": "Reste dans la caisse entreprise",
+      "personalLeft": "Reste dans la caisse personnelle",
+      "idIn": "{amount} entrés dans les caisses",
+      "idUnassigned": "{amount} dépensés sans caisse",
+      "idBelowZero": "{amount} de caisse entreprise en négatif",
+      "idSpent": "{amount} dépensés",
+      "idCash": "{amount} d’avances en espèces",
+      "idCompanyLeft": "{amount} restant dans la caisse entreprise",
+      "idPersonalLeft": "{amount} restant dans la caisse personnelle",
+      "open": "Voir le schéma complet"
+    }
+  },
+  "companyTable": {
+    "hero": {
+      "title": "Reste à dépenser",
+      "remaining": "Reste à dépenser · {count, plural, one {# chantier} other {# chantiers}}",
+      "spentLine": "Dépensé <b>{spent}</b> sur <b>{budget}</b> de\u00a0budget\u00a0· {pct}\u00a0· un\u00a0trait\u00a0=\u00a0{tick}",
+      "tapeLabel": "{pct} du budget utilisé",
+      "personal": "Dépenses perso non remboursées",
+      "personalSites": "{count, plural, one {# chantier} other {# chantiers}}",
+      "loading": "Chargement des totaux de l’entreprise",
+      "remainingBudgeted": "Reste à dépenser · {count, plural, one {# chantier} other {# chantiers}} avec un budget",
+      "unbudgeted": "{count, plural, one {# chantier n’a} other {# chantiers n’ont}} pas encore de budget, non compté ici",
+      "noBudget": "Pas encore de budget"
+    },
+    "clientOwed": {
+      "heading": "Reste dû par les clients",
+      "overdue": "En retard · {count, plural, one {# facture} other {# factures}}",
+      "notDue": "Pas encore échu · {count, plural, one {# facture} other {# factures}}",
+      "total": "Total",
+      "note": "Factures envoyées, non payées · au {date}",
+      "loading": "Chargement du reste dû par les clients"
+    },
+    "table": {
+      "title": "Les chantiers",
+      "sub": "À surveiller en premier · unité : euro · au {date} · cliquez sur le nom d’un chantier pour l’ouvrir",
+      "colSite": "Chantier",
+      "colLabor": "Salaires impayés",
+      "colClientOwed": "Reste dû clients",
+      "colCompanyRefund": "À rembourser par l’entreprise",
+      "colBankRefund": "À rembourser par la banque",
+      "colCompanyPurse": "Caisse entreprise",
+      "colAttention": "À surveiller",
+      "budgetLine": "{pct} du budget · reste {remaining}",
+      "overdueDays": "en retard de {days, plural, one {# jour} other {# jours}}",
+      "notDue": "pas encore échu",
+      "items": "{count, plural, one {# dépense} other {# dépenses}}",
+      "personalPurse": "perso {amount}",
+      "reasonOver": "Budget dépassé",
+      "reasonNear": "Budget presque épuisé (dès 90\u00a0%)",
+      "reasonOverdue": "{count, plural, one {# facture client en retard} other {# factures client en retard}} · {amount}",
+      "fine": "OK",
+      "totalSites": "{count, plural, one {# chantier} other {# chantiers}}",
+      "totalOverdue": "en retard {amount}",
+      "above": "positif {amount}",
+      "below": "négatif {amount}",
+      "personalHeading": "perso",
+      "failedRows": "Chiffres incomplets : {count, plural, one {# chantier manque} other {# chantiers manquent}}",
+      "empty": "Cette entreprise n’a pas encore de chantier",
+      "noBudget": "Pas encore de budget"
+    },
+    "page": {
+      "noAccess": "Vous ne pouvez pas voir cette page",
+      "backToSite": "Retour à la vue d’ensemble du chantier",
+      "offline": "Chargement impossible : pas de réseau",
+      "wagesCaption": "{shown} sur {total} ouvriers · les montants d’un même ouvrier sur plusieurs chantiers sont additionnés.",
+      "context": "{day} · {company} · {count, plural, one {# chantier} other {# chantiers}}"
+    },
+    "wages": {
+      "title": "Salaires impayés",
+      "sub": "Unité : euro · par chantier et par mois · au {date}",
+      "openLabor": "Ouvrir Main-d’œuvre",
+      "legendMonth": "Mois {month}",
+      "rowMonthFirst": "Mois {month} : {amount}",
+      "rowMonth": "mois {month} : {amount}",
+      "workersTitle": "Ouvriers à qui l’on doit le plus",
+      "colMonths": "Mois",
+      "colOwed": "Reste dû",
+      "workerMonth": "M{month}"
+    }
   }
 }

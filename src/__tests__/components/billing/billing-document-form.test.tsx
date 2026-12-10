@@ -577,8 +577,8 @@ describe("BillingDocumentForm — API date formats", () => {
 
   it("shows the stored dates in the date inputs", () => {
     render(<BillingDocumentForm mode="edit" kind="devis" document={rfcDevis()} attachedCompanies={ATTACHED_COMPANIES} />);
-    expect((screen.getByLabelText(/issue date/i) as HTMLInputElement).value).toBe("2026-09-27");
-    expect((screen.getByLabelText(/valid until/i) as HTMLInputElement).value).toBe("2026-10-27");
+    expect((screen.getByLabelText(/issue date/i) as HTMLInputElement).value).toBe("27/09/2026");
+    expect((screen.getByLabelText(/valid until/i) as HTMLInputElement).value).toBe("27/10/2026");
   });
 
   it("shows the stored payment due date of a facture", () => {
@@ -589,7 +589,7 @@ describe("BillingDocumentForm — API date formats", () => {
       payment_due_date: "Tue, 27 Oct 2026 00:00:00 GMT",
     });
     render(<BillingDocumentForm mode="edit" kind="facture" document={facture} attachedCompanies={ATTACHED_COMPANIES} />);
-    expect((screen.getByLabelText(/payment due/i) as HTMLInputElement).value).toBe("2026-10-27");
+    expect((screen.getByLabelText(/payment due/i) as HTMLInputElement).value).toBe("27/10/2026");
   });
 
   it("saves the dates as YYYY-MM-DD", async () => {
@@ -743,8 +743,8 @@ describe("BillingDocumentForm — copy of an existing document", () => {
           })}
         />
       );
-      expect((screen.getByLabelText(/issue date/i) as HTMLInputElement).value).toBe("2026-09-27");
-      expect((screen.getByLabelText(/valid until/i) as HTMLInputElement).value).toBe("2026-10-27");
+      expect((screen.getByLabelText(/issue date/i) as HTMLInputElement).value).toBe("27/09/2026");
+      expect((screen.getByLabelText(/valid until/i) as HTMLInputElement).value).toBe("27/10/2026");
     } finally {
       vi.useRealTimers();
     }
@@ -785,8 +785,8 @@ describe("BillingDocumentForm — default dates", () => {
 
     render(<BillingDocumentForm mode="create" kind="facture" attachedCompanies={ATTACHED_COMPANIES} />);
 
-    expect((screen.getByLabelText(/issue date/i) as HTMLInputElement).value).toBe("2026-09-27");
-    expect((screen.getByLabelText(/payment due/i) as HTMLInputElement).value).toBe("2026-10-27");
+    expect((screen.getByLabelText(/issue date/i) as HTMLInputElement).value).toBe("27/09/2026");
+    expect((screen.getByLabelText(/payment due/i) as HTMLInputElement).value).toBe("27/10/2026");
   });
 });
 

@@ -12,6 +12,19 @@ import type {
   InvoiceExportRange,
   InvoiceExportTypeFilter,
 } from "@/types/invoice";
+import type { MoneyFlow } from "@/lib/diagrams/money-flow";
+
+/**
+ * One purse of the invoice list's `spent_by_purse_and_type` (S3-BE-11, back
+ * end `cf816d4`): what it spent and how many expenses, split by type, with
+ * the credit notes already netted in; the server floors each total at 0.
+ */
+export interface SpentByPurse {
+  total: number;
+  count: number;
+  by_type: Record<"labor" | "materials_services" | "others", { total: number; count: number }>;
+  credit_notes: { total: number; count: number };
+}
 
 export interface InvoiceListResponse {
   invoices: Invoice[];
@@ -69,6 +82,21 @@ export interface InvoiceListResponse {
   bank_credit_manual_drawn_count?: number;
   bank_credit_manual_not_bank_total?: number;
   bank_credit_manual_not_bank_count?: number;
+  /**
+   * "Đã chi" by purse ("company", "personal", "unassigned"), each with its
+   * total, its number of expenses, the split by type and the credit notes
+   * (S3-BE-11, back end `cf816d4`); the three totals add up to "Đã chi".
+   * Absent on an API from before it.
+   */
+  spent_by_purse_and_type?: Record<"company" | "personal" | "unassigned", SpentByPurse>;
+  /**
+   * Where the site's money went (back end C6): inflow rows by source and
+   * purse, and the parts of the identity in_total + unassigned +
+   * company_below_zero = spent + cash_advanced + company_left + personal_left,
+   * all decimal strings. Null without project:view_budget; absent on an API
+   * from before it. Read by `buildMoneyFlow` only.
+   */
+  money_flow?: MoneyFlow | null;
   /** Name of the construction company associated with this project, if any. */
   company_name: string | null;
   /** True when the list holds only the caller's own payments (a member without expense rights). */

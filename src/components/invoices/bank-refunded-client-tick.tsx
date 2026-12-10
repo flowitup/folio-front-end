@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { setBankRefundedClient } from "@/lib/api/invoice-api";
 import { ApiError } from "@/lib/api/http";
 import { isBankRefundedClient } from "@/lib/dashboard/bank-release-metrics";
@@ -81,15 +82,15 @@ export function BankRefundedClientTick({ invoice, canTick, onUpdated }: BankRefu
       data-testid="bank-refunded-client-tick"
     >
       <div className="flex items-start gap-3">
-        <input
+        {/* The shared box (S3-WEB-22, ui/checkbox.tsx): same label, state, right and request. */}
+        <Checkbox
           id={inputId}
-          type="checkbox"
-          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[var(--ink)] disabled:cursor-default"
+          className="mt-0.5"
           checked={ticked}
           disabled={!canTick || saving}
           aria-describedby={helpId}
           aria-busy={saving || undefined}
-          onChange={(e) => void save(e.target.checked)}
+          onCheckedChange={(next) => void save(next === true)}
           data-testid="bank-refunded-client-checkbox"
         />
         <div className="min-w-0 flex-1">

@@ -262,8 +262,8 @@ jobs:
   # skipped on a push to master; lint and type-check opt back in with always(),
   # but an implicit success() here looks at the whole ancestry, finds that
   # skipped job and skips this one too. Judge the direct dependencies instead.
-  test:
-    name: Test
+  test-shard:
+    name: Test shard ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: [lint, type-check]
@@ -271,6 +271,10 @@ jobs:
       always()
       && needs.lint.result == 'success'
       && needs['type-check'].result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -291,8 +295,33 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm run test
+      - name: Run tests (shard ${{ matrix.shard }} of 3)
+        run: npm run test -- --shard=${{ matrix.shard }}/3
+
+  # The check named "Test" that branch protection, Build and the gate read.
+  # The suite runs in three parts above (one job each, so each part has the
+  # whole 10 minutes); this job only says whether all three succeeded.
+  # Same condition as the parts: when lint or type-check failed it is
+  # skipped with them, as the single Test job was.
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [lint, type-check, test-shard]
+    if: >-
+      always()
+      && needs.lint.result == 'success'
+      && needs['type-check'].result == 'success'
+    steps:
+      - name: Require every part of the suite to have succeeded
+        env:
+          RESULT: ${{ needs['test-shard'].result }}
+        run: |
+          echo "test-shard: $RESULT"
+          if [ "$RESULT" != "success" ]; then
+            echo "::error::A part of the test suite did not succeed (result: $RESULT)"
+            exit 1
+          fi
 
   # Job 5: Build (depends on test)
   build:

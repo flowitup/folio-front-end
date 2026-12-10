@@ -60,7 +60,7 @@ export interface ExpenseSiteFiguresProps {
 
 type Wages =
   | { kind: "loading" }
-  | { kind: "ready"; owed: string; earned: string }
+  | { kind: "ready"; owed: string }
   | { kind: "error" }
   | { kind: "absent" };
 
@@ -92,7 +92,6 @@ export function ExpenseSiteFigures({
             ? {
                 kind: "ready",
                 owed: formatMoney(view.totals.owed),
-                earned: formatMoney(view.totals.earned),
               }
             : { kind: "absent" },
         );
@@ -135,7 +134,7 @@ export function ExpenseSiteFigures({
       negative?: boolean;
       info?: React.ReactNode;
       sub?: string;
-      /** "/ the whole": the budget, the credit or the wages earned (owner, 10/12). */
+      /** "/ the whole": the budget or the credit (owner, 10/12; none after "Lương chưa trả"). */
       total?: string | null;
     } = {},
   ) => (
@@ -241,9 +240,7 @@ export function ExpenseSiteFigures({
           "wages",
           tWages("figure"),
           wages.kind === "ready" ? wages.owed : "—",
-          wages.kind === "error"
-            ? { sub: t("wagesFailed") }
-            : { total: wages.kind === "ready" ? wages.earned : null },
+          wages.kind === "error" ? { sub: t("wagesFailed") } : {},
         )}
       </React.Fragment>,
     );

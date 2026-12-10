@@ -162,7 +162,7 @@ describe("ExpenseSiteFigures", () => {
     ).toHaveTextContent("Tín dụng ngân hàng · Chưa giải ngân");
   });
 
-  it("puts the whole after each figure: / budget, / credit, / wages earned (owner 10/12)", async () => {
+  it("puts the whole after two figures: / budget, / credit; none after the wages (owner 10/12)", async () => {
     show();
     await screen.findByText(/13.750,00/);
     expect(plain(screen.getByTestId("site-figure-remaining-total"))).toBe(
@@ -171,9 +171,8 @@ describe("ExpenseSiteFigures", () => {
     expect(plain(screen.getByTestId("site-figure-bank-total"))).toBe(
       "/ 185 000,00 €",
     );
-    expect(plain(screen.getByTestId("site-figure-wages-total"))).toBe(
-      "/ 20 000,00 €",
-    );
+    // No whole after "Lương chưa trả" (owner, 10/12 00:12).
+    expect(screen.queryByTestId("site-figure-wages-total")).toBeNull();
     expect(
       (
         screen

@@ -340,7 +340,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
                 />
                 <div className="min-w-0 flex-1">
                   <div
-                    className="line-clamp-2 text-[13px] font-medium leading-snug"
+                    className="break-words text-[13px] font-medium leading-snug"
                     title={selectedProject ? selectedName : undefined}
                   >
                     {selectedProject ? selectedName : tProjects("selectProject")}

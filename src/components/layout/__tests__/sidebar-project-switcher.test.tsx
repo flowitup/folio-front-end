@@ -84,10 +84,13 @@ describe("Sidebar project switcher — full name visibility", () => {
     expect(screen.getByTitle(LONG_NAME)).toBeInTheDocument();
   });
 
-  it("clamps the pill label to two lines instead of a single hard-truncated line", () => {
+  it("shows the whole name, wrapping onto as many lines as needed", () => {
     setupWithName(LONG_NAME);
     render(<Sidebar />);
-    expect(screen.getByTitle(LONG_NAME).className).toContain("line-clamp-2");
+    const cls = screen.getByTitle(LONG_NAME).className;
+    expect(cls).not.toContain("line-clamp");
+    expect(cls).not.toContain("truncate");
+    expect(cls).toContain("break-words");
   });
 });
 

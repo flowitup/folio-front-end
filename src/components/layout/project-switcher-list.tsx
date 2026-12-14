@@ -121,7 +121,7 @@ export function ProjectSwitcherList<P extends SwitcherProject>({
                 >
                   {renderLeading(p, isActive)}
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-[13px] font-medium leading-snug">
+                    <div className="break-words text-[13px] font-medium leading-snug">
                       {projectDisplayName(p)}
                     </div>
                     {secondary && (

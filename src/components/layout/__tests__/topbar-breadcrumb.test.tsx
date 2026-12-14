@@ -83,8 +83,10 @@ describe("Topbar breadcrumb", () => {
     expect(titleBlock.className).toContain("order-last");
     expect(titleBlock.className).toContain("basis-full");
     // The project switcher sits on the icons' row, not under the title.
+    // Found by its title: a long address-like name is drawn on two lines
+    // (street, then the rest), so no single element holds its text.
     const switcher = screen
-      .getAllByText(LONG_NAME)
+      .getAllByTitle(LONG_NAME)
       .find((el) => el.closest("button"))!
       .closest("div.lg\\:hidden");
     expect(switcher).not.toBeNull();

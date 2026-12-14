@@ -4,7 +4,8 @@
  * Folio projects are shown by their name first (a project created without a
  * name is named after its address, e.g. "14 Rue Florentin, 75008 Paris"). The
  * collapsed switcher used to hard-truncate the name to a single line.
- * The pill now wraps to two lines and exposes the full value via a
+ * The pill now shows the whole name (a long address-like one street first,
+ * the rest on a lighter line under it) and exposes the full value via a
  * title tooltip — these tests pin that behavior.
  */
 
@@ -91,6 +92,29 @@ describe("Sidebar project switcher — full name visibility", () => {
     expect(cls).not.toContain("line-clamp");
     expect(cls).not.toContain("truncate");
     expect(cls).toContain("break-words");
+  });
+
+  it("draws a long address-like name on two levels without dropping a character", () => {
+    setupWithName(LONG_NAME);
+    render(<Sidebar />);
+    const name = screen.getByTitle(LONG_NAME);
+    expect(name.textContent).toBe(LONG_NAME);
+    expect(Array.from(name.children).map((el) => el.textContent)).toEqual([
+      "14 Rue Florentin,",
+      "75008 Paris, France — Rénovation complète",
+    ]);
+    for (const line of Array.from(name.children)) {
+      expect(line.className).not.toContain("line-clamp");
+      expect(line.className).not.toContain("truncate");
+    }
+  });
+
+  it("keeps a short name in one piece", () => {
+    setupWithName("Riverside Apartments");
+    render(<Sidebar />);
+    const name = screen.getByTitle("Riverside Apartments");
+    expect(name.textContent).toBe("Riverside Apartments");
+    expect(name.children).toHaveLength(0);
   });
 });
 

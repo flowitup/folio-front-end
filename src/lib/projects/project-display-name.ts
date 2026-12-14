@@ -29,6 +29,26 @@ export function projectSecondaryLabel(project: {
   return address === projectDisplayName(project) ? null : address;
 }
 
+/**
+ * How a switcher draws a long name that reads as an address ("14 Rue
+ * Florentin, 94110 Arcueil, Val-de-Marne"): the part up to the first comma on
+ * the first line, the rest on a lighter line under it, instead of one block
+ * wrapped wherever the width runs out. Presentation only, and no character is
+ * dropped: `head + " " + tail` is the name. A name shorter than `minLength`
+ * (it fits one line) or without a comma is not split (`tail` is null).
+ */
+export function projectNameLines(
+  name: string,
+  minLength = 24,
+): { head: string; tail: string | null } {
+  if (name.length < minLength) return { head: name, tail: null };
+  const comma = /,\s+/.exec(name);
+  if (!comma) return { head: name, tail: null };
+  const head = name.slice(0, comma.index + 1);
+  const tail = name.slice(comma.index + comma[0].length);
+  return tail ? { head, tail } : { head: name, tail: null };
+}
+
 /** Accent- and case-insensitive match of a search string against the name OR the address. */
 export function projectMatchesSearch(
   project: { name: string; address?: string | null },

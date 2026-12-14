@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   projectDisplayName,
   projectMatchesSearch,
+  projectNameLines,
   projectSecondaryLabel,
 } from "../project-display-name";
 
@@ -52,5 +53,31 @@ describe("projectMatchesSearch", () => {
 
   it("matches everything on an empty search", () => {
     expect(projectMatchesSearch({ name: "X", address: null }, "  ")).toBe(true);
+  });
+});
+
+describe("projectNameLines", () => {
+  const ADDRESS = "14 Rue Florentin, 94110 Arcueil, Val-de-Marne";
+
+  it("draws a long address-like name street first, the rest under it", () => {
+    expect(projectNameLines(ADDRESS)).toEqual({
+      head: "14 Rue Florentin,",
+      tail: "94110 Arcueil, Val-de-Marne",
+    });
+  });
+
+  it("drops no character: head, a space, tail is the name", () => {
+    const { head, tail } = projectNameLines(ADDRESS);
+    expect(`${head} ${tail}`).toBe(ADDRESS);
+  });
+
+  it("leaves a name that fits one line, or has no comma, in one piece", () => {
+    expect(projectNameLines("Villa Ngoc, phase 2")).toEqual({ head: "Villa Ngoc, phase 2", tail: null });
+    expect(projectNameLines("Rénovation complète de l'appartement Dupont")).toEqual({
+      head: "Rénovation complète de l'appartement Dupont",
+      tail: null,
+    });
+    expect(projectNameLines(ADDRESS, 60)).toEqual({ head: ADDRESS, tail: null });
+    expect(projectNameLines("")).toEqual({ head: "", tail: null });
   });
 });

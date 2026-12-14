@@ -291,7 +291,7 @@ export function Topbar() {
                   {(projectName ?? "P").charAt(0).toUpperCase()}
                 </span>
                 <span
-                  className="line-clamp-2 min-w-0 max-w-[220px] text-left leading-snug"
+                  className="break-words min-w-0 max-w-[220px] text-left leading-snug"
                   title={projectName ?? undefined}
                 >
                   {projectName ?? tProjects("selectProject")}

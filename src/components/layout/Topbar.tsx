@@ -9,7 +9,7 @@ import { NotificationsBell } from "@/components/notifications/notifications-bell
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useAuth } from "@/context/AuthContext";
 import { projectIdFromPath, useProject } from "@/context/ProjectContext";
-import { projectDisplayName } from "@/lib/projects/project-display-name";
+import { projectDisplayName, projectNameLines } from "@/lib/projects/project-display-name";
 import { projectSwitchPath } from "@/lib/projects/project-switch-path";
 import { ProjectSwitcherList } from "@/components/layout/project-switcher-list";
 import { useOverviewCompanyCrumb } from "@/lib/dashboard/overview-company-crumb";
@@ -171,6 +171,9 @@ export function Topbar() {
   const actionLabel = cfg?.actionKey && canShowAction ? tTopbar(cfg.actionKey) : null;
 
   const projectName = pageProject ? projectDisplayName(pageProject) : undefined;
+  // The narrow-screen pill holds about 30 letters a line: a longer address-like
+  // name is drawn street first, the rest lighter under it.
+  const projectNameParts = projectNameLines(projectName ?? "", 30);
   // Tổng quan's company view adds up a whole company: the breadcrumb names that
   // company, not the selected project (D1-013). The switcher keeps the project.
   const overviewCompany = useOverviewCompanyCrumb();
@@ -280,23 +283,44 @@ export function Topbar() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold shadow-sm"
+                className="flex min-h-11 max-w-full items-center rounded-xl px-3 py-1.5 text-[13px] font-semibold shadow-sm"
                 style={{ background: "var(--surface-2)", color: "var(--ink)", borderColor: "var(--line)" }}
               >
-                <span
-                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
-                  // Ink on the accent fill: 6.5:1 (white was 2.7:1), as .btn-accent.
-                  style={{ background: "var(--accent)", color: "var(--ink)" }}
-                >
-                  {(projectName ?? "P").charAt(0).toUpperCase()}
+                {/* The initial and the chevron are as tall as the name's first
+                    line and sit on it; the group as a whole is centred in the
+                    44 px pill, so one line still reads centred. */}
+                <span className="flex min-w-0 items-start gap-2">
+                  <span
+                    className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-[10px] font-bold"
+                    // Ink on the accent fill: 6.5:1 (white was 2.7:1), as .btn-accent.
+                    style={{ background: "var(--accent)", color: "var(--ink)" }}
+                  >
+                    {(projectName ?? "P").charAt(0).toUpperCase()}
+                  </span>
+                  <span
+                    className="break-words text-balance min-w-0 max-w-[220px] text-left leading-5"
+                    title={projectName ?? undefined}
+                  >
+                    {!projectName ? (
+                      tProjects("selectProject")
+                    ) : projectNameParts.tail ? (
+                      <>
+                        <span className="block">{projectNameParts.head}</span>{" "}
+                        <span
+                          className="block text-[12px] font-normal leading-[17px]"
+                          style={{ color: "var(--ink-2)" }}
+                        >
+                          {projectNameParts.tail}
+                        </span>
+                      </>
+                    ) : (
+                      projectName
+                    )}
+                  </span>
+                  <span className="flex h-5 flex-shrink-0 items-center" style={{ color: "var(--muted)" }}>
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </span>
                 </span>
-                <span
-                  className="line-clamp-2 min-w-0 max-w-[220px] text-left leading-snug"
-                  title={projectName ?? undefined}
-                >
-                  {projectName ?? tProjects("selectProject")}
-                </span>
-                <ChevronDown size={14} className="flex-shrink-0" style={{ color: "var(--muted)" }} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-[min(320px,calc(100vw-2rem))]">

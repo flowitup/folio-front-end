@@ -4,7 +4,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Search } from "lucide-react";
 import { DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
-import { projectDisplayName, projectSecondaryLabel } from "@/lib/projects/project-display-name";
+import {
+  projectDisplayName,
+  projectNameLines,
+  projectSecondaryLabel,
+} from "@/lib/projects/project-display-name";
 import {
   switcherGroups,
   type SwitcherCompany,
@@ -29,7 +33,7 @@ interface ProjectSwitcherListProps<P extends SwitcherProject> {
  * The rows of the site switcher, inside a DropdownMenuContent (L25, J3-007):
  * grouped by company with the company named once per group, and a search box
  * that folds accents, when the user's sites belong to two companies or more.
- * Names wrap to two lines instead of being cut.
+ * Names wrap instead of being cut.
  */
 export function ProjectSwitcherList<P extends SwitcherProject>({
   projects,
@@ -112,6 +116,9 @@ export function ProjectSwitcherList<P extends SwitcherProject>({
             {group.projects.map((p) => {
               const isActive = p.id === selectedProjectId;
               const secondary = projectSecondaryLabel(p as { name: string; address?: string | null });
+              // As on the trigger: a long address-like name is drawn street
+              // first, the rest lighter under it (a row holds about 30 letters).
+              const nameLines = projectNameLines(projectDisplayName(p), 30);
               return (
                 <DropdownMenuItem
                   key={p.id}
@@ -121,8 +128,20 @@ export function ProjectSwitcherList<P extends SwitcherProject>({
                 >
                   {renderLeading(p, isActive)}
                   <div className="min-w-0 flex-1">
-                    <div className="line-clamp-2 text-[13px] font-medium leading-snug">
-                      {projectDisplayName(p)}
+                    <div className="break-words text-balance text-[13px] font-medium leading-snug">
+                      {nameLines.tail ? (
+                        <>
+                          <span className="block">{nameLines.head}</span>{" "}
+                          <span
+                            className="block text-[12px] font-normal leading-snug"
+                            style={{ color: "var(--ink-2)" }}
+                          >
+                            {nameLines.tail}
+                          </span>
+                        </>
+                      ) : (
+                        nameLines.head
+                      )}
                     </div>
                     {secondary && (
                       <div className="line-clamp-2 text-[11px] leading-snug" style={{ color: "var(--muted)" }}>

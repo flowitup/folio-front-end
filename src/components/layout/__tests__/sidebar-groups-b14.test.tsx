@@ -51,7 +51,9 @@ function setup({
 function linkLabels(groupTestId: string): string[] {
   return within(screen.getByTestId(groupTestId))
     .getAllByRole("link")
-    .map((a) => a.textContent ?? "");
+    .map((a) => a.textContent ?? "")
+    // The icon-only project-settings button sits on the heading; it has no text.
+    .filter(Boolean);
 }
 
 const scrollSpy = vi.fn();

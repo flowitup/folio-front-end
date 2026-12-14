@@ -325,7 +325,7 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
         // every pixel the tile, the chevron and the settings button can spare:
         // at 248 px a site named after its address used to wrap into six
         // three-letter lines.
-        <div className="mb-3 flex items-stretch gap-1.5 px-3">
+        <div className="mb-3 flex items-stretch px-3">
           {/* Opening the switcher re-reads the list: a project assigned or created elsewhere
               since the page loaded is offered (unchanged lists cost no re-render). */}
           <DropdownMenu
@@ -415,24 +415,6 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* Project settings beside the site's name, one click (L19). */}
-          {projectSettingsHref && (
-            <Link prefetch={false}
-              href={projectSettingsHref}
-              aria-label={tTopbar("projectSettingsTitle")}
-              title={tTopbar("projectSettingsTitle")}
-              aria-current={settingsActive ? "page" : undefined}
-              data-testid="sidebar-project-settings"
-              className="card-paper-surface flex w-9 flex-shrink-0 items-center justify-center transition-colors hover:border-[var(--line-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-              style={
-                settingsActive
-                  ? { borderRadius: 12, background: "var(--ink)", color: "var(--accent)" }
-                  : { borderRadius: 12, color: "var(--ink-2)" }
-              }
-            >
-              <SlidersHorizontal size={16} aria-hidden="true" />
-            </Link>
-          )}
         </div>
       )}
 
@@ -452,9 +434,26 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
             >
               {/* Without a site there is no "this site" to name. */}
               {(selectedProjectId || projectRowsPending) && (
-                <h2 id="sidebar-group-site" className={groupHeading}>
-                  {tGroups("site")}
-                </h2>
+                <div className="relative">
+                  <h2 id="sidebar-group-site" className={groupHeading}>
+                    {tGroups("site")}
+                  </h2>
+                  {/* Project settings, one click (L19): on the "this site" heading, so the
+                      switcher card above keeps the full width of the sidebar for the name. */}
+                  {projectSettingsHref && (
+                    <Link prefetch={false}
+                      href={projectSettingsHref}
+                      aria-label={tTopbar("projectSettingsTitle")}
+                      title={tTopbar("projectSettingsTitle")}
+                      aria-current={settingsActive ? "page" : undefined}
+                      data-testid="sidebar-project-settings"
+                      className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md transition-colors hover:bg-[var(--paper-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                      style={settingsActive ? { background: "var(--ink)", color: "var(--accent)" } : { color: "var(--ink-2)" }}
+                    >
+                      <SlidersHorizontal size={15} aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
               )}
               {siteSegments.map((segment, i) =>
                 Array.isArray(segment) ? (

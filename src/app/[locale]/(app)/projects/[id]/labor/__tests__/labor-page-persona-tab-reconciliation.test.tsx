@@ -144,7 +144,7 @@ describe("LaborPage — persona/tab reconciliation (H1)", () => {
     expect(screen.getByRole("button", { name: "labor.summary" })).toHaveClass("on");
   });
 
-  it("keeps a member on the roster tab (no tab bar) once ProjectContext resolves", async () => {
+  it("keeps a member on the roster tab (no manager tabs) once ProjectContext resolves", async () => {
     const { rerender } = render(<LaborPageClient initialDate="2026-09-08" />);
 
     mockUseProject.mockReturnValue({

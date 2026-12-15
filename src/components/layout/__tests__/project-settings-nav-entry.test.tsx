@@ -67,16 +67,14 @@ beforeEach(() => {
 const settingsLink = () => screen.queryByText("topbar.projectSettingsTitle")?.closest("a") ?? null;
 
 describe("Project settings nav entry", () => {
-  it("links the editor to the project's settings with a button beside the site's name, on the sidebar", () => {
+  it("links the editor to the project's settings with a button on the 'this site' heading, on the sidebar", () => {
     setup(MANAGER_PERMS);
     render(<Sidebar />);
     const button = screen.getByTestId("sidebar-project-settings");
     expect(button).toHaveAttribute("href", "/projects/p-1/settings");
     expect(button).toHaveAccessibleName("topbar.projectSettingsTitle");
-    // Beside the switcher, before the menu: no longer a row of the list.
-    const switcher = screen.getByRole("button", { name: /projects\.selectProject/ });
-    expect(switcher.parentElement).toBe(button.parentElement);
-    expect(screen.getByTestId("sidebar-nav-list")).not.toContainElement(button);
+    // On the heading under the switcher, which keeps the whole width: not a row of the list.
+    expect(screen.getByTestId("sidebar-group-site")).toContainElement(button);
     expect(screen.getByText("navigation.settings")).toBeInTheDocument();
   });
 

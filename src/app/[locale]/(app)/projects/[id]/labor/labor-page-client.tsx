@@ -59,9 +59,10 @@ import { fetchLaborRolesAction } from "@/components/labor/labor-role-actions";
 import { upsertLaborRole } from "@/components/labor/labor-role-helpers";
 import { useAttendanceChangeRequests } from "./use-attendance-change-requests";
 import { DayRoster } from "@/components/labor/day-roster";
+import { WeekPlanTab } from "@/components/labor/week-plan/week-plan-tab";
 import { LaborMonthClosureContext, useLaborMonthClosuresState } from "@/components/labor/month-closure-context";
 
-type TabType = "workers" | "attendance" | "summary" | "payments" | "roster";
+type TabType = "workers" | "attendance" | "weekPlan" | "summary" | "payments" | "roster";
 
 function monthToRange(month: string) {
   if (!month) return { from: undefined, to: undefined };
@@ -146,9 +147,10 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
     if (isProjectContextLoading) return;
     if (reconciledMemberPersonaRef.current === isMemberPersona) return;
     reconciledMemberPersonaRef.current = isMemberPersona;
-    // A member only has the roster. Anyone else keeps a tab already chosen
-    // (a ?tab= deep link consumed while the projects were still loading) and
-    // only leaves the member-only roster.
+    // A member starts on the roster (their other tab is the read-only weekly
+    // plan). Anyone else keeps a tab already chosen (a ?tab= deep link consumed
+    // while the projects were still loading) and only leaves the member-only
+    // roster.
     setActiveTab((prev) => (isMemberPersona ? "roster" : prev === "roster" ? "summary" : prev));
   }, [isProjectContextLoading, isMemberPersona]);
 
@@ -674,12 +676,32 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
   return (
     <LaborMonthClosureContext.Provider value={monthClosures.api}>
     <div className="fade-up flex min-h-full flex-col gap-4 px-4 pb-12 lg:gap-6 lg:px-8">
-      {/* Segmented tabs — member persona (D3) gets the single roster tab, no
-          segmented control needed since there is nothing to switch between. */}
+      {/* Segmented tabs. The member persona (D3) has two: the day roster (as
+          before) and the weekly plan, read only. */}
+      {!isProjectContextLoading && isMemberPersona && (
+        <div className="flex items-center">
+          <div className="seg w-full sm:w-auto" role="group" aria-label={t("title")}>
+            {(["roster", "weekPlan"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setActiveTab(tab);
+                }}
+                className={(tab === "weekPlan") === (activeTab === "weekPlan") ? "on" : ""}
+                aria-current={(tab === "weekPlan") === (activeTab === "weekPlan") ? "page" : undefined}
+              >
+                {tab === "weekPlan" ? t("weekPlan.tab") : t("attendance")}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {!isProjectContextLoading && !isMemberPersona && (
         <div className="flex items-center">
-          <div className="seg w-full sm:w-auto">
-            {(["summary", "attendance", "workers", "payments"] as const).map((tab) => (
+          <div className="seg hide-scrollbar w-full overflow-x-auto sm:w-auto [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+            {(["summary", "attendance", "weekPlan", "workers", "payments"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -691,7 +713,7 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
                 }}
                 className={activeTab === tab ? "on" : ""}
               >
-                {tab === "payments" ? t("payments.tab") : t(tab)}
+                {tab === "payments" ? t("payments.tab") : tab === "weekPlan" ? t("weekPlan.tab") : t(tab)}
                 {tab === "attendance" && changeRequestCount > 0 && (
                   <span
                     className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--warning)] px-1 text-[10px] font-semibold leading-none text-[var(--ink)]"
@@ -732,8 +754,20 @@ export function LaborPageClient({ initialDate }: LaborPageClientProps) {
       )}
 
       {/* Tab Content */}
-      {showContent && isMemberPersona && (
+      {showContent && isMemberPersona && activeTab !== "weekPlan" && (
         <DayRoster projectId={projectId} initialDate={initialDate} />
+      )}
+
+      {/* Weekly plan: planned vs actual, day by day. A labor manager writes it;
+          everyone else on the project (the member persona too) reads it. */}
+      {showContent && activeTab === "weekPlan" && (
+        <WeekPlanTab
+          projectId={projectId}
+          today={initialDate}
+          canEdit={canManageLabor}
+          fullView={canManageLabor || canViewPay}
+          workers={workers}
+        />
       )}
 
       {/* Workers and Payments both list the workers: a failed read shows the block, never "no workers". */}

@@ -340,10 +340,12 @@ describe("Topbar mobile project switcher — full name visibility", () => {
     expect(screen.getByTitle(LONG_NAME)).toBeInTheDocument();
   });
 
-  it("clamps the trigger label to two lines instead of a single hard-truncated line", () => {
+  it("shows the whole name instead of clamping it", () => {
     setupWithName(LONG_NAME);
     render(<Topbar />);
-    expect(screen.getByTitle(LONG_NAME).className).toContain("line-clamp-2");
+    const cls = screen.getByTitle(LONG_NAME).className;
+    expect(cls).not.toContain("line-clamp");
+    expect(cls).toContain("break-words");
   });
 });
 

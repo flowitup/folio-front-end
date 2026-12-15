@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useProject } from "@/context/ProjectContext";
 import { projectSwitchPath } from "@/lib/projects/project-switch-path";
-import { projectDisplayName } from "@/lib/projects/project-display-name";
+import { projectDisplayName, projectNameLines } from "@/lib/projects/project-display-name";
 import { can, canCreateProject, isCompanyAdmin } from "@/lib/auth/permissions";
 import { isOnboardingPath, isWithoutWorkspace } from "@/lib/auth/onboarding-gate";
 import { FolioLogo } from "@/components/folio-logo";
@@ -192,6 +192,8 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
       ? (selectedProject as { progress?: number }).progress!
       : 0;
   const selectedName = selectedProject ? projectDisplayName(selectedProject) : "";
+  // A long address-like name is drawn street first, the rest lighter under it.
+  const selectedNameLines = projectNameLines(selectedName);
   const selectedPhaseLine =
     selectedProject && (selectedPhase || selectedProgress > 0)
       ? `${selectedPhase || "—"}${selectedProgress > 0 ? ` · ${formatShare(locale, selectedProgress * 100)}` : ""}`
@@ -311,15 +313,19 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
 
       {/* Project switcher pill (a placeholder of the same size while the list loads) */}
       {projectsLoading && projects.length === 0 && hasNav && (
-        <div className="mb-3 px-4" aria-hidden="true" data-testid="sidebar-project-switcher-loading">
-          <div className="card-paper-surface flex w-full items-center gap-3 px-3 py-2.5" style={{ borderRadius: 12 }}>
-            <div className="h-8 w-8 flex-shrink-0 rounded-md" style={{ background: "var(--paper-2)" }} />
+        <div className="mb-3 px-3" aria-hidden="true" data-testid="sidebar-project-switcher-loading">
+          <div className="card-paper-surface flex w-full items-center gap-2 py-3 pl-2.5 pr-2" style={{ borderRadius: 12 }}>
+            <div className="h-5 w-5 flex-shrink-0 rounded-[6px]" style={{ background: "var(--paper-2)" }} />
             <div className="h-[12px] flex-1 animate-pulse rounded" style={{ background: "var(--paper-2)" }} />
           </div>
         </div>
       )}
       {projects.length > 0 && (
-        <div className="mb-3 flex items-stretch gap-2 px-4">
+        // The row lines up with the nav rows under it (px-3), and the name gets
+        // every pixel the tile, the chevron and the settings button can spare:
+        // at 248 px a site named after its address used to wrap into six
+        // three-letter lines.
+        <div className="mb-3 flex items-stretch px-3">
           {/* Opening the switcher re-reads the list: a project assigned or created elsewhere
               since the page loaded is offered (unchanged lists cost no re-render). */}
           <DropdownMenu
@@ -331,19 +337,36 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
               <button
                 type="button"
                 aria-label={switcherLabel}
-                className="card-paper-surface flex w-full min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition-colors hover:border-[var(--line-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                className="card-paper-surface flex w-full min-w-0 flex-1 items-start gap-2 py-3 pl-2.5 pr-2 text-left transition-colors hover:border-[var(--line-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
                 style={{ borderRadius: 12, cursor: "pointer" }}
               >
+                {/* The tile and the chevron are as tall as the name's first line
+                    and sit on it, so a name of one line or of five reads the
+                    same way: tile, name, chevron, the rest hanging under the name. */}
                 <div
-                  className="h-8 w-8 flex-shrink-0 rounded-md"
+                  className="h-5 w-5 flex-shrink-0 rounded-[6px]"
                   style={{ background: selectedCover }}
                 />
                 <div className="min-w-0 flex-1">
                   <div
-                    className="line-clamp-2 text-[13px] font-medium leading-snug"
+                    className="break-words text-balance text-[13px] font-medium leading-5"
                     title={selectedProject ? selectedName : undefined}
                   >
-                    {selectedProject ? selectedName : tProjects("selectProject")}
+                    {!selectedProject ? (
+                      tProjects("selectProject")
+                    ) : selectedNameLines.tail ? (
+                      <>
+                        <span className="block">{selectedNameLines.head}</span>{" "}
+                        <span
+                          className="mt-px block text-[12px] font-normal leading-[17px]"
+                          style={{ color: "var(--ink-2)" }}
+                        >
+                          {selectedNameLines.tail}
+                        </span>
+                      </>
+                    ) : (
+                      selectedName
+                    )}
                   </div>
                   {/* The space keeps the name and the phase line two words for
                       tools that read the text without layout; between blocks it
@@ -351,13 +374,15 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
                   {selectedPhaseLine && (
                     <>
                       {" "}
-                      <div className="num text-[11px]" style={{ color: "var(--muted)" }}>
+                      <div className="num mt-0.5 text-[11px] leading-4" style={{ color: "var(--muted)" }}>
                         {selectedPhaseLine}
                       </div>
                     </>
                   )}
                 </div>
-                <ChevronDown size={14} className="flex-shrink-0" style={{ color: "var(--muted)" }} />
+                <span className="flex h-5 flex-shrink-0 items-center" style={{ color: "var(--muted)" }}>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-[300px]">
@@ -390,24 +415,6 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* Project settings beside the site's name, one click (L19). */}
-          {projectSettingsHref && (
-            <Link prefetch={false}
-              href={projectSettingsHref}
-              aria-label={tTopbar("projectSettingsTitle")}
-              title={tTopbar("projectSettingsTitle")}
-              aria-current={settingsActive ? "page" : undefined}
-              data-testid="sidebar-project-settings"
-              className="card-paper-surface flex w-10 flex-shrink-0 items-center justify-center transition-colors hover:border-[var(--line-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-              style={
-                settingsActive
-                  ? { borderRadius: 12, background: "var(--ink)", color: "var(--accent)" }
-                  : { borderRadius: 12, color: "var(--ink-2)" }
-              }
-            >
-              <SlidersHorizontal size={16} aria-hidden="true" />
-            </Link>
-          )}
         </div>
       )}
 
@@ -427,9 +434,26 @@ export function Sidebar({ canViewBilling = false }: { canViewBilling?: boolean }
             >
               {/* Without a site there is no "this site" to name. */}
               {(selectedProjectId || projectRowsPending) && (
-                <h2 id="sidebar-group-site" className={groupHeading}>
-                  {tGroups("site")}
-                </h2>
+                <div className="relative">
+                  <h2 id="sidebar-group-site" className={groupHeading}>
+                    {tGroups("site")}
+                  </h2>
+                  {/* Project settings, one click (L19): on the "this site" heading, so the
+                      switcher card above keeps the full width of the sidebar for the name. */}
+                  {projectSettingsHref && (
+                    <Link prefetch={false}
+                      href={projectSettingsHref}
+                      aria-label={tTopbar("projectSettingsTitle")}
+                      title={tTopbar("projectSettingsTitle")}
+                      aria-current={settingsActive ? "page" : undefined}
+                      data-testid="sidebar-project-settings"
+                      className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md transition-colors hover:bg-[var(--paper-2)] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                      style={settingsActive ? { background: "var(--ink)", color: "var(--accent)" } : { color: "var(--ink-2)" }}
+                    >
+                      <SlidersHorizontal size={15} aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
               )}
               {siteSegments.map((segment, i) =>
                 Array.isArray(segment) ? (

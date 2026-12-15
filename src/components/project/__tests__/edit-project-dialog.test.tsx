@@ -214,7 +214,7 @@ describe("EditProjectDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("empty address disables Save and does not call API", async () => {
+  it("empty address keeps Save enabled, shows an inline error and does not call API", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
@@ -227,11 +227,13 @@ describe("EditProjectDialog", () => {
     );
 
     const addressInput = screen.getByLabelText("Address");
-    expect(addressInput).toBeRequired();
     await user.clear(addressInput);
 
     const saveButton = screen.getByRole("button", { name: "Save" });
-    expect(saveButton).toBeDisabled();
+    expect(saveButton).toBeEnabled();
+    await user.click(saveButton);
+    expect(screen.getByRole("alert")).toHaveTextContent("Address is required");
+    expect(addressInput).toHaveAttribute("aria-invalid", "true");
     expect(mockUpdateProject).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });

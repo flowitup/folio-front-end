@@ -59,6 +59,7 @@ export function EditProjectDialog({
   const [budgetSource, setBudgetSource] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [addressError, setAddressError] = useState<string | null>(null);
 
   // Sync state from project when dialog opens or when a different project is loaded.
   // Using project?.id (not the object reference) prevents re-syncing on identity churn.
@@ -71,6 +72,7 @@ export function EditProjectDialog({
       setBudget(formatMoneyInput(project.budget, locale, { minDecimals: 2, maxDecimals: 2 }));
       setBudgetSource(project.budget_source ?? "");
       setError(null);
+      setAddressError(null);
       setIsSubmitting(false);
     }
   }, [project?.id, open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -94,7 +96,8 @@ export function EditProjectDialog({
     const trimmedBudgetSource = budgetSource.trim();
 
     if (!trimmedAddress) {
-      setError(t("editProjectAddressRequired"));
+      setAddressError(t("editProjectAddressRequired"));
+      setError(null);
       return;
     }
 
@@ -141,6 +144,7 @@ export function EditProjectDialog({
 
     setIsSubmitting(true);
     setError(null);
+    setAddressError(null);
     try {
       const updated = await updateProject(project.id, payload);
       // Wait for caller-side reconciliation (e.g. refetch) BEFORE we close,
@@ -160,19 +164,28 @@ export function EditProjectDialog({
           <DialogTitle>{t("editProjectTitle")}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="edit-project-address">{t("projectAddress")}</Label>
             <Input
               id="edit-project-address"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={(e) => {
+                setAddress(e.target.value);
+                setAddressError(null);
+              }}
               placeholder={t("projectAddressPlaceholder")}
               maxLength={500}
               autoFocus
-              required
+              aria-invalid={addressError ? true : undefined}
+              aria-describedby={addressError ? "edit-project-address-error" : undefined}
               disabled={isSubmitting}
             />
+            {addressError && (
+              <p id="edit-project-address-error" role="alert" className="text-sm text-destructive">
+                {addressError}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -228,7 +241,7 @@ export function EditProjectDialog({
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={isSubmitting || !address.trim()}>
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />

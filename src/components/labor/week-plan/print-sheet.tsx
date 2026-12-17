@@ -2,9 +2,13 @@
 
 /**
  * The weekly sheet on A4 landscape, in two kinds:
- * - "compare": planned and actual, with result, reason and workers;
- * - "blank": the plan only, the other columns left empty to fill in by hand
- *   on site.
+ * - "compare": each task with its planned quantity, the quantity of every
+ *   day, the total with its progress bar (and the star when over plan), the
+ *   rating and its reason;
+ * - "blank": the plan only, the day boxes and the rating left empty to fill
+ *   in by hand on site.
+ * The bar and the star are drawn as SVG with dark outlines, so they come out
+ * on a black-and-white printer whatever its "background graphics" setting.
  * Drawn twice: scaled in the on-screen preview, and at true size in the
  * print-only copy (print-view.tsx).
  */
@@ -13,10 +17,10 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import { formatDate, formatDayMonth } from "@/lib/utils/formatters";
-import { countItems, dayRel, isUnfinished } from "@/lib/labor/week-plan";
+import { dayRel, entryOn, isOverPlan, progressRatio, taskDays, totalActual, weekSummary } from "@/lib/labor/week-plan";
+import { WEEK_PLAN_RATINGS } from "@/types/labor-week-plan";
 import type { WeekPlanItem } from "@/types/labor-week-plan";
-import { STATUS_ICON, dowKey, statusKey } from "./parts";
-import { usePlannedLabel } from "./task-row";
+import { STATUS_ICON, StarIcon, dowKey, qtyLabel, useDelayLabel, useGroupLabel } from "./parts";
 import { useWeekPlanContext } from "./week-plan-context";
 import styles from "./week-plan.module.css";
 
@@ -30,34 +34,32 @@ interface PrintSheetProps {
   author: string;
 }
 
+/** The progress bar of the sheet: an outlined box filled in black up to the ratio. */
+function PrintBar({ ratio }: { ratio: number }) {
+  const width = Math.round(ratio * 100);
+  return (
+    <svg className={styles.pbar} viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect x="0.5" y="0.5" width="99" height="7" fill="#fff" stroke="#111" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      {width > 0 && <rect x="0" y="0" width={width} height="8" fill="#111" />}
+    </svg>
+  );
+}
+
 export function PrintSheet({ variant, projectName, projectAddress, author }: PrintSheetProps) {
   const t = useTranslations("labor.weekPlan");
-  const { today, weekNumber, days, byDay, attendance, workersById, carriedFromWeek, movedToWeek } = useWeekPlanContext();
-  const plannedLabel = usePlannedLabel();
+  const { today, weekNumber, days, siteTasks, ownerTasks, attendance, workersById } = useWeekPlanContext();
+  const delayLabel = useDelayLabel();
+  const groupLabel = useGroupLabel();
   const blank = variant === "blank";
-  const counts = countItems(days.flatMap((day) => byDay[day] ?? []));
+  const summary = weekSummary([...siteTasks, ...ownerTasks], days, today);
   const first = days[0];
   const last = days[days.length - 1];
+  const dayWidth = days.length > 6 ? 15 : 17;
 
   const crewNames = (item: WeekPlanItem): string => {
     const names = item.worker_ids.map((id) => workersById.get(id)?.name).filter((name): name is string => Boolean(name));
     const unnamed = item.worker_ids.length - names.length;
     return unnamed > 0 ? [...names, `+${unnamed}`].join(", ") : names.join(", ");
-  };
-
-  const dayCell = (day: string, rows: number) => {
-    const present = attendance[day];
-    let att = "";
-    if (blank) att = t("printSheet.presentBlank");
-    else if (present) att = t("attendance.present", { count: present.length });
-    else if (present === null && dayRel(day, today) !== "future") att = t("attendance.notLogged");
-    return (
-      <td className={styles.pd} rowSpan={rows}>
-        <b>{t(`dow.long.${dowKey(day)}`)}</b>
-        <span className={styles.n}>{formatDayMonth(day)}</span>
-        {att && <span className={styles.pa}>{att}</span>}
-      </td>
-    );
   };
 
   return (
@@ -88,118 +90,174 @@ export function PrintSheet({ variant, projectName, projectAddress, author }: Pri
 
       <table>
         <colgroup>
-          <col style={{ width: "26mm" }} />
-          <col style={{ width: "60mm" }} />
-          <col style={{ width: "66mm" }} />
-          <col style={{ width: blank ? "41mm" : "25mm" }} />
+          <col style={{ width: "58mm" }} />
+          <col style={{ width: "22mm" }} />
+          {days.map((day) => (
+            <col key={day} style={{ width: `${dayWidth}mm` }} />
+          ))}
+          <col style={{ width: "40mm" }} />
           <col />
-          <col style={{ width: "36mm" }} />
         </colgroup>
         <thead>
           <tr>
-            <th>{t("printSheet.colDay")}</th>
+            <th>{t("printSheet.colTask")}</th>
             <th>{t("printSheet.colPlanned")}</th>
-            <th>{t("cols.actual")}</th>
-            <th>{t("cols.result")}</th>
-            <th>{t("printSheet.colReason")}</th>
-            <th>{t("cols.crew")}</th>
+            {days.map((day) => {
+              const present = attendance[day];
+              return (
+                <th key={day} className={styles.pdayTh}>
+                  <b>{t(`dow.short.${dowKey(day)}`)}</b> <span className={styles.n}>{formatDayMonth(day)}</span>
+                  {!blank && present && <span className={styles.pa}>{t("printSheet.present", { count: present.length })}</span>}
+                </th>
+              );
+            })}
+            <th>{t("printSheet.colTotal")}</th>
+            <th>{t("printSheet.colRating")}</th>
           </tr>
         </thead>
         <tbody>
-          {days.map((day) => {
-            const items = byDay[day] ?? [];
-            if (items.length === 0) {
-              return (
-                <tr key={day} className={styles.dfirst}>
-                  {dayCell(day, 1)}
-                  <td colSpan={5} className={styles.pemptyCell}>
-                    {t("printSheet.noTasks")}
-                  </td>
-                </tr>
-              );
-            }
-            const future = dayRel(day, today) === "future";
-            return items.map((item, index) => {
-              const key = statusKey(item.status);
-              const Icon = STATUS_ICON[key];
-              const fromWeek = item.carried_from ? carriedFromWeek(item) : null;
-              const toWeek = movedToWeek(item);
-              const sub = [
-                item.unplanned ? t("row.unplanned") : "",
-                item.carried_from
-                  ? fromWeek !== null
-                    ? t("row.carriedFrom", { week: fromWeek })
-                    : t("row.carriedFromEarlier")
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <tr key={item.id} className={index === 0 ? styles.dfirst : undefined}>
-                  {index === 0 && dayCell(day, items.length)}
-                  <td className={styles.pplan}>
-                    {plannedLabel(item)}
-                    {sub && <span className={styles.psub}>{sub}</span>}
-                  </td>
-                  {blank ? (
+          {siteTasks.length === 0 && (
+            <tr>
+              <td colSpan={days.length + 4} className={styles.pemptyCell}>
+                {t("printSheet.noTasks")}
+              </td>
+            </tr>
+          )}
+          {siteTasks.map((item) => {
+            const total = totalActual(item);
+            const ratio = progressRatio(item);
+            const over = isOverPlan(item);
+            const late = blank ? null : delayLabel(item, today);
+            const Icon = STATUS_ICON[item.status];
+            const crew = crewNames(item);
+            const all = taskDays(item);
+            const outside = all.filter((day) => !days.includes(day));
+            return (
+              <tr key={item.id} data-print-task={item.id}>
+                <td className={styles.pplan}>
+                  {item.title}
+                  {(item.group || crew) && (
+                    <span className={styles.psub}>{[item.group ? groupLabel(item.group) : "", crew].filter(Boolean).join(" · ")}</span>
+                  )}
+                  {outside.length > 0 && (
+                    <span className={styles.psub}>
+                      {t("printSheet.otherDays", { dates: outside.map((day) => formatDayMonth(day)).join(", ") })}
+                    </span>
+                  )}
+                </td>
+                <td className={styles.pqty}>
+                  {item.qty_planned !== null && <b className={styles.n}>{qtyLabel(item.qty_planned, null, item.unit)}</b>}
+                  {item.planned_days !== null && <span className={styles.psub}>{t("task.days", { count: item.planned_days })}</span>}
+                </td>
+                {days.map((day) => {
+                  const entry = entryOn(item, day);
+                  if (!entry) return <td key={day} className={styles.poff} />;
+                  return (
+                    <td key={day} className={styles.pdayTd}>
+                      {!blank && entry.qty_actual !== null && <b className={styles.n}>{qtyLabel(entry.qty_actual, null, null)}</b>}
+                      {!blank && entry.reason_code && <span className={styles.psub}>{t(`reason.${entry.reason_code}`)}</span>}
+                    </td>
+                  );
+                })}
+                <td className={styles.ptotal}>
+                  {!blank && (
                     <>
-                      <td />
-                      <td className={styles.pres}>
-                        {(["done", "partialShort", "skippedShort"] as const).map((box) => (
-                          <span key={box} className={styles.cbi}>
-                            <span className={styles.cb} />
-                            {t(box === "done" ? "status.done" : `printSheet.${box}`)}
-                          </span>
-                        ))}
-                      </td>
-                      <td />
-                    </>
-                  ) : (
-                    <>
-                      <td>{item.actual ?? ""}</td>
-                      {key === "todo" ? (
-                        <td className={styles.pres}>
-                          <span className={styles.pemptyCell}>{future ? "" : t("status.todo")}</span>
-                        </td>
-                      ) : (
-                        <td
-                          className={cn(
-                            styles.pres,
-                            styles.presMark,
-                            key === "partial" && styles.presPartial,
-                            key === "skipped" && styles.presSkipped,
-                          )}
-                        >
-                          <Icon strokeWidth={2.6} aria-hidden />
-                          {t(`status.${key}`)}
-                        </td>
-                      )}
-                      <td className={styles.pwhy}>
-                        {isUnfinished(item.status) && item.reason_code && (
-                          <>
-                            <b>{t(`reason.${item.reason_code}`)}</b>
-                            {item.reason_note ? `: ${item.reason_note}` : ""}
-                          </>
+                      {ratio !== null && <PrintBar ratio={ratio} />}
+                      <span className={styles.ptotalLine}>
+                        {(ratio !== null || total !== null) && (
+                          <b className={styles.n}>{qtyLabel(total, item.qty_planned, item.unit)}</b>
                         )}
-                        {toWeek !== null && <span className={styles.psub}>{t("row.movedTo", { week: toWeek })}</span>}
-                      </td>
+                        {over && (
+                          <span className={styles.pstar}>
+                            <StarIcon size={16} />
+                            {t("task.overPlan")}
+                          </span>
+                        )}
+                      </span>
+                      {late && <span className={cn(styles.psub, styles.plate)}>{late}</span>}
                     </>
                   )}
-                  <td className={styles.pcrew}>{crewNames(item)}</td>
-                </tr>
-              );
-            });
+                </td>
+                {blank ? (
+                  <td className={styles.pres}>
+                    {WEEK_PLAN_RATINGS.map((rating) => (
+                      <span key={rating} className={styles.cbi}>
+                        <span className={styles.cb} />
+                        {t(`status.${rating}`)}
+                      </span>
+                    ))}
+                  </td>
+                ) : (
+                  <td className={styles.pres}>
+                    {item.status === "unrated" ? (
+                      dayRel(all[all.length - 1], today) === "future" ? null : (
+                        <span className={styles.pemptyCell}>{t("status.unrated")}</span>
+                      )
+                    ) : (
+                      <span className={styles.presMark}>
+                        <Icon strokeWidth={2.6} aria-hidden />
+                        {t(`status.${item.status}`)}
+                      </span>
+                    )}
+                    {item.reason_code && item.status !== "unrated" && (
+                      <span className={styles.psub}>
+                        {t(`reason.${item.reason_code}`)}
+                        {item.reason_note ? `: ${item.reason_note}` : ""}
+                      </span>
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
           })}
         </tbody>
       </table>
 
+      {ownerTasks.length > 0 && (
+        <div className={styles.pown}>
+          <b>{t("owner.title")}</b>
+          <ul>
+            {ownerTasks.map((item) => (
+              <li key={item.id}>
+                <span className={cn(styles.cb, !blank && item.status === "achieved" && styles.cbOn)} />
+                {item.title}
+                <span className={styles.pownDay}>
+                  {t(`dow.short.${dowKey(item.start_date)}`)} {formatDayMonth(item.start_date)}
+                  {!blank && ` · ${item.status === "achieved" ? t("owner.done") : t("owner.notDone")}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <footer className={styles.a4F}>
         <div>
-          <span>
-            {blank
-              ? t.rich("printSheet.summaryBlank", { count: counts.total, b: (chunks) => <b>{chunks}</b> })
-              : t.rich("printSheet.summaryCompare", { ...counts, b: (chunks) => <b>{chunks}</b> })}
-          </span>
+          {blank ? (
+            <span>{t.rich("printSheet.summaryBlank", { count: summary.tasks, b: (chunks) => <b>{chunks}</b> })}</span>
+          ) : (
+            <>
+              <span>
+                {t.rich("printSheet.summaryCompare", {
+                  ...summary.ratings,
+                  total: summary.tasks,
+                  delayed: summary.delayed,
+                  b: (chunks) => <b>{chunks}</b>,
+                })}
+              </span>
+              {summary.units.length > 0 && (
+                <>
+                  <br />
+                  <span>
+                    <b>{t("summary.unitsTitle")}:</b>{" "}
+                    {summary.units
+                      .map((row) => qtyLabel(row.actual, row.planned, row.unit || null))
+                      .join(" · ")}
+                  </span>
+                </>
+              )}
+            </>
+          )}
           <br />
           {author
             ? t("printSheet.footer", { author, date: formatDate(today) })

@@ -1,6 +1,7 @@
 /**
- * The weekly plan tab, with the app's real Vietnamese copy: what a labor
- * manager sees and saves, and what a member can only read.
+ * The weekly plan tab (v2), with the app's real Vietnamese copy: tasks that
+ * run over several days, what a labor manager sees and saves, and what a
+ * member can only read.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -8,24 +9,30 @@ import { render, screen, waitFor, within, fireEvent } from "@testing-library/rea
 import { NextIntlClientProvider } from "next-intl";
 import vi_messages from "@/messages/vi.json";
 import type { Worker } from "@/types/labor";
-import type { WeekPlanItem } from "@/types/labor-week-plan";
+import type { WeekPlanEntry, WeekPlanItem } from "@/types/labor-week-plan";
 import { WeekPlanTab } from "../week-plan-tab";
 
 const api = vi.hoisted(() => ({
-  fetchWeekPlanItems: vi.fn(),
+  fetchWeekPlan: vi.fn(),
   createWeekPlanItem: vi.fn(),
   updateWeekPlanItem: vi.fn(),
   deleteWeekPlanItem: vi.fn(),
+  putWeekPlanEntry: vi.fn(),
+  deleteWeekPlanEntry: vi.fn(),
+  shiftWeekPlanItem: vi.fn(),
   fetchLaborEntries: vi.fn(),
   fetchWorkers: vi.fn(),
   fetchDayRosterAction: vi.fn(),
 }));
 
 vi.mock("@/lib/api/labor-week-plan", () => ({
-  fetchWeekPlanItems: api.fetchWeekPlanItems,
+  fetchWeekPlan: api.fetchWeekPlan,
   createWeekPlanItem: api.createWeekPlanItem,
   updateWeekPlanItem: api.updateWeekPlanItem,
   deleteWeekPlanItem: api.deleteWeekPlanItem,
+  putWeekPlanEntry: api.putWeekPlanEntry,
+  deleteWeekPlanEntry: api.deleteWeekPlanEntry,
+  shiftWeekPlanItem: api.shiftWeekPlanItem,
 }));
 vi.mock("@/lib/api/labor", () => ({
   fetchLaborEntries: api.fetchLaborEntries,
@@ -44,38 +51,71 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }),
 }));
 
-const TODAY = "2026-12-17"; // Thursday of ISO week 51
+const MON = "2026-12-14";
+const TUE = "2026-12-15";
+const TODAY = "2026-12-16"; // Wednesday of ISO week 51
+const THU = "2026-12-17";
 
-function item(over: Partial<WeekPlanItem> & Pick<WeekPlanItem, "id" | "date" | "planned">): WeekPlanItem {
+let seq = 0;
+function entries(...days: [string, (number | null)?, WeekPlanEntry["reason_code"]?][]): WeekPlanEntry[] {
+  return days.map(([date, qty_actual = null, reason_code = null]) => ({
+    id: `e-${++seq}`,
+    date,
+    qty_actual,
+    reason_code,
+    reason_note: null,
+    note: null,
+  }));
+}
+
+function task(over: Partial<WeekPlanItem> & Pick<WeekPlanItem, "id" | "title" | "entries">): WeekPlanItem {
   return {
     project_id: "proj-1",
-    position: 0,
-    actual: null,
-    status: "planned",
+    kind: "site",
+    group: null,
+    start_date: over.entries[0].date,
+    planned_days: null,
+    qty_planned: null,
+    unit: null,
+    worker_ids: [],
+    status: "unrated",
     reason_code: null,
     reason_note: null,
-    worker_ids: [],
-    unplanned: false,
-    carried_from: null,
+    position: 0,
     updated_at: "2026-12-14T08:00:00Z",
     ...over,
   };
 }
 
-const ITEMS: WeekPlanItem[] = [
-  item({ id: "i-mon", date: "2026-12-14", planned: "Làm khung cửa tầng 1", actual: "2 cái", status: "done", worker_ids: ["w-1"] }),
-  item({
-    id: "i-vmc",
-    date: TODAY,
-    planned: "Lắp VMC tầng 1",
-    actual: "Làm tiếp khung cửa",
-    status: "skipped",
-    reason_code: "materials",
-    reason_note: "Ống gió chưa giao",
-  }),
-  item({ id: "i-paint", date: TODAY, planned: "Sơn lót phòng ngủ 1", position: 1 }),
-  item({ id: "i-next", date: "2026-12-21", planned: "Lắp cánh cửa tầng 1" }),
-];
+function items(): WeekPlanItem[] {
+  return [
+    // 5 doors foreseen in 2 days; a third day was added and only 3 are done.
+    task({
+      id: "t-doors",
+      title: "Lắp cửa tầng 1",
+      group: "doors",
+      planned_days: 2,
+      qty_planned: 5,
+      unit: "cửa",
+      worker_ids: ["w-1"],
+      entries: entries([MON, 2], [TUE, 1, "materials"], [TODAY]),
+    }),
+    // More than planned: the star.
+    task({
+      id: "t-paint",
+      title: "Sơn phòng khách",
+      group: "paint",
+      planned_days: 2,
+      qty_planned: 40,
+      unit: "m²",
+      status: "achieved",
+      entries: entries([MON, 22], [TUE, 23.5]),
+    }),
+    task({ id: "t-vmc", title: "Lắp VMC", entries: entries([THU]) }),
+    task({ id: "o-stock", title: "Đi stock đồ", kind: "owner", entries: entries([TODAY]) }),
+    task({ id: "o-tile", title: "Đặt gạch", kind: "owner", status: "achieved", entries: entries([MON]) }),
+  ];
+}
 
 const WORKERS = [
   { id: "w-1", project_id: "proj-1", name: "Nguyễn Văn Tuấn", phone: null, daily_rate: 160, is_active: true, created_at: "2026-01-01T00:00:00Z" },
@@ -90,16 +130,23 @@ function renderTab(props: { canEdit: boolean; fullView: boolean; workers?: Worke
   );
 }
 
-/** Today's card in the tracking view (the print sheet repeats the same jobs elsewhere). */
-function todayCard(): HTMLElement {
-  return document.getElementById(`wp-day-${TODAY}`)!;
+/** The card of a task on the board (the print sheet repeats the same tasks elsewhere). */
+function card(id: string): HTMLElement {
+  return document.querySelector(`[data-task="${id}"]`) as HTMLElement;
+}
+
+async function ready() {
+  await waitFor(() => expect(card("t-doors")).not.toBeNull());
 }
 
 describe("WeekPlanTab", () => {
+  let current: WeekPlanItem[];
+
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
-    api.fetchWeekPlanItems.mockResolvedValue(ITEMS);
+    current = items();
+    api.fetchWeekPlan.mockImplementation(async () => ({ items: current, groups: ["doors", "paint", "Mái tôn"] }));
     api.fetchLaborEntries.mockResolvedValue([
       { worker_id: "w-1", date: TODAY, status: "validated" },
       { worker_id: "w-2", date: TODAY, status: "validated" },
@@ -107,76 +154,385 @@ describe("WeekPlanTab", () => {
     ]);
     api.fetchWorkers.mockResolvedValue([]);
     api.fetchDayRosterAction.mockResolvedValue({ success: false, error: "x" });
-    api.updateWeekPlanItem.mockImplementation(async (_project: string, id: string, changes: Partial<WeekPlanItem>) => ({
-      ...ITEMS.find((i) => i.id === id)!,
+    const find = (id: string) => current.find((i) => i.id === id)!;
+    api.updateWeekPlanItem.mockImplementation(async (_p: string, id: string, changes: Partial<WeekPlanItem>) => ({
+      ...find(id),
       ...changes,
     }));
+    api.putWeekPlanEntry.mockImplementation(async (_p: string, id: string, date: string, changes: Partial<WeekPlanEntry> = {}) => {
+      const item = find(id);
+      const has = item.entries.some((e) => e.date === date);
+      const next = has
+        ? item.entries.map((e) => (e.date === date ? { ...e, ...changes } : e))
+        : [...item.entries, { ...entries([date])[0], ...changes }];
+      return { ...item, entries: next };
+    });
+    api.shiftWeekPlanItem.mockImplementation(async (_p: string, id: string) => find(id));
   });
 
-  it("reads the week around today and shows week 51 with its progress", async () => {
+  it("reads the week shown and sums it up: ratings, late tasks, stars, planned and done per unit", async () => {
     renderTab({ canEdit: true, fullView: true, workers: WORKERS });
 
     expect(await screen.findByTestId("wp-week-number")).toHaveTextContent("Tuần 51");
-    // The week before and the week after come with it (jobs to carry, next week's count).
-    expect(api.fetchWeekPlanItems).toHaveBeenCalledWith("proj-1", "2026-12-07", "2026-12-27");
-    await waitFor(() => expect(screen.getByTestId("wp-done-total")).toHaveTextContent("1/3"));
-    // Monday to Saturday; Sunday is off unless switched on.
-    expect(document.getElementById("wp-day-2026-12-19")).not.toBeNull();
-    expect(document.getElementById("wp-day-2026-12-20")).toBeNull();
+    expect(api.fetchWeekPlan).toHaveBeenCalledWith("proj-1", "2026-12-14", "2026-12-20");
+    await ready();
+
+    expect(screen.getByTestId("wp-task-total")).toHaveTextContent("3");
+    expect(screen.getByTestId("wp-count-achieved")).toHaveTextContent("1");
+    expect(screen.getByTestId("wp-count-unrated")).toHaveTextContent("2");
+    expect(screen.getByTestId("wp-count-not_achieved")).toHaveTextContent("0");
+    expect(screen.getByTestId("wp-count-delayed")).toHaveTextContent("1 việc trễ so với dự tính");
+    expect(screen.getByTestId("wp-count-stars")).toHaveTextContent("1 việc vượt kế hoạch");
+    // One row per unit: doors and square metres are never added together.
+    const units = screen.getAllByTestId("wp-unit-row").map((row) => row.textContent);
+    expect(units).toHaveLength(2);
+    expect(units[0]).toContain("cửa");
+    expect(units[0]).toContain("Thực tế 3 / kế hoạch 5");
+    expect(units[1]).toContain("m²");
+    expect(units[1]).toContain("Thực tế 45,5 / kế hoạch 40");
+    // The day tiles total each day per unit.
+    const monday = screen.getByTestId(`wp-day-totals-${MON}`);
+    expect(within(monday).getByText("2 cửa")).toBeInTheDocument();
+    expect(within(monday).getByText("22 m²")).toBeInTheDocument();
     // Attendance is read, each worker counted once.
-    await waitFor(() => expect(todayCard()).toHaveTextContent("2 thợ có mặt"));
+    await waitFor(() =>
+      expect(document.querySelector(`[data-testid="wp-summary"] [data-day="${TODAY}"]`)).toHaveTextContent("2 thợ có mặt"),
+    );
   });
 
-  it("saves a result as soon as a manager picks it", async () => {
+  it("shows a multi-day task with its progress and the late label, and the star on a task over plan", async () => {
     renderTab({ canEdit: true, fullView: true, workers: WORKERS });
-    await waitFor(() => expect(screen.getByTestId("wp-done-total")).toHaveTextContent("1/3"));
+    await ready();
 
-    const row = within(todayCard()).getByText("Sơn lót phòng ngủ 1").closest("[data-row]") as HTMLElement;
-    const done = within(row).getByRole("button", { name: "Xong" });
-    expect(done).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(done);
+    const doors = card("t-doors");
+    expect(within(doors).getByTestId("wp-progress")).toHaveTextContent("3/5 cửa");
+    expect(within(doors).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "3/5 cửa");
+    expect(within(doors).getByTestId("wp-delay")).toHaveTextContent("Trễ so với dự tính: thứ 4 mới 3/5 cửa, thiếu vật tư");
+    // One cell per day of the task: Monday, Tuesday and the added Wednesday.
+    expect([...doors.querySelectorAll("[data-day]")].map((cell) => cell.getAttribute("data-day"))).toEqual([MON, TUE, TODAY]);
+    expect(within(doors).getByText("3 ngày / dự tính 2 ngày")).toBeInTheDocument();
+    expect(within(doors).queryByTestId("wp-star")).not.toBeInTheDocument();
 
-    await waitFor(() => expect(api.updateWeekPlanItem).toHaveBeenCalledWith("proj-1", "i-paint", { status: "done" }));
-    await waitFor(() => expect(screen.getByTestId("wp-done-total")).toHaveTextContent("2/3"));
-    expect(within(row).getByRole("button", { name: "Xong" })).toHaveAttribute("aria-pressed", "true");
+    const paint = card("t-paint");
+    expect(within(paint).getByTestId("wp-progress")).toHaveTextContent("45,5/40 m²");
+    expect(within(paint).getByTestId("wp-star")).toHaveTextContent("Vượt kế hoạch");
+    expect(within(paint).queryByTestId("wp-delay")).not.toBeInTheDocument();
   });
 
-  it("offers the unfinished jobs to carry, and carries only when asked", async () => {
-    api.createWeekPlanItem.mockImplementation(async (_project: string, payload: Partial<WeekPlanItem>) =>
-      item({ id: "i-new", date: payload.date!, planned: payload.planned!, carried_from: payload.carried_from ?? null }),
+  it("saves the quantity typed for a day and updates the total at once", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    const field = within(card("t-doors")).getByRole("textbox", { name: "Số lượng Thứ 4: Lắp cửa tầng 1" });
+    fireEvent.change(field, { target: { value: "3" } });
+    expect(within(card("t-doors")).getByTestId("wp-progress")).toHaveTextContent("6/5 cửa");
+    // Over plan now: the star appears, and the task is no longer late. It is still not rated.
+    expect(within(card("t-doors")).getByTestId("wp-star")).toBeInTheDocument();
+    expect(within(card("t-doors")).queryByTestId("wp-delay")).not.toBeInTheDocument();
+    expect(within(card("t-doors")).getByRole("button", { name: "Đạt yêu cầu" })).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.blur(field);
+    await waitFor(() => expect(api.putWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", TODAY, { qty_actual: 3 }));
+    expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
+
+    // Something that is not a quantity is marked and never sent.
+    api.putWeekPlanEntry.mockClear();
+    fireEvent.change(field, { target: { value: "ba" } });
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    fireEvent.blur(field);
+    expect(api.putWeekPlanEntry).not.toHaveBeenCalled();
+  });
+
+  it("rates with four buttons; 'Chưa đạt' is saved only with a reason", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    const doors = card("t-doors");
+    const group = within(doors).getByRole("group", { name: "Đánh giá việc" });
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Đạt yêu cầu",
+      "Tạm được",
+      "Chưa đạt",
+      "Không làm",
+    ]);
+
+    fireEvent.click(within(group).getByRole("button", { name: "Chưa đạt" }));
+    // Nothing is saved until a reason is chosen.
+    expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
+    expect(within(doors).getByRole("status")).toHaveTextContent("Chọn một lý do để lưu đánh giá «Chưa đạt».");
+
+    const reasons = within(within(doors).getByTestId("wp-rate-reason")).getByRole("group", { name: "Lý do" });
+    fireEvent.click(within(reasons).getByRole("button", { name: "Thiếu vật tư" }));
+    await waitFor(() =>
+      expect(api.updateWeekPlanItem).toHaveBeenCalledWith("proj-1", "t-doors", { status: "not_achieved", reason_code: "materials" }),
+    );
+    expect(within(group).getByRole("button", { name: "Chưa đạt" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("wp-count-not_achieved")).toHaveTextContent("1");
+
+    // "Đạt yêu cầu" needs no reason and drops the one given.
+    fireEvent.click(within(group).getByRole("button", { name: "Đạt yêu cầu" }));
+    await waitFor(() =>
+      expect(api.updateWeekPlanItem).toHaveBeenLastCalledWith("proj-1", "t-doors", {
+        status: "achieved",
+        reason_code: null,
+        reason_note: null,
+      }),
+    );
+  });
+
+  it("asks for a note when the reason is 'Khác'", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    const vmc = card("t-vmc");
+    fireEvent.click(within(vmc).getByRole("button", { name: "Tạm được" }));
+    fireEvent.click(within(within(vmc).getByTestId("wp-rate-reason")).getByRole("button", { name: "Khác" }));
+    expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
+
+    const save = within(vmc).getByRole("button", { name: "Lưu đánh giá" });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(vmc).getByRole("textbox", { name: "Ghi chú lý do" }), { target: { value: "Chờ thợ điện" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(api.updateWeekPlanItem).toHaveBeenCalledWith("proj-1", "t-vmc", {
+        status: "acceptable",
+        reason_code: "other",
+        reason_note: "Chờ thợ điện",
+      }),
+    );
+  });
+
+  it("keeps the owner's tasks in their own row, done or not done only", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    const owner = screen.getByTestId("wp-owner");
+    expect(within(owner).getByRole("heading", { name: "Việc của tôi" })).toBeInTheDocument();
+    expect(within(owner).getByText("1/2 xong")).toBeInTheDocument();
+    // No quantity, no four-level rating in that row; and no card among the crew's tasks.
+    expect(within(owner).queryByRole("group", { name: "Đánh giá việc" })).not.toBeInTheDocument();
+    expect(within(owner).queryByRole("textbox", { name: /Số lượng/ })).not.toBeInTheDocument();
+    expect(card("o-stock")).toBeNull();
+
+    const stock = within(owner).getByRole("checkbox", { name: /Đi stock đồ/ });
+    expect(stock).toHaveAttribute("aria-checked", "false");
+    expect(stock).toHaveTextContent("Chưa xong");
+    fireEvent.click(stock);
+    await waitFor(() => expect(api.updateWeekPlanItem).toHaveBeenCalledWith("proj-1", "o-stock", { status: "achieved" }));
+    expect(within(owner).getByRole("checkbox", { name: /Đi stock đồ/ })).toHaveAttribute("aria-checked", "true");
+    expect(within(owner).getByText("2/2 xong")).toBeInTheDocument();
+
+    api.createWeekPlanItem.mockImplementation(async (_p: string, payload: Partial<WeekPlanItem>) =>
+      task({ id: "o-new", title: payload.title!, kind: "owner", entries: entries([payload.start_date!]) }),
+    );
+    fireEvent.change(within(owner).getByRole("textbox", { name: "Thêm việc của tôi" }), { target: { value: "Chuẩn bị xi măng" } });
+    fireEvent.click(within(owner).getByRole("button", { name: "Thêm" }));
+    await waitFor(() =>
+      expect(api.createWeekPlanItem).toHaveBeenCalledWith("proj-1", { title: "Chuẩn bị xi măng", start_date: TODAY, kind: "owner" }),
+    );
+  });
+
+  it("'Thêm ngày' asks once when the day already has another task, and keeps both by default", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    // Thursday already holds "Lắp VMC".
+    fireEvent.click(screen.getByTestId("wp-add-day-t-doors"));
+    const dialog = await screen.findByTestId("wp-add-day-dialog");
+    expect(dialog).toHaveTextContent("Thứ 5 17/12 đã có 1 việc khác: Lắp VMC.");
+    expect(api.putWeekPlanEntry).not.toHaveBeenCalled();
+
+    const keep = within(dialog).getByRole("button", { name: "Giữ cả hai" });
+    expect(keep).toHaveFocus();
+    fireEvent.click(keep);
+    await waitFor(() => expect(api.putWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", THU));
+    expect(api.shiftWeekPlanItem).not.toHaveBeenCalled();
+    await waitFor(() => expect(card("t-doors").querySelector(`[data-day="${THU}"]`)).not.toBeNull());
+  });
+
+  it("'Thêm ngày' can push the other task instead, and does not ask when the day is free", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    fireEvent.click(screen.getByTestId("wp-add-day-t-doors"));
+    fireEvent.click(within(await screen.findByTestId("wp-add-day-dialog")).getByRole("button", { name: "Đẩy việc kia" }));
+    await waitFor(() => expect(api.shiftWeekPlanItem).toHaveBeenCalledWith("proj-1", "t-vmc", THU));
+    await waitFor(() => expect(api.putWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", THU));
+
+    // Friday holds no other task: adding it to "Lắp VMC" asks nothing.
+    api.putWeekPlanEntry.mockClear();
+    fireEvent.click(screen.getByTestId("wp-add-day-t-vmc"));
+    await waitFor(() => expect(api.putWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-vmc", "2026-12-18"));
+    expect(screen.queryByTestId("wp-add-day-dialog")).not.toBeInTheDocument();
+  });
+
+  it("creates a task from the form: group, quantity, unit, planned days", async () => {
+    api.createWeekPlanItem.mockImplementation(async (_p: string, payload: Partial<WeekPlanItem>) =>
+      task({ id: "t-new", title: payload.title!, entries: entries([payload.start_date!]), ...payload } as WeekPlanItem),
     );
     renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
 
-    const carry = await screen.findByTestId("wp-carry-next");
-    expect(carry).toHaveTextContent("Chuyển 1 việc dở sang tuần 52");
+    fireEvent.click(screen.getByTestId("wp-new-task"));
+    const form = await screen.findByTestId("wp-task-form");
+    // The default groups, then the project's own.
+    const groups = within(form).getByRole("group", { name: "Nhóm việc" });
+    expect(within(groups).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Cửa",
+      "Điện nước",
+      "Sơn",
+      "Hoàn thiện",
+      "Khác",
+      "Mái tôn",
+      "Thêm nhóm",
+    ]);
+    // Unit suggestions, and any other text can be typed.
+    const units = within(form).getByRole("group", { name: "Gợi ý đơn vị" });
+    expect(within(units).getAllByRole("button").map((b) => b.textContent)).toEqual(["cái", "m", "m²", "m³", "ca", "giờ", "bộ"]);
+
+    // An empty name is refused before anything is sent.
+    fireEvent.click(within(form).getByRole("button", { name: "Thêm việc" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("Nhập tên việc.");
     expect(api.createWeekPlanItem).not.toHaveBeenCalled();
 
-    fireEvent.click(carry);
+    fireEvent.change(within(form).getByLabelText("Tên việc"), { target: { value: "Ốp gạch bếp" } });
+    fireEvent.click(within(groups).getByRole("button", { name: "Hoàn thiện" }));
+    fireEvent.change(within(form).getByLabelText(/Khối lượng kế hoạch/), { target: { value: "12,5" } });
+    fireEvent.click(within(units).getByRole("button", { name: "m²" }));
+    fireEvent.change(within(form).getByLabelText(/Số ngày dự tính/), { target: { value: "3" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Thêm việc" }));
 
     await waitFor(() =>
-      expect(api.createWeekPlanItem).toHaveBeenCalledWith(
-        "proj-1",
-        expect.objectContaining({ date: "2026-12-21", planned: "Lắp VMC tầng 1", carried_from: "i-vmc" }),
-      ),
+      expect(api.createWeekPlanItem).toHaveBeenCalledWith("proj-1", {
+        title: "Ốp gạch bếp",
+        start_date: TODAY,
+        kind: "site",
+        group: "finishing",
+        planned_days: 3,
+        qty_planned: 12.5,
+        unit: "m²",
+        worker_ids: [],
+      }),
     );
-    // The job of this week is kept as it was: nothing is edited or deleted.
-    expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
+    await waitFor(() => expect(card("t-new")).not.toBeNull());
+  });
+
+  it("prints the progress, each day's quantity and the star", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    const sheet = document.querySelector("[data-week-plan-print]") as HTMLElement;
+    const doors = sheet.querySelector('[data-print-task="t-doors"]') as HTMLElement;
+    expect(doors).toHaveTextContent("3/5 cửa");
+    expect(doors).toHaveTextContent("Trễ so với dự tính: thứ 4 mới 3/5 cửa, thiếu vật tư");
+    // Monday 2, Tuesday 1 (with its reason), Wednesday not logged; the other days are hatched out.
+    const cells = [...doors.querySelectorAll("td")].slice(2, 8).map((td) => td.textContent);
+    expect(cells).toEqual(["2", "1Thiếu vật tư", "", "", "", ""]);
+    expect(doors.querySelector("svg rect")).not.toBeNull();
+
+    const paint = sheet.querySelector('[data-print-task="t-paint"]') as HTMLElement;
+    expect(paint).toHaveTextContent("45,5/40 m²");
+    expect(paint).toHaveTextContent("Vượt kế hoạch");
+    expect(paint).toHaveTextContent("Đạt yêu cầu");
+    expect(sheet).toHaveTextContent("Việc của tôi");
+    expect(sheet).toHaveTextContent("1 việc trễ");
+  });
+
+  describe("taking a day off a task", () => {
+    beforeEach(() => {
+      api.deleteWeekPlanEntry.mockImplementation(async (_p: string, id: string, date: string) => {
+        const item = current.find((i) => i.id === id)!;
+        return { ...item, entries: item.entries.filter((e) => e.date !== date) };
+      });
+    });
+    const removeButton = (day: string) =>
+      within(card("t-doors")).getByRole("button", { name: `Bỏ ${day} khỏi việc: Lắp cửa tầng 1` });
+
+    it("removes an empty day at once", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(removeButton("Thứ 4"));
+
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      await waitFor(() => expect(api.deleteWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", TODAY));
+    });
+
+    it("asks first when the day has a quantity, naming the day and what would be lost", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(removeButton("Thứ 2"));
+
+      const dialog = await screen.findByRole("alertdialog");
+      expect(within(dialog).getByText("Bỏ Thứ 2 14/12?")).toBeInTheDocument();
+      expect(within(dialog).getByText("Việc «Lắp cửa tầng 1»: số lượng đã ghi ngày này (2 cửa) sẽ mất.")).toBeInTheDocument();
+      expect(api.deleteWeekPlanEntry).not.toHaveBeenCalled();
+
+      // Cancelled: nothing is removed.
+      fireEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      expect(api.deleteWeekPlanEntry).not.toHaveBeenCalled();
+      expect(within(card("t-doors")).getByTestId("wp-progress")).toHaveTextContent("3/5 cửa");
+
+      // Confirmed with the destructive button: the day goes.
+      fireEvent.click(removeButton("Thứ 2"));
+      fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Bỏ ngày" }));
+      await waitFor(() => expect(api.deleteWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", MON));
+      await waitFor(() => expect(within(card("t-doors")).getByTestId("wp-progress")).toHaveTextContent("1/5 cửa"));
+    });
+
+    it("asks too when the day only has a reason, or a quantity of 0", async () => {
+      current = [
+        task({ id: "t-doors", title: "Lắp cửa tầng 1", unit: "cửa", entries: entries([MON, null, "weather"], [TUE, 0], [TODAY]) }),
+      ];
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(removeButton("Thứ 2"));
+      const dialog = await screen.findByRole("alertdialog");
+      expect(within(dialog).getByText("Việc «Lắp cửa tầng 1»: lý do và ghi chú đã ghi ngày này sẽ mất.")).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
+      fireEvent.click(removeButton("Thứ 3"));
+      expect(within(await screen.findByRole("alertdialog")).getByText(/\(0 cửa\)/)).toBeInTheDocument();
+      expect(api.deleteWeekPlanEntry).not.toHaveBeenCalled();
+    });
+  });
+
+  it("says how much was recorded when asking to delete a task", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    fireEvent.click(within(card("t-doors")).getByRole("button", { name: "Sửa việc: Lắp cửa tầng 1" }));
+    fireEvent.click(within(await screen.findByTestId("wp-task-form")).getByRole("button", { name: "Xóa việc" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Xóa việc này?")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Lắp cửa tầng 1 · Đã ghi 3 cửa\. Số lượng này sẽ mất\./)).toBeInTheDocument();
     expect(api.deleteWeekPlanItem).not.toHaveBeenCalled();
   });
 
-  it("is read only for a member: no result buttons, no planning, no carry", async () => {
+  it("is read only for a member: no inputs, no rating buttons, no add", async () => {
     renderTab({ canEdit: false, fullView: false });
+    await ready();
 
-    await waitFor(() => expect(screen.getByTestId("wp-done-total")).toHaveTextContent("1/3"));
     expect(screen.getByTestId("wp-read-only")).toBeInTheDocument();
-    expect(within(todayCard()).getByText("Lắp VMC tầng 1")).toBeInTheDocument();
-    expect(within(todayCard()).getByText("Thiếu vật tư")).toBeInTheDocument();
+    const doors = card("t-doors");
+    expect(within(doors).getByTestId("wp-progress")).toHaveTextContent("3/5 cửa");
+    expect(within(doors).getByTestId("wp-delay")).toBeInTheDocument();
+    expect(within(doors).getByText("Chưa chấm")).toBeInTheDocument();
+    expect(within(card("t-paint")).getByText("Đạt yêu cầu")).toBeInTheDocument();
 
-    expect(screen.queryByRole("tab", { name: "Lập kế hoạch" })).not.toBeInTheDocument();
-    expect(screen.queryByTestId("wp-carry-next")).not.toBeInTheDocument();
-    expect(screen.queryByTestId(`wp-edit-day-${TODAY}`)).not.toBeInTheDocument();
-    expect(document.querySelector("[aria-pressed]")).toBeNull();
-    expect(screen.queryByPlaceholderText(/Thêm việc ngoài kế hoạch/)).not.toBeInTheDocument();
+    const board = screen.getByTestId("week-plan");
+    expect(within(board).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(within(board).queryByRole("group", { name: "Đánh giá việc" })).not.toBeInTheDocument();
+    expect(within(board).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("wp-new-task")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("wp-add-day-t-doors")).not.toBeInTheDocument();
+    // The owner's row is still shown, as text.
+    expect(within(screen.getByTestId("wp-owner")).getByText("Đi stock đồ")).toBeInTheDocument();
     // A member cannot list the site's attendance: it is not asked for.
     expect(api.fetchLaborEntries).not.toHaveBeenCalled();
     expect(api.updateWeekPlanItem).not.toHaveBeenCalled();

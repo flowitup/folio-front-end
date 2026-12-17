@@ -1,15 +1,16 @@
 "use client";
 
 /**
- * "Kế hoạch tuần": the weekly labor plan of a project, day by day, planned
- * against actual. Three views: tracking (log each day), planning (type the
- * jobs of each day) and the A4 landscape sheet.
+ * "Kế hoạch tuần": the weekly labor plan of a project. A task is created
+ * once and runs over several days; each day takes the quantity done that
+ * day; the task is rated by hand, once. Two views: the board and the A4
+ * landscape sheet.
  *
  * A manager (project:manage_labor) writes; a member only reads. Attendance is
  * shown (how many workers were on site) but never written from here.
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,11 +23,15 @@ import { useProject } from "@/context/ProjectContext";
 import { rateLimitErrorMessage } from "@/lib/api/rate-limit";
 import { userDisplayName } from "@/lib/auth/user-display";
 import {
-  carriedTargets,
-  groupByDay,
+  dayHasRecord,
+  entryOn,
+  groupOptions,
   isoWeekNumber,
+  nextDayToAdd,
+  siteTasksOnDay,
   sundayOf,
-  unfinishedItems,
+  tasksOfWeek,
+  totalActual,
   weekDays,
   weekRel,
   weekStartOf,
@@ -34,16 +39,14 @@ import {
 import { formatDayMonth } from "@/lib/utils/formatters";
 import { addDaysToDayKey } from "@/lib/utils/paris-day";
 import type { Worker } from "@/types/labor";
-import type { WeekPlanItem } from "@/types/labor-week-plan";
-import { ItemSheet } from "./item-sheet";
-import { dowKey } from "./parts";
-import { PlanView } from "./plan-view";
+import type { CreateWeekPlanItemPayload, WeekPlanItem } from "@/types/labor-week-plan";
+import { AddDayDialog, type AddDayQuestion } from "./add-day-dialog";
+import { BoardView } from "./board-view";
+import { dowKey, qtyLabel } from "./parts";
 import type { PrintVariant } from "./print-sheet";
 import { PrintRoot, PrintView } from "./print-view";
 import { readSundayPrefs, writeSundayPrefs } from "./sunday-prefs";
-import { usePlannedLabel } from "./task-row";
-import { TrackView } from "./track-view";
-import { useIsWide } from "./use-is-wide";
+import { TaskSheet, type TaskFormTarget } from "./task-sheet";
 import { useWeekPlan } from "./use-week-plan";
 import { WeekPlanProvider, type WeekPlanContextValue } from "./week-plan-context";
 import { WeekToolbar, type WeekPlanView } from "./week-toolbar";
@@ -67,24 +70,15 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
   const tErrors = useTranslations("errors.unavailable");
   const { projects } = useProject();
   const { user } = useAuth();
-  const plannedLabel = usePlannedLabel();
-  const wide = useIsWide();
-  const rootRef = useRef<HTMLDivElement>(null);
 
   const thisWeek = weekStartOf(today);
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const [view, setView] = useState<WeekPlanView>("track");
-  // A member has no planning view.
-  const shownView: WeekPlanView = !canEdit && view === "plan" ? "track" : view;
-  // Days the user opened or closed by hand; the others follow the default (isOpen).
-  const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
-  // Today starts in quick-entry mode: logging it is what the tab is opened for.
-  const [editingDays, setEditingDays] = useState<Record<string, boolean>>({ [today]: true });
-  const [sheetId, setSheetId] = useState<string | null>(null);
-  const [carryExcluded, setCarryExcluded] = useState<Set<string>>(() => new Set());
-  const [carrying, setCarrying] = useState(false);
+  const [view, setView] = useState<WeekPlanView>("board");
+  const [form, setForm] = useState<TaskFormTarget | null>(null);
+  const [addDayQuestion, setAddDayQuestion] = useState<AddDayQuestion | null>(null);
   const [printVariant, setPrintVariant] = useState<PrintVariant | null>(null);
   const [pendingDelete, setPendingDelete] = useState<WeekPlanItem | null>(null);
+  const [pendingRemoveDay, setPendingRemoveDay] = useState<{ item: WeekPlanItem; day: string } | null>(null);
   const [sundayPrefs, setSundayPrefs] = useState(() => readSundayPrefs(projectId));
 
   const onSaveError = useCallback(
@@ -94,28 +88,110 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
     [t, tCommon],
   );
   const data = useWeekPlan({ projectId, weekStart, today, fullView, workers, onSaveError });
-  const { items, editItem, commitItem, addItem, removeItem } = data;
+  const { items, editItem, logEntry, commit, addItem, saveItem, removeItem, addDay, removeDay, shiftItem } = data;
 
-  // ---- The week shown and the weeks around it ----
+  // ---- The week shown ----
 
-  const hasSunday = useCallback(
-    (week: string) => sundayPrefs[week] ?? items.some((item) => item.date === sundayOf(week)),
-    [sundayPrefs, items],
-  );
-  const sunday = hasSunday(weekStart);
+  // Sunday shows when it was switched on, or when a task already has a day on it.
+  const sunday =
+    sundayPrefs[weekStart] ?? items.some((item) => item.entries.some((entry) => entry.date === sundayOf(weekStart)));
   const days = useMemo(() => weekDays(weekStart, sunday), [weekStart, sunday]);
   const weekNumber = isoWeekNumber(weekStart);
-  const previousWeek = addDaysToDayKey(weekStart, -7);
-  const nextWeek = addDaysToDayKey(weekStart, 7);
-  const nextDays = weekDays(nextWeek, hasSunday(nextWeek));
+  const siteTasks = useMemo(() => tasksOfWeek(items, days, "site"), [items, days]);
+  const ownerTasks = useMemo(() => tasksOfWeek(items, days, "owner"), [items, days]);
+  const groups = useMemo(() => groupOptions(data.groups, items.map((item) => item.group)), [data.groups, items]);
 
-  const byDay = useMemo(() => groupByDay(items, days), [items, days]);
-  const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const carried = useMemo(() => carriedTargets(items), [items]);
-  const unfinished = useMemo(() => unfinishedItems(items, days), [items, days]);
-  const previousUnfinished = unfinishedItems(items, weekDays(previousWeek, hasSunday(previousWeek)));
-  const movedCount = days.reduce((sum, day) => sum + byDay[day].filter((item) => carried.has(item.id)).length, 0);
-  const nextPlanned = groupByDay(items, nextDays);
+  const dayLabel = useCallback(
+    (day: string) => `${t(`dow.long.${dowKey(day)}`)} ${formatDayMonth(day)}`,
+    [t],
+  );
+
+  // ---- Days of a task ----
+
+  const addDayNow = useCallback(
+    async (item: WeekPlanItem, day: string) => {
+      if (await addDay(item.id, day)) toast.success(t("toast.dayAdded", { day: dayLabel(day), task: item.title }));
+    },
+    [addDay, t, dayLabel],
+  );
+  const askAddDay = useCallback(
+    (item: WeekPlanItem) => {
+      const day = nextDayToAdd(item, sunday);
+      const others = siteTasksOnDay(items, day, item.id);
+      // The day is free: nothing to ask. Otherwise ask once, for all the tasks on it.
+      if (others.length === 0) void addDayNow(item, day);
+      else setAddDayQuestion({ item, day, others });
+    },
+    [items, sunday, addDayNow],
+  );
+  const answerAddDay = async (question: AddDayQuestion, choice: "keep" | "push") => {
+    setAddDayQuestion(null);
+    if (choice === "push") {
+      let pushed = 0;
+      for (const other of question.others) {
+        if (!(await shiftItem(other.id, question.day))) return;
+        pushed += 1;
+      }
+      toast(t("toast.pushed", { count: pushed }));
+    }
+    await addDayNow(question.item, question.day);
+  };
+  const removeDayNow = useCallback(
+    async (item: WeekPlanItem, day: string) => {
+      if (await removeDay(item.id, day)) toast(t("toast.dayRemoved", { day: dayLabel(day) }));
+    },
+    [removeDay, t, dayLabel],
+  );
+  // A day with something written on it is not taken off on one click: what was
+  // logged goes with it. An empty day goes at once.
+  const askRemoveDay = useCallback(
+    (item: WeekPlanItem, day: string) => {
+      // The live task: what was just typed on that day counts too.
+      const entry = entryOn(items.find((candidate) => candidate.id === item.id) ?? item, day);
+      if (entry && dayHasRecord(entry)) setPendingRemoveDay({ item, day });
+      else void removeDayNow(item, day);
+    },
+    [items, removeDayNow],
+  );
+
+  // ---- Create, change, delete ----
+
+  const deleteNow = async (item: WeekPlanItem) => {
+    if (form?.mode === "edit" && form.item.id === item.id) setForm(null);
+    if (await removeItem(item.id)) toast.success(t("toast.deleted", { task: item.title }));
+  };
+  // A task with something logged on it is not deleted on one tap.
+  const askDelete = useCallback(
+    (item: WeekPlanItem) => {
+      const logged = item.status !== "unrated" || totalActual(item) !== null || item.entries.length > 1;
+      if (logged) setPendingDelete(item);
+      else {
+        setForm((current) => (current?.mode === "edit" && current.item.id === item.id ? null : current));
+        void removeItem(item.id).then((ok) => ok && toast.success(t("toast.deleted", { task: item.title })));
+      }
+    },
+    [removeItem, t],
+  );
+  const submitForm = async (target: TaskFormTarget, payload: CreateWeekPlanItemPayload): Promise<boolean> => {
+    if (target.mode === "create") {
+      const created = await addItem(payload);
+      if (created) toast.success(t("toast.added", { task: created.title }));
+      return created !== null;
+    }
+    // The kind of a task does not change once it exists.
+    const changes: Omit<CreateWeekPlanItemPayload, "kind"> = { ...payload };
+    delete (changes as CreateWeekPlanItemPayload).kind;
+    const saved = await saveItem(target.item.id, changes);
+    if (saved) toast.success(t("toast.saved", { task: saved.title }));
+    return saved !== null;
+  };
+  const openForm = useCallback(
+    (id: string) => {
+      const item = items.find((candidate) => candidate.id === id);
+      if (item) setForm({ mode: "edit", item });
+    },
+    [items],
+  );
 
   const context = useMemo<WeekPlanContextValue>(
     () => ({
@@ -124,22 +200,17 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       weekStart,
       weekNumber,
       days,
-      byDay,
-      carriedFromWeek: (item) => {
-        const source = item.carried_from ? itemsById.get(item.carried_from) : undefined;
-        return source ? isoWeekNumber(source.date) : null;
-      },
-      movedToWeek: (item) => {
-        const target = carried.get(item.id);
-        return target ? isoWeekNumber(target.date) : null;
-      },
+      siteTasks,
+      ownerTasks,
       attendance: data.attendance,
       workersById: data.workersById,
       editItem,
-      commitItem,
-      addItem,
-      removeItem,
-      openSheet: setSheetId,
+      logEntry,
+      commit,
+      openForm,
+      addDay: askAddDay,
+      removeDay: askRemoveDay,
+      deleteItem: askDelete,
     }),
     [
       today,
@@ -147,115 +218,29 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       weekStart,
       weekNumber,
       days,
-      byDay,
-      itemsById,
-      carried,
+      siteTasks,
+      ownerTasks,
       data.attendance,
       data.workersById,
       editItem,
-      commitItem,
-      addItem,
-      removeItem,
-      setSheetId,
+      logEntry,
+      commit,
+      openForm,
+      askAddDay,
+      askRemoveDay,
+      askDelete,
     ],
   );
 
-  const dayLabel = (day: string) => `${t(`dow.long.${dowKey(day)}`)} ${formatDayMonth(day)}`;
-  const scrollToTop = () => requestAnimationFrame(() => rootRef.current?.scrollIntoView({ block: "start" }));
-
-  // ---- Week and view ----
+  // ---- Week ----
 
   const goToWeek = (week: string) => {
-    // What was typed in the week being left is saved before its lines go away.
+    // What was typed in the week being left is saved before its cards go away.
     void data.flush();
-    setSheetId(null);
+    setForm(null);
     setPrintVariant(null);
+    setPendingRemoveDay(null);
     setWeekStart(week);
-  };
-
-  // ---- Days: open / close, quick entry ----
-
-  const isOpen = (day: string) => {
-    if (day in openDays) return openDays[day];
-    if (wide) return true;
-    // On a phone this week shows today open and the rest closed; another week shows all.
-    return weekStart !== thisWeek || day === today;
-  };
-  const toggleAll = (open: boolean, skip: string | null) => {
-    setOpenDays((prev) => ({ ...prev, ...Object.fromEntries(days.filter((day) => day !== skip).map((day) => [day, open])) }));
-  };
-  const goToDay = (day: string) => {
-    setOpenDays((prev) => ({ ...prev, [day]: true }));
-    requestAnimationFrame(() =>
-      document.getElementById(`wp-day-${day}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
-  };
-  const toggleEdit = (day: string) => {
-    const editing = !editingDays[day];
-    setEditingDays((prev) => ({ ...prev, [day]: editing }));
-    setOpenDays((prev) => ({ ...prev, [day]: true }));
-    if (!editing) void data.flush().then(() => toast.success(t("day.saved", { day: dayLabel(day) })));
-  };
-
-  // ---- Carry unfinished jobs over (only the ticked ones, only when asked) ----
-
-  const toggleCarry = (id: string, selected: boolean) => {
-    setCarryExcluded((prev) => {
-      const next = new Set(prev);
-      if (selected) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-  const carry = async (sources: WeekPlanItem[], targetWeek: string) => {
-    const picked = sources.filter((item) => !carryExcluded.has(item.id));
-    if (picked.length === 0 || carrying) return;
-    setCarrying(true);
-    const count = await data.carryItems(picked, targetWeek);
-    setCarrying(false);
-    if (count === 0) return;
-    const day = dayLabel(targetWeek);
-    const week = isoWeekNumber(targetWeek);
-    if (targetWeek === weekStart) {
-      toast.success(t("toast.carriedHere", { count, day }));
-      return;
-    }
-    toast.success(t("toast.carriedNext", { count, day, week }), {
-      duration: 6000,
-      action: {
-        label: t("toast.viewWeek", { week }),
-        onClick: () => {
-          goToWeek(targetWeek);
-          setView("plan");
-          scrollToTop();
-        },
-      },
-    });
-  };
-
-  // ---- Planning ----
-
-  const duplicate = async (item: WeekPlanItem) => {
-    const next = days[days.indexOf(item.date) + 1];
-    if (!next) {
-      toast(t("toast.lastDay"));
-      return;
-    }
-    const created = await addItem({ date: next, planned: item.planned, unplanned: item.unplanned, worker_ids: item.worker_ids });
-    if (created) toast.success(t("toast.repeated", { day: dayLabel(next) }));
-  };
-  const deleteNow = async (item: WeekPlanItem) => {
-    if (sheetId === item.id) setSheetId(null);
-    if (await removeItem(item.id)) toast.success(t("toast.deleted", { task: plannedLabel(item) }));
-  };
-  // A job with something logged on it is not deleted on one tap.
-  const askDelete = (item: WeekPlanItem) => {
-    if (item.status !== "planned" || item.actual) setPendingDelete(item);
-    else void deleteNow(item);
-  };
-  const savePlan = async () => {
-    await data.flush();
-    toast.success(t("toast.planSaved", { week: weekNumber }));
   };
   const changeSunday = (on: boolean) => {
     const next = { ...sundayPrefs, [weekStart]: on };
@@ -278,24 +263,35 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
     window.print();
   };
 
-  const sheetItem = sheetId ? (itemsById.get(sheetId) ?? null) : null;
+  // What the two confirmations say will be lost.
+  const removeDayEntry = pendingRemoveDay
+    ? entryOn(items.find((item) => item.id === pendingRemoveDay.item.id) ?? pendingRemoveDay.item, pendingRemoveDay.day)
+    : undefined;
+  const removeDayDescription = !pendingRemoveDay
+    ? undefined
+    : removeDayEntry && removeDayEntry.qty_actual !== null
+      ? t("task.removeDayConfirmQty", {
+          task: pendingRemoveDay.item.title,
+          qty: qtyLabel(removeDayEntry.qty_actual, null, pendingRemoveDay.item.unit),
+        })
+      : t("task.removeDayConfirmNote", { task: pendingRemoveDay.item.title });
+  const deleteTotal = pendingDelete ? totalActual(pendingDelete) : null;
+  const deleteDescription = !pendingDelete
+    ? undefined
+    : deleteTotal !== null && deleteTotal > 0
+      ? `${pendingDelete.title} · ${t("form.confirmDeleteQty", { qty: qtyLabel(deleteTotal, null, pendingDelete.unit) })}`
+      : pendingDelete.title;
 
   return (
     <WeekPlanProvider value={context}>
-      <Tabs
-        ref={rootRef}
-        value={shownView}
-        onValueChange={(next) => setView(next as WeekPlanView)}
-        className={styles.scope}
-        data-testid="week-plan"
-      >
+      <Tabs value={view} onValueChange={(next) => setView(next as WeekPlanView)} className={styles.scope} data-testid="week-plan">
         <WeekToolbar
           isThisWeek={weekStart === thisWeek}
           onShiftWeek={(direction) => goToWeek(addDaysToDayKey(weekStart, 7 * direction))}
           onThisWeek={() => goToWeek(thisWeek)}
           onPrint={print}
         />
-        <TabsContent value={shownView} className={styles.view}>
+        <TabsContent value={view} className={styles.view}>
           {data.status === "loading" ? (
             <div className="folio-card flex items-center justify-center p-12" data-testid="wp-loading">
               <Loader2 size={20} className="animate-spin" style={{ color: "var(--muted)" }} />
@@ -309,51 +305,13 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
                 data-testid="week-plan-load-failed"
               />
             </div>
-          ) : shownView === "track" ? (
-            <TrackView
-              wide={wide}
-              isOpen={isOpen}
-              isEditing={(day) => Boolean(editingDays[day])}
-              onToggleDay={(day) => setOpenDays((prev) => ({ ...prev, [day]: !isOpen(day) }))}
-              onToggleAll={toggleAll}
-              onToggleEdit={toggleEdit}
-              onGoToDay={goToDay}
-              unfinished={unfinished}
-              movedCount={movedCount}
-              carryExcluded={carryExcluded}
-              onCarryToggle={toggleCarry}
-              onCarry={() => void carry(unfinished, nextWeek)}
-              carrying={carrying}
-              nextWeek={{
-                weekStart: nextWeek,
-                weekNumber: isoWeekNumber(nextWeek),
-                days: nextDays,
-                planned: nextDays.reduce((sum, day) => sum + nextPlanned[day].length, 0),
-              }}
-              onPlanNextWeek={() => {
-                goToWeek(nextWeek);
-                setView("plan");
-                scrollToTop();
-              }}
-              onEditPlan={() => {
-                setView("plan");
-                scrollToTop();
-              }}
-            />
-          ) : shownView === "plan" ? (
-            <PlanView
+          ) : view === "board" ? (
+            <BoardView
               saving={data.saving}
-              onSave={() => void savePlan()}
               sunday={sunday}
               onSundayChange={changeSunday}
-              previousUnfinished={previousUnfinished}
-              previousWeekNumber={isoWeekNumber(previousWeek)}
-              carryExcluded={carryExcluded}
-              onCarryToggle={toggleCarry}
-              onCarry={() => void carry(previousUnfinished, weekStart)}
-              carrying={carrying}
-              onDuplicate={(item) => void duplicate(item)}
-              onDelete={askDelete}
+              onNewTask={() => setForm({ mode: "create", kind: "site", day: days.includes(today) ? today : days[0] })}
+              onAddOwnerTask={addItem}
             />
           ) : (
             <PrintView {...sheet} onVariantChange={setPrintVariant} onPrint={print} />
@@ -361,15 +319,34 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
         </TabsContent>
       </Tabs>
 
-      <ItemSheet item={sheetItem} roster={data.roster} onClose={() => setSheetId(null)} onDelete={askDelete} />
+      <TaskSheet
+        target={form}
+        roster={data.roster}
+        groups={groups}
+        onClose={() => setForm(null)}
+        onSubmit={submitForm}
+        onDelete={askDelete}
+      />
+      <AddDayDialog question={addDayQuestion} onAnswer={(q, choice) => void answerAddDay(q, choice)} onCancel={() => setAddDayQuestion(null)} />
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
-        title={t("sheet.confirmDelete")}
-        description={pendingDelete ? plannedLabel(pendingDelete) : undefined}
+        title={t("form.confirmDelete")}
+        description={deleteDescription}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) void deleteNow(pendingDelete);
           setPendingDelete(null);
+        }}
+      />
+      <ConfirmDeleteDialog
+        open={pendingRemoveDay !== null}
+        title={pendingRemoveDay ? t("task.removeDayConfirmTitle", { day: dayLabel(pendingRemoveDay.day) }) : ""}
+        description={removeDayDescription}
+        confirmLabel={t("task.removeDayConfirm")}
+        onCancel={() => setPendingRemoveDay(null)}
+        onConfirm={() => {
+          if (pendingRemoveDay) void removeDayNow(pendingRemoveDay.item, pendingRemoveDay.day);
+          setPendingRemoveDay(null);
         }}
       />
       {data.status === "ready" && <PrintRoot {...sheet} />}

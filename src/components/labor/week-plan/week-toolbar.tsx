@@ -2,7 +2,7 @@
 
 /**
  * Week toolbar: previous / next week, "Tuần N" with its dates, back to this
- * week, the view switch (Theo dõi | Lập kế hoạch | Xem để in) and Print.
+ * week, the view switch (Kế hoạch | Xem để in) and Print.
  * It is the TabsList of the tab's <Tabs>.
  */
 
@@ -16,7 +16,7 @@ import { formatDayRange } from "@/lib/utils/formatters";
 import { useWeekPlanContext } from "./week-plan-context";
 import styles from "./week-plan.module.css";
 
-export type WeekPlanView = "track" | "plan" | "print";
+export type WeekPlanView = "board" | "print";
 
 interface WeekToolbarProps {
   isThisWeek: boolean;
@@ -73,14 +73,9 @@ export function WeekToolbar({ isThisWeek, onShiftWeek, onThisWeek, onPrint }: We
           </span>
         )}
         <TabsList className={styles.modeTabs} aria-label={t("viewMode.aria")}>
-          <TabsTrigger value="track" className={styles.modeTab}>
-            {t("viewMode.track")}
+          <TabsTrigger value="board" className={styles.modeTab}>
+            {t("viewMode.board")}
           </TabsTrigger>
-          {canEdit && (
-            <TabsTrigger value="plan" className={styles.modeTab}>
-              {t("viewMode.plan")}
-            </TabsTrigger>
-          )}
           <TabsTrigger value="print" className={styles.modeTab}>
             {t("viewMode.print")}
           </TabsTrigger>

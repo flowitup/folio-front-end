@@ -6,9 +6,9 @@
  * not done, and never counts in the site's quantities.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,14 +19,19 @@ import { useWeekPlanContext } from "./week-plan-context";
 import styles from "./week-plan.module.css";
 
 interface OwnerRowProps {
+  /** One line that opens on press (under the week's grid), instead of the whole box. */
+  compact?: boolean;
   onAdd: (payload: CreateWeekPlanItemPayload) => Promise<WeekPlanItem | null>;
 }
 
-export function OwnerRow({ onAdd }: OwnerRowProps) {
+export function OwnerRow({ onAdd, compact = false }: OwnerRowProps) {
   const t = useTranslations("labor.weekPlan");
   const { today, canEdit, days, ownerTasks, editItem, deleteItem } = useWeekPlanContext();
   const [title, setTitle] = useState("");
   const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const bodyId = useId();
+  const open = !compact || expanded;
   const day = pickedDay && days.includes(pickedDay) ? pickedDay : days.includes(today) ? today : days[0];
   const done = ownerTasks.filter((item) => item.status === "achieved").length;
 
@@ -42,18 +47,49 @@ export function OwnerRow({ onAdd }: OwnerRowProps) {
   }
 
   return (
-    <section className={cn("folio-card", styles.owner)} aria-label={t("owner.title")} data-testid="wp-owner">
-      <div className={styles.ownerH}>
-        <div>
+    <section className={cn("folio-card", styles.owner, compact && styles.ownerCompact)} data-open={open || undefined} aria-label={t("owner.title")} data-testid="wp-owner">
+      {compact ? (
+        <button
+          type="button"
+          className={styles.ownerToggle}
+          aria-expanded={expanded}
+          aria-controls={bodyId}
+          onClick={() => setExpanded(!expanded)}
+          data-testid="wp-owner-toggle"
+        >
           <h2>{t("owner.title")}</h2>
-          <p className={styles.hint}>{t("owner.hint")}</p>
-        </div>
-        {ownerTasks.length > 0 && (
+          {ownerTasks.length > 0 && (
           <span className={cn("stamp", styles.stamp, done === ownerTasks.length ? "positive" : styles.stampMuted)}>
             {t("owner.count", { done, total: ownerTasks.length })}
           </span>
         )}
-      </div>
+          {!expanded && (
+            <span className={styles.ownerPeek}>
+              {ownerTasks.length > 0
+                ? ownerTasks
+                    .filter((item) => item.status !== "achieved")
+                    .map((item) => item.title)
+                    .join(" · ")
+                : t("owner.empty")}
+            </span>
+          )}
+          <ChevronDown size={16} aria-hidden className={styles.chev} />
+        </button>
+      ) : (
+        <div className={styles.ownerH}>
+          <div>
+            <h2>{t("owner.title")}</h2>
+            <p className={styles.hint}>{t("owner.hint")}</p>
+          </div>
+          {ownerTasks.length > 0 && (
+          <span className={cn("stamp", styles.stamp, done === ownerTasks.length ? "positive" : styles.stampMuted)}>
+            {t("owner.count", { done, total: ownerTasks.length })}
+          </span>
+        )}
+        </div>
+      )}
+      <div id={bodyId} className={styles.ownerBody} hidden={!open}>
+      {compact && <p className={styles.hint}>{t("owner.hint")}</p>}
       {ownerTasks.length > 0 ? (
         <ul className={styles.ownerList}>
           {ownerTasks.map((item) => {
@@ -142,6 +178,7 @@ export function OwnerRow({ onAdd }: OwnerRowProps) {
           </Button>
         </form>
       )}
+      </div>
     </section>
   );
 }

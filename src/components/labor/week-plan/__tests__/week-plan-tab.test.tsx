@@ -4,7 +4,7 @@
  * member can only read.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import vi_messages from "@/messages/vi.json";
@@ -135,8 +135,10 @@ function card(id: string): HTMLElement {
   return document.querySelector(`[data-task="${id}"]`) as HTMLElement;
 }
 
+/** Waits for the list of cards (below 1024 px) and opens every card, like a user pressing each one. */
 async function ready() {
   await waitFor(() => expect(card("t-doors")).not.toBeNull());
+  document.querySelectorAll<HTMLElement>('[data-testid^="wp-toggle-"][aria-expanded="false"]').forEach((toggle) => fireEvent.click(toggle));
 }
 
 describe("WeekPlanTab", () => {
@@ -693,6 +695,221 @@ describe("WeekPlanTab", () => {
       await ready();
       expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
       expect(screen.getByTestId("wp-count-achieved")).toHaveAttribute("aria-pressed", "false");
+    });
+  });
+  describe("the list of cards (below 1024 px)", () => {
+    it("keeps every card closed until it is pressed: name, progress, late label and rating only", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await waitFor(() => expect(card("t-doors")).not.toBeNull());
+
+      const doors = card("t-doors");
+      const toggle = within(doors).getByRole("button", { name: "Lắp cửa tầng 1" });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(within(doors).getByTestId("wp-progress")).toHaveTextContent("3/5 cửa");
+      expect(within(doors).getByTestId("wp-delay")).toHaveTextContent("Trễ so với dự tính");
+      expect(within(doors).getByText("Chưa chấm")).toBeInTheDocument();
+      expect(within(doors).queryByRole("textbox")).not.toBeInTheDocument();
+      expect(within(doors).queryByRole("button", { name: "Đạt yêu cầu" })).not.toBeInTheDocument();
+      expect(screen.queryByTestId("wp-gantt")).not.toBeInTheDocument();
+
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(within(doors).getAllByRole("textbox").length).toBeGreaterThanOrEqual(3);
+      expect(within(doors).getByRole("button", { name: "Đạt yêu cầu" })).toBeInTheDocument();
+      expect(within(doors).getByRole("button", { name: "Sửa việc: Lắp cửa tầng 1" })).toBeInTheDocument();
+      expect(within(doors).getByRole("button", { name: "Xóa việc: Lắp cửa tầng 1" })).toBeInTheDocument();
+      // The other cards stay as they were.
+      expect(within(card("t-paint")).queryByRole("textbox")).not.toBeInTheDocument();
+
+      fireEvent.click(toggle);
+      expect(within(doors).queryByRole("textbox")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("the week as a grid (from 1024 px)", () => {
+    const row = (id: string) => screen.getByTestId(`wp-row-${id}`);
+    const bar = (id: string) => screen.getByTestId(`wp-bar-${id}`);
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn((query: string) => ({
+          matches: query === "(min-width: 1024px)",
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function grid() {
+      await screen.findByTestId("wp-gantt");
+    }
+
+    it("shows one row per task with its bar over its days, the quantity, the star and the late mark", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await grid();
+
+      expect([...document.querySelectorAll("[data-task]")].map((element) => element.getAttribute("data-task"))).toEqual([
+        "t-doors",
+        "t-paint",
+        "t-vmc",
+      ]);
+      // No card, and nothing to type until a row is opened.
+      expect(document.querySelector("article[data-task]")).toBeNull();
+      expect(screen.queryByTestId("wp-detail")).not.toBeInTheDocument();
+
+      // Monday to Wednesday: columns 1 to 3, filled to 3/5.
+      expect(bar("t-doors")).toHaveAttribute("data-start", "1");
+      expect(bar("t-doors")).toHaveAttribute("data-end", "3");
+      expect(bar("t-doors")).toHaveStyle({ gridColumn: "1 / 4" });
+      expect(bar("t-doors")).toHaveTextContent("3/5 cửa");
+      expect(within(bar("t-doors")).getByTestId("wp-bar-fill")).toHaveStyle({ width: "60%" });
+      expect(within(bar("t-doors")).getByTestId("wp-delay-mark")).toHaveAttribute(
+        "title",
+        "Trễ so với dự tính: thứ 4 mới 3/5 cửa, thiếu vật tư",
+      );
+      // Over plan: a full bar and the star.
+      expect(bar("t-paint")).toHaveStyle({ gridColumn: "1 / 3" });
+      expect(within(bar("t-paint")).getByTestId("wp-bar-fill")).toHaveStyle({ width: "100%" });
+      expect(bar("t-paint").querySelector("svg")).not.toBeNull();
+      expect(within(bar("t-paint")).queryByTestId("wp-delay-mark")).not.toBeInTheDocument();
+      // One day, on Thursday.
+      expect(bar("t-vmc")).toHaveStyle({ gridColumn: "4 / 5" });
+
+      // The row says it all to a screen reader, and carries the rating.
+      expect(row("t-doors")).toHaveAccessibleName(
+        "Lắp cửa tầng 1, Cửa, 3/5 cửa, từ Thứ 2 14/12 đến Thứ 4 16/12, Trễ so với dự tính: thứ 4 mới 3/5 cửa, thiếu vật tư, Chưa chấm",
+      );
+      expect(row("t-paint")).toHaveAccessibleName(expect.stringContaining("Vượt kế hoạch, Đạt yêu cầu"));
+      expect(within(row("t-paint")).getByText("Đạt yêu cầu")).toBeInTheDocument();
+    });
+
+    it("leaves a bar open where the task began before the week or goes on after it", async () => {
+      current = [
+        ...current,
+        task({ id: "t-long", title: "Trát tường", entries: entries(["2026-12-12"], [MON], ["2026-12-19"], ["2026-12-21"]) }),
+      ];
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await grid();
+
+      expect(bar("t-long")).toHaveStyle({ gridColumn: "1 / 7" });
+      expect(bar("t-long")).toHaveAttribute("data-open-start");
+      expect(bar("t-long")).toHaveAttribute("data-open-end");
+      expect(row("t-long")).toHaveAccessibleName(expect.stringContaining("Bắt đầu từ 12/12, Còn tiếp đến 21/12"));
+      expect(bar("t-doors")).not.toHaveAttribute("data-open-start");
+      expect(bar("t-doors")).not.toHaveAttribute("data-open-end");
+    });
+
+    it("opens a row on everything that is typed on the task, one row at a time", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await grid();
+
+      expect(row("t-doors")).toHaveAttribute("aria-expanded", "false");
+      fireEvent.click(row("t-doors"));
+      expect(row("t-doors")).toHaveAttribute("aria-expanded", "true");
+      const detail = screen.getByTestId("wp-detail");
+      expect(detail).toHaveAccessibleName("Chi tiết việc: Lắp cửa tầng 1");
+      expect(within(detail).getByTestId("wp-delay")).toHaveTextContent("Trễ so với dự tính: thứ 4 mới 3/5 cửa, thiếu vật tư");
+      expect(within(detail).getByRole("button", { name: "Sửa việc: Lắp cửa tầng 1" })).toBeInTheDocument();
+      expect(within(detail).getByRole("button", { name: "Xóa việc: Lắp cửa tầng 1" })).toBeInTheDocument();
+      expect(within(detail).getByRole("button", { name: "Thêm ngày cho việc: Lắp cửa tầng 1" })).toBeInTheDocument();
+      for (const rating of ["Đạt yêu cầu", "Tạm được", "Chưa đạt", "Không làm"]) {
+        expect(within(detail).getByRole("button", { name: rating })).toBeInTheDocument();
+      }
+
+      // A day's quantity is typed there and saved; the bar follows at once.
+      const wednesday = within(detail).getByRole("textbox", { name: "Số lượng Thứ 4: Lắp cửa tầng 1" });
+      fireEvent.change(wednesday, { target: { value: "2" } });
+      fireEvent.blur(wednesday);
+      await waitFor(() => expect(api.putWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", TODAY, { qty_actual: 2 }));
+      expect(bar("t-doors")).toHaveTextContent("5/5 cửa");
+
+      // A rating that needs a reason is saved only with one.
+      fireEvent.click(within(detail).getByRole("button", { name: "Chưa đạt" }));
+      expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
+      fireEvent.click(within(detail).getByRole("button", { name: "Thiếu thợ" }));
+      await waitFor(() =>
+        expect(api.updateWeekPlanItem).toHaveBeenCalledWith("proj-1", "t-doors", { status: "not_achieved", reason_code: "labor" }),
+      );
+
+      // Another row takes its place.
+      fireEvent.click(row("t-vmc"));
+      expect(row("t-doors")).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByTestId("wp-detail")).toHaveAccessibleName("Chi tiết việc: Lắp VMC");
+      // And closes from its own button.
+      fireEvent.click(within(screen.getByTestId("wp-detail")).getByRole("button", { name: "Đóng" }));
+      expect(screen.queryByTestId("wp-detail")).not.toBeInTheDocument();
+    });
+
+    it("keeps the summary on one line, with the same filters", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await grid();
+
+      expect(screen.getByTestId("wp-task-total")).toHaveTextContent("3");
+      expect(screen.getByTestId("wp-count-delayed")).toHaveTextContent("1 việc trễ");
+      expect(screen.getByTestId("wp-count-stars")).toHaveTextContent("1 việc vượt kế hoạch");
+      const units = screen.getAllByTestId("wp-unit-row");
+      expect(units.map((unit) => unit.textContent)).toEqual([
+        expect.stringContaining("cửa: thực tế 3, kế hoạch 5"),
+        expect.stringContaining("m²: thực tế 45,5, kế hoạch 40"),
+      ]);
+      expect(within(screen.getByTestId(`wp-day-totals-${MON}`)).getByText("22 m²")).toBeInTheDocument();
+
+      const shown = () => [...document.querySelectorAll("[data-task]")].map((element) => element.getAttribute("data-task"));
+      fireEvent.click(screen.getByTestId("wp-count-unrated"));
+      expect(shown()).toEqual(["t-doors", "t-vmc"]);
+      expect(screen.getByTestId("wp-filter-count")).toHaveTextContent("2 việc");
+      fireEvent.click(screen.getByTestId("wp-count-delayed"));
+      expect(shown()).toEqual(["t-doors"]);
+      fireEvent.click(screen.getByTestId("wp-filter-clear"));
+      fireEvent.click(units[1]);
+      expect(shown()).toEqual(["t-paint"]);
+      fireEvent.click(screen.getByTestId("wp-filter-clear"));
+
+      // A day is chosen on the grid's header: its tasks stay, the others dim.
+      const thursday = screen.getByTestId("wp-gantt").querySelector(`button[data-day="${THU}"]`) as HTMLElement;
+      fireEvent.click(thursday);
+      expect(thursday).toHaveAttribute("aria-pressed", "true");
+      expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
+      expect(document.querySelector('[data-task="t-vmc"]')).toHaveAttribute("data-hit");
+      expect(document.querySelector('[data-task="t-doors"]')).toHaveAttribute("data-dimmed");
+      // Today is said, not only coloured.
+      expect(screen.getByRole("button", { name: "Thứ 4 16/12, Hôm nay" })).toHaveAttribute("aria-current", "date");
+    });
+
+    it("keeps the owner's tasks on one line that opens", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await grid();
+
+      const owner = screen.getByTestId("wp-owner");
+      const toggle = within(owner).getByTestId("wp-owner-toggle");
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle).toHaveTextContent("1/2 xong");
+      expect(toggle).toHaveTextContent("Đi stock đồ");
+      expect(within(owner).queryByRole("checkbox")).not.toBeInTheDocument();
+
+      fireEvent.click(toggle);
+      const boxes = within(owner).getAllByRole("checkbox");
+      expect(boxes).toHaveLength(2);
+      fireEvent.click(boxes.find((box) => box.textContent?.includes("Đi stock đồ"))!);
+      await waitFor(() => expect(api.updateWeekPlanItem).toHaveBeenCalledWith("proj-1", "o-stock", { status: "achieved" }));
+      expect(within(owner).getByRole("textbox", { name: "Thêm việc của tôi" })).toBeInTheDocument();
+    });
+
+    it("is read only for a member: the row opens, with nothing to change", async () => {
+      renderTab({ canEdit: false, fullView: false });
+      await grid();
+
+      fireEvent.click(row("t-doors"));
+      const detail = screen.getByTestId("wp-detail");
+      expect(within(detail).queryByRole("textbox")).not.toBeInTheDocument();
+      expect(within(detail).queryByRole("button", { name: "Đạt yêu cầu" })).not.toBeInTheDocument();
+      expect(within(detail).queryByRole("button", { name: /Sửa việc/ })).not.toBeInTheDocument();
+      expect(within(detail).queryByRole("button", { name: /Xóa việc/ })).not.toBeInTheDocument();
     });
   });
 });

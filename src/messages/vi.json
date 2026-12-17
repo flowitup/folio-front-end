@@ -1768,7 +1768,15 @@
         "actual": "Thực tế",
         "unitAria": "{unit}: thực tế {actual}, kế hoạch {planned}",
         "noUnit": "(không đơn vị)",
-        "noQuantities": "Tuần này chưa có việc nào ghi khối lượng."
+        "noQuantities": "Tuần này chưa có việc nào ghi khối lượng.",
+        "delayedShort": "{count} việc trễ"
+      },
+      "gantt": {
+        "title": "Bảng tuần: mỗi việc một hàng",
+        "taskCol": "Việc · khối lượng",
+        "range": "từ {from} đến {to}",
+        "gap": "Không làm ngày này",
+        "detailAria": "Chi tiết việc: {task}"
       },
       "days": {
         "title": "Tổng từng ngày",

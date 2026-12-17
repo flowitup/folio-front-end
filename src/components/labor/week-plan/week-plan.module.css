@@ -285,8 +285,10 @@ button.ownerCheck:hover { background: var(--paper); }
 .tcard[data-status="not_achieved"] { border-left: 3px solid var(--negative); }
 .tcard[data-status="skipped"] { border-left: 3px solid var(--line-strong); }
 .tcH { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; }
-.tcTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
-.tcTitle h3 { font-size: calc(16 * var(--u)); font-weight: 600; overflow-wrap: anywhere; min-width: 0; flex: 1 1 160px; line-height: 1.3; }
+.tcTitle { display: flex; align-items: center; gap: 6px 10px; min-width: 0; }
+.tcTitle :global(.stamp) { flex: none; }
+.tcMeta .avs { margin-left: auto; }
+.tcTitle h3 { font-size: calc(16 * var(--u)); font-weight: 600; overflow-wrap: anywhere; min-width: 0; flex: 1 1 0; line-height: 1.3; }
 .tcEdit { margin: -6px -8px -6px 0; }
 .tcMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 /* The days of the week as columns; the task's days are the filled ones, so the card visibly runs over them. */
@@ -365,6 +367,138 @@ button.ownerCheck:hover { background: var(--paper); }
   .dcEmpty { display: none; }
   .dc { grid-column: auto !important; }
 }
+
+/* A card of the list is closed until it is pressed. */
+.tcToggle {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; border: 0; background: transparent; padding: 4px 0; margin: -4px 0;
+  font: inherit; color: inherit; text-align: left; border-radius: 6px; min-height: calc(32 * var(--u));
+}
+.tcToggle span { overflow-wrap: anywhere; min-width: 0; }
+.tcToggle:focus-visible, .ownerToggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chev { flex: none; color: var(--muted); transition: transform var(--transition-base); }
+[data-open] > .tcH .chev, [data-open] > .gRow .chev, .ownerToggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.tcard:not([data-open]) .tcH { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+
+/* "Việc của tôi" as one line that opens (under the week's grid). */
+.ownerBody { display: flex; flex-direction: column; gap: 10px; }
+.ownerBody[hidden] { display: none; }
+.ownerCompact:not([data-open]) { padding-top: 8px; padding-bottom: 8px; }
+.ownerToggle {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; border: 0; background: transparent; padding: 0;
+  font: inherit; color: inherit; text-align: left; border-radius: 8px; min-height: calc(32 * var(--u));
+}
+.ownerToggle h2 { font-family: var(--wp-display); font-size: calc(17 * var(--u)); font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
+.ownerPeek { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13 * var(--u)); color: var(--ink-2); }
+.ownerToggle .chev { margin-left: auto; }
+
+/* ═══ The summary on one line (above the week's grid) ═══ */
+.strip {
+  display: flex; align-items: center; gap: 6px 14px; padding: 8px 14px; min-width: 0; overflow-x: auto; white-space: nowrap;
+  font-size: calc(13 * var(--u)); color: var(--ink-2);
+}
+.strip > * { flex: none; }
+.stripTotal b { font-family: var(--wp-display); font-size: calc(22 * var(--u)); font-weight: 500; color: var(--ink); line-height: 1; letter-spacing: -0.02em; }
+.stripList { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 6px; }
+.stripFlag { padding-left: 12px; border-left: 1px solid var(--line-2); border-radius: 0; margin: 0; }
+.stripFlag.flagBtn { border-radius: 0 8px 8px 0; padding-right: 8px; }
+.stripFlag b { font-weight: 600; color: var(--ink); }
+.stripUnits { flex: 1 1 auto; flex-wrap: wrap; min-width: 0; font-family: var(--font-inter), "Inter", system-ui, sans-serif; }
+.stripUnit {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--card-paper);
+  font-family: inherit; font-size: calc(13 * var(--u)); color: var(--ink-2); min-height: calc(28 * var(--u));
+  transition: box-shadow var(--transition-base), background-color var(--transition-base);
+}
+.stripUnit b { font-weight: 600; color: var(--ink); }
+.stripUnit:hover { background: var(--paper); border-color: var(--line-strong); }
+.stripUnit:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.stripUnit[aria-pressed="true"] { background: var(--paper-2); box-shadow: 0 0 0 2px var(--ink); border-color: var(--ink); font-weight: 600; }
+
+/* ═══ The week as a grid: a row per task, a bar over its days ═══ */
+.gantt { --g-task: minmax(230px, 28%); --g-res: calc(158 * var(--u)); padding: 0; overflow: hidden; }
+.gHead, .gRow, .gFoot { display: grid; grid-template-columns: var(--g-task) minmax(0, 1fr) var(--g-res); align-items: stretch; }
+.gDays { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); min-width: 0; }
+.gHead { background: var(--paper-2); border-bottom: 1px solid var(--line-2); }
+.gHeadCell { display: flex; align-items: center; padding: 6px 12px 6px 14px; font-size: calc(12 * var(--u)); font-weight: 600; color: var(--ink-2); }
+.gDay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 5px 2px; min-width: 0;
+  border: 0; border-left: 1px solid var(--line-2); background: transparent; font-family: inherit; color: var(--ink); line-height: 1.2;
+}
+.gDay b { font-size: calc(13 * var(--u)); font-weight: 600; }
+.gDay span { font-size: calc(11 * var(--u)); color: var(--muted); white-space: nowrap; }
+.gDay:hover { background: var(--paper); }
+.gDay:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* Today: a tint, and a thick rule on top that still shows without colour. */
+.gDayToday { background: var(--accent-tint); box-shadow: inset 0 3px 0 var(--accent); }
+.gDayToday span { color: var(--accent-ink); font-weight: 600; }
+.gDay[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.gRows { list-style: none; margin: 0; padding: 0; }
+.gItem { scroll-margin-top: 16px; }
+.gItem + .gItem { border-top: 1px solid var(--line); }
+.gRow {
+  width: 100%; min-height: calc(42 * var(--u)); padding: 0; border: 0; background: var(--card-paper);
+  font: inherit; color: inherit; text-align: left; transition: opacity var(--transition-base);
+}
+.gRow:hover { background: var(--paper); }
+.gRow:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; position: relative; z-index: 2; }
+.gItem[data-open] > .gRow { background: var(--paper); }
+.gItem[data-dimmed] > .gRow { opacity: 0.45; }
+.gItem[data-dimmed] > .gRow:hover, .gItem[data-dimmed] > .gRow:focus-visible { opacity: 1; }
+.gTask { display: flex; align-items: center; gap: 8px; padding: 3px 8px 3px 14px; min-width: 0; }
+.gDot { width: 10px; height: 10px; border-radius: 3px; background: var(--g); flex: none; }
+.gName { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.gName b { font-size: calc(13.5 * var(--u)); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gSub { font-size: calc(11.5 * var(--u)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gTask .av { width: calc(22 * var(--u)); height: calc(22 * var(--u)); font-size: calc(10.5 * var(--u)); }
+.gCell { grid-row: 1; border-left: 1px solid var(--line); }
+.gCellToday { background: color-mix(in srgb, var(--accent-tint) 55%, transparent); }
+.gCellHit { box-shadow: inset 2px 0 0 var(--ink), inset -2px 0 0 var(--ink); }
+/* The bar: an outline in ink, filled from the left by what is done. The figures sit on a paper label, so they read on any fill and in black and white. */
+.gBar {
+  grid-row: 1; align-self: center; position: relative; z-index: 1; display: flex; align-items: center; gap: 3px; min-width: 0;
+  height: calc(24 * var(--u)); margin: 0 5px; padding: 0 3px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card-paper); overflow: hidden;
+}
+.gFill { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--g) 62%, var(--ink)); }
+.gBarOver .gFill { background: var(--positive); }
+/* No planned quantity: nothing to fill, the bar is hatched. */
+.gBarNoPlan { background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--line-2) 5px 6.5px); }
+/* A day inside the bar on which the task does not run. */
+.gGap {
+  position: absolute; top: 0; bottom: 0; background-color: var(--card-paper);
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--line-strong) 4px 5px);
+  border-left: 1px dashed var(--ink-2); border-right: 1px dashed var(--ink-2);
+}
+.gLabel {
+  position: relative; display: inline-flex; align-items: center; gap: 3px; height: calc(18 * var(--u)); padding: 0 7px; border-radius: 999px; flex: 0 1 auto; min-width: 0;
+  background: var(--card-paper); font-size: calc(12 * var(--u)); font-weight: 600; white-space: nowrap; overflow: hidden;
+}
+.gBarEnd { position: relative; display: inline-flex; align-items: center; gap: 3px; margin-left: auto; flex: none; }
+/* The figures sit at the right end, so the fill shows from the left. */
+.gLabel { margin-left: auto; }
+.gLabel + .gBarEnd { margin-left: 0; }
+.gLate, .gOpen {
+  display: inline-flex; align-items: center; justify-content: center; width: calc(18 * var(--u)); height: calc(18 * var(--u)); border-radius: 999px; flex: none; position: relative;
+}
+.gLate { background: var(--warning-tint); color: var(--warning-ink); border: 1px solid var(--warning); }
+.gOpen { background: var(--card-paper); color: var(--ink); }
+/* The task began before the week, or goes on after it: that end is cut square and dashed. */
+.gBar[data-open-start] { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-style: dashed; }
+.gBar[data-open-end] { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-style: dashed; }
+.gRes { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 10px; border-left: 1px solid var(--line); min-width: 0; }
+.gFoot { border-top: 1px solid var(--line-2); background: var(--paper); }
+.gTot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 4px; min-width: 0;
+  border-left: 1px solid var(--line); font-size: calc(12 * var(--u)); line-height: 1.25; text-align: center;
+}
+.gTotQty { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.gTotQty b { font-weight: 600; white-space: nowrap; }
+.gTotAtt { display: inline-flex; align-items: center; gap: 3px; font-size: calc(11 * var(--u)); color: var(--muted); }
+/* The open row: everything that is typed on the task. */
+.gPanel { border-top: 1px solid var(--line-2); border-left: 4px solid var(--ink); background: var(--card-paper); }
+.gPanelH { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px 10px 20px; }
+.gPanelH h3 { font-size: calc(16 * var(--u)); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.gPanelActions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.gPanelLate { padding: 0 20px 10px; display: flex; }
 
 /* ═══ Task form panel: slides from the bottom on a phone, from the right on a desktop ═══ */
 .scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); backdrop-filter: blur(2px); }

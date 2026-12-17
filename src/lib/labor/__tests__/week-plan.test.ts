@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  barGeometry,
   NO_WEEK_FILTER,
   applyWeekFilter,
   dayHasRecord,
@@ -493,5 +494,53 @@ describe("clicking the week's summary", () => {
     expect(JSON.stringify(all)).toBe(before);
     expect(filter).toEqual({ ...NO_WEEK_FILTER, rating: "achieved" });
     expect(NO_WEEK_FILTER).toEqual({ rating: null, late: false, unit: null, day: null });
+  });
+});
+
+describe("the week as a grid: where a task's bar sits", () => {
+  it("runs from the task's first to its last day, in columns counted from 1", () => {
+    expect(barGeometry(task({ entries: entries([TUE], [WED], [THU]) }), WEEK)).toEqual({
+      start: 2,
+      end: 4,
+      openStart: false,
+      openEnd: false,
+      gaps: [],
+    });
+  });
+
+  it("is one column wide for a task of one day", () => {
+    expect(barGeometry(task({ entries: entries([SAT]) }), WEEK)).toMatchObject({ start: 6, end: 6 });
+  });
+
+  it("is cut at the week's edges, and stays open where the task goes on", () => {
+    // Began the Friday before, ends on Tuesday.
+    const before = barGeometry(task({ entries: entries(["2026-12-11"], ["2026-12-12"], [MON], [TUE]) }), WEEK);
+    expect(before).toMatchObject({ start: 1, end: 2, openStart: true, openEnd: false });
+    // Starts on Friday, goes on the next week.
+    const after = barGeometry(task({ entries: entries([FRI], [SAT], ["2026-12-21"]) }), WEEK);
+    expect(after).toMatchObject({ start: 5, end: 6, openStart: false, openEnd: true });
+    // Covers more than the whole week.
+    const both = barGeometry(task({ entries: entries(["2026-12-12"], [MON], [WED], [SAT], ["2026-12-21"]) }), WEEK);
+    expect(both).toMatchObject({ start: 1, end: 6, openStart: true, openEnd: true });
+  });
+
+  it("is open on the right when the task has a Sunday that is not shown", () => {
+    const sunday = "2026-12-20";
+    const item = task({ entries: entries([SAT], [sunday]) });
+    expect(barGeometry(item, WEEK)).toMatchObject({ start: 6, end: 6, openEnd: true });
+    expect(barGeometry(item, [...WEEK, sunday])).toMatchObject({ start: 6, end: 7, openEnd: false });
+  });
+
+  it("names the columns the task skips inside the bar", () => {
+    expect(barGeometry(task({ entries: entries([MON], [TUE], [FRI]) }), WEEK)?.gaps).toEqual([3, 4]);
+  });
+
+  it("does not depend on the order of the entries", () => {
+    expect(barGeometry(task({ entries: entries([THU], [MON]) }), WEEK)).toMatchObject({ start: 1, end: 4, gaps: [2, 3] });
+  });
+
+  it("is null when the task has no day among those shown", () => {
+    expect(barGeometry(task({ entries: entries(["2026-12-21"]) }), WEEK)).toBeNull();
+    expect(barGeometry(task({ entries: entries([MON]) }), [])).toBeNull();
   });
 });

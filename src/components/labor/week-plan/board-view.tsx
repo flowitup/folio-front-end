@@ -1,16 +1,17 @@
 "use client";
 
 /**
- * The week's board: the summary (ratings, late tasks, planned against done
- * per unit, one tile per day), the row of the owner's own tasks, then one
- * card per task of the crew, each running over its days.
+ * The week's board. From 1024 px: the summary on one line, the week as a grid
+ * (one row per task, a bar over its days) and the owner's own tasks as a line
+ * that opens. Below: the full summary, the owner's row, then one card per
+ * task, closed until it is pressed.
  *
  * What is clicked in the summary narrows the list of cards (a rating, the
  * late tasks, a unit) or points at a day's tasks; a bar above the list says
  * how many tasks are left and takes the choice off.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Info, Plus, X } from "lucide-react";
 
@@ -19,11 +20,13 @@ import { Button } from "@/components/ui/button";
 import { formatDayMonth } from "@/lib/utils/formatters";
 import { applyWeekFilter, isWeekFilterActive, unitKey, weekRel } from "@/lib/labor/week-plan";
 import type { CreateWeekPlanItemPayload, WeekPlanItem } from "@/types/labor-week-plan";
+import { GanttView } from "./gantt-view";
 import { OwnerRow } from "./owner-row";
 import { dowKey } from "./parts";
 import { TaskCard } from "./task-card";
+import { useIsDesktop } from "./use-is-desktop";
 import { useWeekPlanContext } from "./week-plan-context";
-import { WeekSummary } from "./week-summary";
+import { SummaryStrip, UnitChips, WeekSummary } from "./week-summary";
 import styles from "./week-plan.module.css";
 
 interface BoardViewProps {
@@ -41,6 +44,11 @@ export function BoardView({ saving, sunday, onSundayChange, onNewTask, onAddOwne
   const future = weekRel(days, today) === "future";
   const filtering = isWeekFilterActive(filter);
   const { shown, dimmed, count, firstOnDay } = applyWeekFilter(siteTasks, filter, today);
+  const desktop = useIsDesktop();
+  // The tasks that are open: one row at a time in the grid, any number of cards in the list.
+  const [open, setOpen] = useState<string[]>([]);
+  const toggleOpen = (id: string) =>
+    setOpen((current) => (current.includes(id) ? current.filter((other) => other !== id) : desktop ? [id] : [...current, id]));
 
   // A day was chosen in the summary: bring its first task into view.
   const list = useRef<HTMLElement>(null);
@@ -66,8 +74,8 @@ export function BoardView({ saving, sunday, onSundayChange, onNewTask, onAddOwne
 
   return (
     <>
-      <WeekSummary />
-      <OwnerRow onAdd={onAddOwnerTask} />
+      {desktop ? <SummaryStrip /> : <WeekSummary />}
+      {!desktop && <OwnerRow onAdd={onAddOwnerTask} />}
       <section ref={list} className={styles.tasks} aria-label={t("task.sectionTitle")}>
         <div className={styles.listbar}>
           <h2>
@@ -85,6 +93,7 @@ export function BoardView({ saving, sunday, onSundayChange, onNewTask, onAddOwne
               </span>
             )}
           </h2>
+          {desktop && <UnitChips />}
           {canEdit && (
             <div className={styles.listActions}>
               <label className={styles.switch}>
@@ -128,9 +137,20 @@ export function BoardView({ saving, sunday, onSundayChange, onNewTask, onAddOwne
           </div>
         )}
         {siteTasks.length > 0 ? (
-          shown.map((item) => (
-            <TaskCard key={item.id} item={item} hitDay={filter.day} dimmed={dimmed.includes(item.id)} />
-          ))
+          desktop ? (
+            <GanttView tasks={shown} dimmed={dimmed} openId={open.find((id) => shown.some((item) => item.id === id)) ?? null} onToggle={toggleOpen} />
+          ) : (
+            shown.map((item) => (
+              <TaskCard
+                key={item.id}
+                item={item}
+                open={open.includes(item.id)}
+                onToggle={() => toggleOpen(item.id)}
+                hitDay={filter.day}
+                dimmed={dimmed.includes(item.id)}
+              />
+            ))
+          )
         ) : (
           <div className={cn("folio-card", styles.emptyWeek)} data-testid="wp-empty">
             <p>{t("task.empty")}</p>
@@ -138,6 +158,7 @@ export function BoardView({ saving, sunday, onSundayChange, onNewTask, onAddOwne
           </div>
         )}
       </section>
+      {desktop && <OwnerRow onAdd={onAddOwnerTask} compact />}
     </>
   );
 }

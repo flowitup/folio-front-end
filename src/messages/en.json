@@ -1768,7 +1768,15 @@
         "actual": "Actual",
         "unitAria": "{unit}: actual {actual}, planned {planned}",
         "noUnit": "(no unit)",
-        "noQuantities": "No quantity logged this week."
+        "noQuantities": "No quantity logged this week.",
+        "delayedShort": "{count, plural, one {# late task} other {# late tasks}}"
+      },
+      "gantt": {
+        "title": "Week grid: one row per task",
+        "taskCol": "Task · quantity",
+        "range": "from {from} to {to}",
+        "gap": "Not worked on this day",
+        "detailAria": "Task details: {task}"
       },
       "days": {
         "title": "Totals per day",

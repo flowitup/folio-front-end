@@ -200,3 +200,110 @@ export function WeekSummary() {
     </section>
   );
 }
+
+/**
+ * The same figures on one line, above the week's grid (from 1024 px): the
+ * number of tasks, the count of each rating, the late tasks, the stars and
+ * planned against done per unit. The same buttons as the full summary; the
+ * days are chosen on the grid's own header.
+ */
+export function SummaryStrip() {
+  const t = useTranslations("labor.weekPlan");
+  const { today, weekNumber, days, siteTasks, ownerTasks, filter, toggleFilter } = useWeekPlanContext();
+  const summary = weekSummary([...siteTasks, ...ownerTasks], days, today);
+
+  return (
+    <section className={cn("folio-card", styles.strip)} aria-label={t("summary.title", { week: weekNumber })} data-testid="wp-summary">
+      <span className={styles.stripTotal}>
+        <b className={styles.n} data-testid="wp-task-total">
+          {summary.tasks}
+        </b>{" "}
+        {t("summary.tasks", { count: summary.tasks })}
+      </span>
+      <ul className={cn(styles.ratingCounts, styles.stripList)} aria-label={t("summary.ratingsTitle")}>
+        {RATING_ORDER.map((status) => {
+          const Icon = STATUS_ICON[status];
+          return (
+            <li key={status}>
+              <button
+                type="button"
+                className={cn(styles.rcount, RATING_CLASS[status])}
+                aria-pressed={filter.rating === status}
+                onClick={() => toggleFilter({ rating: status })}
+                data-testid={`wp-count-${status}`}
+              >
+                <Icon size={14} aria-hidden />
+                <b className={styles.n}>{summary.ratings[status]}</b>
+                <span>{t(`status.${status}`)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {summary.delayed > 0 || filter.late ? (
+        <button
+          type="button"
+          className={cn(styles.flag, styles.flagBtn, styles.stripFlag, summary.delayed > 0 && styles.flagLate)}
+          aria-pressed={filter.late}
+          onClick={() => toggleFilter({ late: true })}
+          data-testid="wp-count-delayed"
+        >
+          <TriangleAlert size={14} aria-hidden />
+          {summary.delayed > 0 ? t("summary.delayedShort", { count: summary.delayed }) : t("summary.delayedNone")}
+        </button>
+      ) : (
+        <span className={cn(styles.flag, styles.stripFlag)} data-testid="wp-count-delayed">
+          <TriangleAlert size={14} aria-hidden />
+          {t("summary.delayedNone")}
+        </span>
+      )}
+      {summary.stars > 0 && (
+        <span className={cn(styles.flag, styles.stripFlag)} data-testid="wp-count-stars" title={t("summary.stars", { count: summary.stars })}>
+          <StarIcon size={18} />
+          <b className={styles.n}>{summary.stars}</b>
+          <span className="sr-only">{t("summary.stars", { count: summary.stars })}</span>
+        </span>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Planned against done, one chip per unit ("3/5 cửa"), beside the title of
+ * the week's grid. A chip keeps the tasks of its unit.
+ */
+export function UnitChips() {
+  const t = useTranslations("labor.weekPlan");
+  const { today, days, siteTasks, filter, toggleFilter } = useWeekPlanContext();
+  const summary = weekSummary(siteTasks, days, today);
+  if (summary.units.length === 0) return null;
+  return (
+    <ul className={cn(styles.stripList, styles.stripUnits)} aria-label={t("summary.unitsTitle")}>
+      {summary.units.map((row) => {
+        const unit = row.unit || t("summary.noUnit");
+        const label = t("summary.unitAria", {
+          unit,
+          actual: qtyLabel(row.actual, null, null),
+          planned: qtyLabel(row.planned, null, null),
+        });
+        return (
+          <li key={row.unit}>
+            <button
+              type="button"
+              className={styles.stripUnit}
+              aria-pressed={filter.unit === unitKey(row.unit)}
+              onClick={() => toggleFilter({ unit: row.unit })}
+              title={label}
+              data-testid="wp-unit-row"
+            >
+              <span className="sr-only">{label}</span>
+              <span aria-hidden>
+                <b className={styles.n}>{qtyLabel(row.actual, row.planned, null)}</b> {unit}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

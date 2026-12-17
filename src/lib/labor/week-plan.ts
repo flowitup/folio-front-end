@@ -141,6 +141,46 @@ export function parseQty(text: string): number | null | undefined {
   return round3(value);
 }
 
+// ---- The week as a grid: where a task's bar sits ----
+
+export interface BarGeometry {
+  /** Column (1 = the first day shown) of the task's first and last day among the days shown. */
+  start: number;
+  end: number;
+  /** The task has days before the first day shown: the bar is open on the left. */
+  openStart: boolean;
+  /** The task has days after the last day shown (the next week, or a Sunday that is not shown): open on the right. */
+  openEnd: boolean;
+  /** Columns between start and end on which the task has no day (Mon, Tue, then Thu). */
+  gaps: number[];
+}
+
+/**
+ * Where the bar of a task sits in the week's grid: from its first to its last
+ * day among the days shown, cut at the edges of the week. A task that began
+ * before or goes on after keeps an open end on that side. Null when the task
+ * has no day among those shown.
+ */
+export function barGeometry(item: WithEntries, days: string[]): BarGeometry | null {
+  if (days.length === 0) return null;
+  const own = new Set(item.entries.map((entry) => entry.date));
+  const columns = days.flatMap((day, index) => (own.has(day) ? [index + 1] : []));
+  if (columns.length === 0) return null;
+  const start = columns[0];
+  const end = columns[columns.length - 1];
+  const first = days[0];
+  const last = days[days.length - 1];
+  const gaps: number[] = [];
+  for (let column = start + 1; column < end; column += 1) if (!columns.includes(column)) gaps.push(column);
+  return {
+    start,
+    end,
+    openStart: item.entries.some((entry) => entry.date < first),
+    openEnd: item.entries.some((entry) => entry.date > last),
+    gaps,
+  };
+}
+
 // ---- Late against what was foreseen ----
 
 export interface DelayInfo {

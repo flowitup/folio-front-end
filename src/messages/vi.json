@@ -1777,6 +1777,17 @@
         "noTasks": "Không có việc",
         "noQty": "Chưa ghi khối lượng"
       },
+      "filter": {
+        "title": "Đang lọc việc",
+        "hint": "Bấm vào một mục để lọc danh sách việc bên dưới.",
+        "clear": "Bỏ lọc",
+        "count": "{count} việc",
+        "late": "Việc trễ",
+        "unit": "Đơn vị: {unit}",
+        "day": "Ngày: {day}",
+        "empty": "Không có việc nào khớp với lựa chọn này.",
+        "emptyHint": "Bấm «Bỏ lọc» để xem lại tất cả việc của tuần."
+      },
       "status": {
         "group": "Đánh giá việc",
         "unrated": "Chưa chấm",

@@ -537,4 +537,162 @@ describe("WeekPlanTab", () => {
     expect(api.fetchLaborEntries).not.toHaveBeenCalled();
     expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
   });
+
+  describe("clicking the summary", () => {
+    const summary = () => screen.getByTestId("wp-summary");
+    const shown = () => [...document.querySelectorAll("[data-task]")].map((element) => element.getAttribute("data-task"));
+
+    it("narrows the list to a rating, says how many are left, and comes back on a second click", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+      expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
+      expect(screen.queryByTestId("wp-filter-bar")).not.toBeInTheDocument();
+
+      const chips = within(summary()).getByRole("list", { name: "Số việc theo đánh giá" });
+      const names = within(chips).getAllByRole("button").map((chip) => chip.textContent);
+      expect(names).toEqual(["1Đạt yêu cầu", "0Tạm được", "0Chưa đạt", "0Không làm", "2Chưa chấm"]);
+      const unrated = screen.getByTestId("wp-count-unrated");
+      expect(unrated).toHaveAttribute("aria-pressed", "false");
+
+      fireEvent.click(unrated);
+      expect(unrated).toHaveAttribute("aria-pressed", "true");
+      expect(shown()).toEqual(["t-doors", "t-vmc"]);
+      const bar = screen.getByTestId("wp-filter-bar");
+      expect(screen.getByTestId("wp-filter-count")).toHaveTextContent("2 việc");
+      expect(within(bar).getByText("Chưa chấm")).toBeInTheDocument();
+      // The summary still counts the whole week, and the owner's row is as it was.
+      expect(screen.getByTestId("wp-task-total")).toHaveTextContent("3");
+      expect(screen.getByTestId("wp-count-achieved")).toHaveTextContent("1");
+      expect(within(screen.getByTestId("wp-owner")).getByText("Đi stock đồ")).toBeInTheDocument();
+      expect(within(screen.getByTestId("wp-owner")).getByText("Đặt gạch")).toBeInTheDocument();
+
+      // Another rating replaces the first.
+      fireEvent.click(screen.getByTestId("wp-count-achieved"));
+      expect(unrated).toHaveAttribute("aria-pressed", "false");
+      expect(shown()).toEqual(["t-paint"]);
+      expect(screen.getByTestId("wp-filter-count")).toHaveTextContent("1 việc");
+
+      fireEvent.click(screen.getByTestId("wp-count-achieved"));
+      expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
+      expect(screen.queryByTestId("wp-filter-bar")).not.toBeInTheDocument();
+      // Nothing was sent: the choice only lives on the page.
+      expect(api.updateWeekPlanItem).not.toHaveBeenCalled();
+      expect(api.fetchWeekPlan).toHaveBeenCalledTimes(1);
+    });
+
+    it("says so when nothing matches, and 'Bỏ lọc' brings every task back", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(screen.getByTestId("wp-count-skipped"));
+      expect(shown()).toEqual([]);
+      expect(screen.getByTestId("wp-filter-count")).toHaveTextContent("0 việc");
+      expect(screen.getByTestId("wp-filter-empty")).toHaveTextContent("Không có việc nào khớp với lựa chọn này.");
+      // Not the "no task this week" box: the week has tasks.
+      expect(screen.queryByTestId("wp-empty")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Bỏ lọc" }));
+      expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
+      expect(screen.queryByTestId("wp-filter-empty")).not.toBeInTheDocument();
+      expect(screen.getByTestId("wp-count-skipped")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("shows only the late tasks from the late line", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      const late = within(summary()).getByRole("button", { name: "1 việc trễ so với dự tính" });
+      fireEvent.click(late);
+      expect(late).toHaveAttribute("aria-pressed", "true");
+      expect(shown()).toEqual(["t-doors"]);
+      expect(within(screen.getByTestId("wp-filter-bar")).getByText("Việc trễ")).toBeInTheDocument();
+      fireEvent.click(late);
+      expect(shown()).toHaveLength(3);
+    });
+
+    it("keeps the tasks of a unit from its row, and adds it to a rating", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      const [doorsRow, paintRow] = screen.getAllByTestId("wp-unit-row");
+      fireEvent.click(paintRow);
+      expect(paintRow).toHaveAttribute("aria-pressed", "true");
+      expect(doorsRow).toHaveAttribute("aria-pressed", "false");
+      expect(shown()).toEqual(["t-paint"]);
+      expect(within(screen.getByTestId("wp-filter-bar")).getByText("Đơn vị: m²")).toBeInTheDocument();
+
+      // Square metres that are not rated yet: none.
+      fireEvent.click(screen.getByTestId("wp-count-unrated"));
+      expect(shown()).toEqual([]);
+      expect(screen.getByTestId("wp-filter-empty")).toBeInTheDocument();
+      fireEvent.click(doorsRow);
+      expect(shown()).toEqual(["t-doors"]);
+    });
+
+    it("points at a day's tasks: scrolls to the first, rings them and dims the others", async () => {
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      const tile = summary().querySelector(`button[data-day="${THU}"]`) as HTMLElement;
+      expect(tile).toHaveAttribute("aria-pressed", "false");
+      fireEvent.click(tile);
+      expect(tile).toHaveAttribute("aria-pressed", "true");
+      // Nothing is hidden.
+      expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
+      expect(card("t-vmc")).toHaveAttribute("data-hit");
+      expect(card("t-vmc")).not.toHaveAttribute("data-dimmed");
+      expect(card("t-vmc").querySelector(`[data-day="${THU}"]`)).toHaveAttribute("data-hit");
+      expect(card("t-doors")).toHaveAttribute("data-dimmed");
+      expect(card("t-paint")).toHaveAttribute("data-dimmed");
+      expect(screen.getByTestId("wp-filter-count")).toHaveTextContent("1 việc");
+      expect(within(screen.getByTestId("wp-filter-bar")).getByText("Ngày: Thứ 5 17/12")).toBeInTheDocument();
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView.mock.contexts[0]).toBe(card("t-vmc"));
+
+      fireEvent.click(tile);
+      expect(card("t-doors")).not.toHaveAttribute("data-dimmed");
+      expect(card("t-vmc")).not.toHaveAttribute("data-hit");
+      expect(screen.queryByTestId("wp-filter-bar")).not.toBeInTheDocument();
+    });
+
+    it("is reachable from the keyboard: every figure is a button", async () => {
+      renderTab({ canEdit: false, fullView: false });
+      await ready();
+
+      for (const element of [
+        screen.getByTestId("wp-count-achieved"),
+        screen.getByTestId("wp-count-delayed"),
+        screen.getAllByTestId("wp-unit-row")[0],
+        summary().querySelector(`[data-day="${MON}"]`) as HTMLElement,
+      ]) {
+        expect(element.tagName).toBe("BUTTON");
+        expect(element).toHaveAttribute("type", "button");
+        expect(element).toHaveAttribute("aria-pressed");
+        expect(element).not.toHaveAttribute("tabindex", "-1");
+      }
+      // A member reads only, and may still narrow what they read.
+      fireEvent.click(screen.getByTestId("wp-count-achieved"));
+      expect(shown()).toEqual(["t-paint"]);
+    });
+
+    it("leaves the printed sheet whole, and forgets the choice on another week", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(screen.getByTestId("wp-count-achieved"));
+      expect(shown()).toEqual(["t-paint"]);
+      const sheet = document.querySelector("[data-week-plan-print]") as HTMLElement;
+      expect([...sheet.querySelectorAll("[data-print-task]")].map((row) => row.getAttribute("data-print-task"))).toEqual(
+        expect.arrayContaining(["t-doors", "t-paint", "t-vmc"]),
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Tuần sau" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Về tuần này" }));
+      await ready();
+      expect(shown()).toEqual(["t-doors", "t-paint", "t-vmc"]);
+      expect(screen.getByTestId("wp-count-achieved")).toHaveAttribute("aria-pressed", "false");
+    });
+  });
 });

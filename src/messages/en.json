@@ -1777,6 +1777,17 @@
         "noTasks": "No task",
         "noQty": "No quantity logged"
       },
+      "filter": {
+        "title": "Filtered tasks",
+        "hint": "Click an item to filter the task list below.",
+        "clear": "Clear filter",
+        "count": "{count, plural, one {# task} other {# tasks}}",
+        "late": "Late tasks",
+        "unit": "Unit: {unit}",
+        "day": "Day: {day}",
+        "empty": "No task matches this choice.",
+        "emptyHint": "Click “Clear filter” to see all the week's tasks again."
+      },
       "status": {
         "group": "Task rating",
         "unrated": "Not rated",

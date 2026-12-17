@@ -33,7 +33,15 @@ import { RatingButtons } from "./rating-buttons";
 import { useWeekPlanContext } from "./week-plan-context";
 import styles from "./week-plan.module.css";
 
-export function TaskCard({ item }: { item: WeekPlanItem }) {
+interface TaskCardProps {
+  item: WeekPlanItem;
+  /** The day chosen in the summary: this task's cell of that day is marked. */
+  hitDay?: string | null;
+  /** A day is chosen in the summary and this task is not on it. */
+  dimmed?: boolean;
+}
+
+export function TaskCard({ item, hitDay = null, dimmed = false }: TaskCardProps) {
   const t = useTranslations("labor.weekPlan");
   const { today, canEdit, days, workersById, openForm, addDay } = useWeekPlanContext();
   // The day whose "why it was slow" is open.
@@ -45,7 +53,13 @@ export function TaskCard({ item }: { item: WeekPlanItem }) {
   const openEntry = openDay ? entryOn(item, openDay) : undefined;
 
   return (
-    <article className={cn("folio-card", styles.tcard)} data-task={item.id} data-status={item.status}>
+    <article
+      className={cn("folio-card", styles.tcard)}
+      data-task={item.id}
+      data-status={item.status}
+      data-dimmed={dimmed || undefined}
+      data-hit={(hitDay !== null && !dimmed) || undefined}
+    >
       <header className={styles.tcH}>
         <div className={styles.tcTitle}>
           <GroupChip group={item.group} />
@@ -86,6 +100,7 @@ export function TaskCard({ item }: { item: WeekPlanItem }) {
               entry={entry}
               column={index + 1}
               open={openDay === day}
+              hit={hitDay === day}
               onToggle={() => setOpenDay(openDay === day ? null : day)}
             />
           );
@@ -145,11 +160,13 @@ interface DayCellProps {
   entry: WeekPlanEntry;
   column: number;
   open: boolean;
+  /** The day chosen in the summary. */
+  hit: boolean;
   onToggle: () => void;
 }
 
 /** One day of the task: the quantity done that day, and a way to say why it was slow. */
-function DayCell({ item, entry, column, open, onToggle }: DayCellProps) {
+function DayCell({ item, entry, column, open, hit, onToggle }: DayCellProps) {
   const t = useTranslations("labor.weekPlan");
   const { today, canEdit, logEntry, commit, removeDay } = useWeekPlanContext();
   const day = entry.date;
@@ -163,6 +180,7 @@ function DayCell({ item, entry, column, open, onToggle }: DayCellProps) {
       className={cn(styles.dc, rel === "today" && styles.dcToday, rel === "future" && styles.dcFuture)}
       style={{ gridColumn: column }}
       data-day={day}
+      data-hit={hit || undefined}
     >
       <div className={styles.dcHd}>
         <span className={styles.dcDow}>{t(`dow.short.${dowKey(day)}`)}</span>

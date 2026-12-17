@@ -168,6 +168,12 @@ textarea.input { resize: vertical; min-height: calc(72 * var(--u)); line-height:
   font-size: calc(13 * var(--u)); border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
 }
 .rcount b { font-weight: 600; color: var(--ink); }
+/* The summary's figures are buttons: what is chosen is ringed in ink and set in bold, never by colour alone. */
+.rcount, .flagBtn, .unitRow, .wd { font-family: inherit; transition: box-shadow var(--transition-base), background-color var(--transition-base); }
+.rcount:hover, .wd:hover { box-shadow: 0 0 0 1px var(--line-strong); }
+.rcount:focus-visible, .flagBtn:focus-visible, .unitRow:focus-visible, .wd:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rcount[aria-pressed="true"], .wd[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); border-color: var(--ink); border-style: solid; }
+.rcount[aria-pressed="true"] { font-weight: 600; }
 .rcAchieved { background: var(--positive-tint); color: var(--positive-ink); border-color: transparent; }
 .rcAcceptable { background: var(--warning-tint); color: var(--warning-ink); border-color: transparent; }
 .rcNotAchieved { background: var(--negative-tint); color: var(--negative-ink); border-color: transparent; }
@@ -176,14 +182,24 @@ textarea.input { resize: vertical; min-height: calc(72 * var(--u)); line-height:
 .wkFlags { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: calc(13 * var(--u)); color: var(--ink-2); }
 .flag { display: inline-flex; align-items: center; gap: 6px; }
 .flagLate { color: var(--warning-ink); font-weight: 600; }
+.flagBtn { border: 0; background: transparent; padding: 2px 8px; margin: -2px -8px; border-radius: 8px; text-align: left; min-height: calc(28 * var(--u)); text-decoration: underline dotted; text-underline-offset: 3px; }
+.flagBtn:hover { background: var(--warning-tint); }
+.flagBtn[aria-pressed="true"] { background: var(--warning-tint); box-shadow: 0 0 0 2px var(--ink); text-decoration: none; }
 .units { display: flex; flex-direction: column; gap: 6px; }
 .unitList { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 24px; }
-.unitRow { display: grid; grid-template-columns: minmax(48px, auto) minmax(60px, 1fr) auto; align-items: center; gap: 10px; font-size: calc(13 * var(--u)); color: var(--ink-2); }
+.unitRow {
+  display: grid; grid-template-columns: minmax(48px, auto) minmax(60px, 1fr) auto; align-items: center; gap: 10px; font-size: calc(13 * var(--u)); color: var(--ink-2);
+  border: 0; background: transparent; text-align: left; padding: 4px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 8px; min-height: calc(32 * var(--u));
+}
+.unitRow:hover { background: var(--paper); }
+.unitRow[aria-pressed="true"] { background: var(--paper-2); box-shadow: 0 0 0 2px var(--ink); }
 .unitRow .bar { width: 100%; max-width: none; }
 .unitRow b { font-weight: 600; color: var(--ink); }
 .unitName { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .wkDays { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.wkDays > li { display: flex; min-width: 0; }
 .wd {
+  width: 100%; color: inherit;
   border: 1px solid var(--line); background: var(--paper); border-radius: 12px; padding: 8px 4px;
   display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 64px; min-width: 0; text-align: center;
 }
@@ -201,6 +217,12 @@ textarea.input { resize: vertical; min-height: calc(72 * var(--u)); line-height:
 .wdToday { background: var(--accent-tint); border-color: var(--accent); }
 .wdToday .wdN { color: var(--accent-ink); font-weight: 600; }
 .wdFuture { border-style: dashed; background: transparent; }
+/* A finger needs more room than a mouse. */
+@media (max-width: 859px) {
+  .rcount { min-height: 44px; padding: 4px 12px; }
+  .flagBtn { min-height: 44px; }
+  .unitRow { min-height: 44px; }
+}
 @media (min-width: 860px) {
   .wk { padding: 20px; }
   .unitList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -244,7 +266,20 @@ button.ownerCheck:hover { background: var(--paper); }
 /* ═══ Task cards ═══ */
 .tasks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .emptyWeek { padding: 28px 16px; text-align: center; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
-.tcard { display: flex; flex-direction: column; overflow: hidden; }
+/* What the summary's choices leave: how many tasks, which choices, and the way back. */
+.filterbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-radius: 12px;
+  background: var(--paper-2); border: 1px solid var(--line-2); font-size: calc(13 * var(--u)); color: var(--ink-2);
+}
+.filterbar b { font-size: calc(14 * var(--u)); font-weight: 600; color: var(--ink); }
+.filterChoices { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; list-style: none; margin: 0; padding: 0; }
+.filterChoices li { background: var(--card-paper); border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 10px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.tcard { display: flex; flex-direction: column; overflow: hidden; scroll-margin-top: 16px; transition: opacity var(--transition-base); }
+/* A day is chosen in the summary: its tasks are ringed, the others step back (and come back when used). */
+.tcard[data-dimmed] { opacity: 0.45; }
+.tcard[data-dimmed]:hover, .tcard[data-dimmed]:focus-within { opacity: 1; }
+.tcard[data-hit] { box-shadow: 0 0 0 2px var(--ink); }
+.dc[data-hit] { box-shadow: 0 0 0 2px var(--ink); }
 .tcard[data-status="achieved"] { border-left: 3px solid var(--positive); }
 .tcard[data-status="acceptable"] { border-left: 3px solid var(--warning); }
 .tcard[data-status="not_achieved"] { border-left: 3px solid var(--negative); }

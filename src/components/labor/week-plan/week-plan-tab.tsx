@@ -23,6 +23,7 @@ import { useProject } from "@/context/ProjectContext";
 import { rateLimitErrorMessage } from "@/lib/api/rate-limit";
 import { userDisplayName } from "@/lib/auth/user-display";
 import {
+  NO_WEEK_FILTER,
   dayHasRecord,
   entryOn,
   groupOptions,
@@ -31,10 +32,13 @@ import {
   siteTasksOnDay,
   sundayOf,
   tasksOfWeek,
+  toggleWeekFilter,
   totalActual,
   weekDays,
   weekRel,
   weekStartOf,
+  type WeekFilter,
+  type WeekFilterClick,
 } from "@/lib/labor/week-plan";
 import { formatDayMonth } from "@/lib/utils/formatters";
 import { addDaysToDayKey } from "@/lib/utils/paris-day";
@@ -80,6 +84,10 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
   const [pendingDelete, setPendingDelete] = useState<WeekPlanItem | null>(null);
   const [pendingRemoveDay, setPendingRemoveDay] = useState<{ item: WeekPlanItem; day: string } | null>(null);
   const [sundayPrefs, setSundayPrefs] = useState(() => readSundayPrefs(projectId));
+  // What was clicked in the summary. It lives here only: nothing is saved or sent.
+  const [filter, setFilter] = useState<WeekFilter>(NO_WEEK_FILTER);
+  const toggleFilter = useCallback((click: WeekFilterClick) => setFilter((current) => toggleWeekFilter(current, click)), []);
+  const clearFilter = useCallback(() => setFilter(NO_WEEK_FILTER), []);
 
   const onSaveError = useCallback(
     (err: unknown) => {
@@ -203,6 +211,9 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       siteTasks,
       ownerTasks,
       attendance: data.attendance,
+      filter,
+      toggleFilter,
+      clearFilter,
       workersById: data.workersById,
       editItem,
       logEntry,
@@ -221,6 +232,9 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       siteTasks,
       ownerTasks,
       data.attendance,
+      filter,
+      toggleFilter,
+      clearFilter,
       data.workersById,
       editItem,
       logEntry,
@@ -240,12 +254,16 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
     setForm(null);
     setPrintVariant(null);
     setPendingRemoveDay(null);
+    // A choice made on one week's summary says nothing about another week.
+    setFilter(NO_WEEK_FILTER);
     setWeekStart(week);
   };
   const changeSunday = (on: boolean) => {
     const next = { ...sundayPrefs, [weekStart]: on };
     setSundayPrefs(next);
     writeSundayPrefs(projectId, next);
+    // Sunday goes away: so does a choice of that day.
+    if (!on) setFilter((current) => (current.day === sundayOf(weekStart) ? { ...current, day: null } : current));
     toast(on ? t("toast.sundayOn", { week: weekNumber }) : t("toast.sundayOff"));
   };
 

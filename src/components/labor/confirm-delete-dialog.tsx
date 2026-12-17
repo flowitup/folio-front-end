@@ -17,12 +17,14 @@ interface ConfirmDeleteDialogProps {
   title: string;
   /** What deleting changes, shown under the title (otherwise read to screen readers only). */
   description?: string;
+  /** The destructive button's label when it is not "Delete". */
+  confirmLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 /** "Delete this …?" confirmation shared by the labor list and calendar views. */
-export function ConfirmDeleteDialog({ open, title, description, onCancel, onConfirm }: ConfirmDeleteDialogProps) {
+export function ConfirmDeleteDialog({ open, title, description, confirmLabel, onCancel, onConfirm }: ConfirmDeleteDialogProps) {
   const t = useTranslations("labor");
   return (
     <AlertDialog open={open} onOpenChange={(o) => !o && onCancel()}>
@@ -44,7 +46,7 @@ export function ConfirmDeleteDialog({ open, title, description, onCancel, onConf
             onClick={onConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {t("delete")}
+            {confirmLabel ?? t("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

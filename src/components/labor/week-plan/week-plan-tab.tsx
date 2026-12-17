@@ -23,6 +23,8 @@ import { useProject } from "@/context/ProjectContext";
 import { rateLimitErrorMessage } from "@/lib/api/rate-limit";
 import { userDisplayName } from "@/lib/auth/user-display";
 import {
+  dayHasRecord,
+  entryOn,
   groupOptions,
   isoWeekNumber,
   nextDayToAdd,
@@ -40,7 +42,7 @@ import type { Worker } from "@/types/labor";
 import type { CreateWeekPlanItemPayload, WeekPlanItem } from "@/types/labor-week-plan";
 import { AddDayDialog, type AddDayQuestion } from "./add-day-dialog";
 import { BoardView } from "./board-view";
-import { dowKey } from "./parts";
+import { dowKey, qtyLabel } from "./parts";
 import type { PrintVariant } from "./print-sheet";
 import { PrintRoot, PrintView } from "./print-view";
 import { readSundayPrefs, writeSundayPrefs } from "./sunday-prefs";
@@ -76,6 +78,7 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
   const [addDayQuestion, setAddDayQuestion] = useState<AddDayQuestion | null>(null);
   const [printVariant, setPrintVariant] = useState<PrintVariant | null>(null);
   const [pendingDelete, setPendingDelete] = useState<WeekPlanItem | null>(null);
+  const [pendingRemoveDay, setPendingRemoveDay] = useState<{ item: WeekPlanItem; day: string } | null>(null);
   const [sundayPrefs, setSundayPrefs] = useState(() => readSundayPrefs(projectId));
 
   const onSaveError = useCallback(
@@ -139,6 +142,17 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
     },
     [removeDay, t, dayLabel],
   );
+  // A day with something written on it is not taken off on one click: what was
+  // logged goes with it. An empty day goes at once.
+  const askRemoveDay = useCallback(
+    (item: WeekPlanItem, day: string) => {
+      // The live task: what was just typed on that day counts too.
+      const entry = entryOn(items.find((candidate) => candidate.id === item.id) ?? item, day);
+      if (entry && dayHasRecord(entry)) setPendingRemoveDay({ item, day });
+      else void removeDayNow(item, day);
+    },
+    [items, removeDayNow],
+  );
 
   // ---- Create, change, delete ----
 
@@ -195,7 +209,7 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       commit,
       openForm,
       addDay: askAddDay,
-      removeDay: (item, day) => void removeDayNow(item, day),
+      removeDay: askRemoveDay,
       deleteItem: askDelete,
     }),
     [
@@ -213,7 +227,7 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       commit,
       openForm,
       askAddDay,
-      removeDayNow,
+      askRemoveDay,
       askDelete,
     ],
   );
@@ -225,6 +239,7 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
     void data.flush();
     setForm(null);
     setPrintVariant(null);
+    setPendingRemoveDay(null);
     setWeekStart(week);
   };
   const changeSunday = (on: boolean) => {
@@ -247,6 +262,25 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
     void data.flush();
     window.print();
   };
+
+  // What the two confirmations say will be lost.
+  const removeDayEntry = pendingRemoveDay
+    ? entryOn(items.find((item) => item.id === pendingRemoveDay.item.id) ?? pendingRemoveDay.item, pendingRemoveDay.day)
+    : undefined;
+  const removeDayDescription = !pendingRemoveDay
+    ? undefined
+    : removeDayEntry && removeDayEntry.qty_actual !== null
+      ? t("task.removeDayConfirmQty", {
+          task: pendingRemoveDay.item.title,
+          qty: qtyLabel(removeDayEntry.qty_actual, null, pendingRemoveDay.item.unit),
+        })
+      : t("task.removeDayConfirmNote", { task: pendingRemoveDay.item.title });
+  const deleteTotal = pendingDelete ? totalActual(pendingDelete) : null;
+  const deleteDescription = !pendingDelete
+    ? undefined
+    : deleteTotal !== null && deleteTotal > 0
+      ? `${pendingDelete.title} · ${t("form.confirmDeleteQty", { qty: qtyLabel(deleteTotal, null, pendingDelete.unit) })}`
+      : pendingDelete.title;
 
   return (
     <WeekPlanProvider value={context}>
@@ -297,11 +331,22 @@ export function WeekPlanTab({ projectId, today, canEdit, fullView, workers }: We
       <ConfirmDeleteDialog
         open={pendingDelete !== null}
         title={t("form.confirmDelete")}
-        description={pendingDelete?.title}
+        description={deleteDescription}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) void deleteNow(pendingDelete);
           setPendingDelete(null);
+        }}
+      />
+      <ConfirmDeleteDialog
+        open={pendingRemoveDay !== null}
+        title={pendingRemoveDay ? t("task.removeDayConfirmTitle", { day: dayLabel(pendingRemoveDay.day) }) : ""}
+        description={removeDayDescription}
+        confirmLabel={t("task.removeDayConfirm")}
+        onCancel={() => setPendingRemoveDay(null)}
+        onConfirm={() => {
+          if (pendingRemoveDay) void removeDayNow(pendingRemoveDay.item, pendingRemoveDay.day);
+          setPendingRemoveDay(null);
         }}
       />
       {data.status === "ready" && <PrintRoot {...sheet} />}

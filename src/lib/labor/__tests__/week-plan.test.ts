@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  dayHasRecord,
   dayRel,
   dayUnitTotals,
   delayInfo,
@@ -369,5 +370,17 @@ describe("attendance, read only", () => {
     expect(toggleWorker(["w1", "w3"], "w3", roster)).toEqual(["w1"]);
     // A worker no longer on the roster stays, after the others.
     expect(toggleWorker(["gone"], "w2", roster)).toEqual(["w2", "gone"]);
+  });
+
+  it("asks before taking off a day that has a quantity, a reason or a note", () => {
+    const empty = { qty_actual: null, reason_code: null, reason_note: null, note: null };
+    expect(dayHasRecord(empty)).toBe(false);
+    expect(dayHasRecord({ ...empty, reason_note: "  ", note: "" })).toBe(false);
+    // 0 was typed: it is a record ("nothing done that day"), not an empty day.
+    expect(dayHasRecord({ ...empty, qty_actual: 0 })).toBe(true);
+    expect(dayHasRecord({ ...empty, qty_actual: 2.5 })).toBe(true);
+    expect(dayHasRecord({ ...empty, reason_code: "weather" })).toBe(true);
+    expect(dayHasRecord({ ...empty, reason_note: "mưa" })).toBe(true);
+    expect(dayHasRecord({ ...empty, note: "thiếu xi măng" })).toBe(true);
   });
 });

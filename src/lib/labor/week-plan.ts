@@ -97,6 +97,19 @@ export function entryOn(item: WithEntries, day: string): WeekPlanEntry | undefin
   return item.entries.find((entry) => entry.date === day);
 }
 
+/**
+ * Something was written on that day (a quantity, even 0, a reason or a note):
+ * taking the day off the task loses it, so it is not done on one click.
+ */
+export function dayHasRecord(entry: Pick<WeekPlanEntry, "qty_actual" | "reason_code" | "reason_note" | "note">): boolean {
+  return (
+    entry.qty_actual !== null ||
+    Boolean(entry.reason_code) ||
+    Boolean(entry.reason_note?.trim()) ||
+    Boolean(entry.note?.trim())
+  );
+}
+
 /** Total done so far: the sum of the days' quantities. Null when no day has one. */
 export function totalActual(item: WithEntries): number | null {
   const logged = item.entries.filter((entry) => entry.qty_actual !== null);

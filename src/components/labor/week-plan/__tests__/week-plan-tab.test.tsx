@@ -438,6 +438,82 @@ describe("WeekPlanTab", () => {
     expect(sheet).toHaveTextContent("1 việc trễ");
   });
 
+  describe("taking a day off a task", () => {
+    beforeEach(() => {
+      api.deleteWeekPlanEntry.mockImplementation(async (_p: string, id: string, date: string) => {
+        const item = current.find((i) => i.id === id)!;
+        return { ...item, entries: item.entries.filter((e) => e.date !== date) };
+      });
+    });
+    const removeButton = (day: string) =>
+      within(card("t-doors")).getByRole("button", { name: `Bỏ ${day} khỏi việc: Lắp cửa tầng 1` });
+
+    it("removes an empty day at once", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(removeButton("Thứ 4"));
+
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      await waitFor(() => expect(api.deleteWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", TODAY));
+    });
+
+    it("asks first when the day has a quantity, naming the day and what would be lost", async () => {
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(removeButton("Thứ 2"));
+
+      const dialog = await screen.findByRole("alertdialog");
+      expect(within(dialog).getByText("Bỏ Thứ 2 14/12?")).toBeInTheDocument();
+      expect(within(dialog).getByText("Việc «Lắp cửa tầng 1»: số lượng đã ghi ngày này (2 cửa) sẽ mất.")).toBeInTheDocument();
+      expect(api.deleteWeekPlanEntry).not.toHaveBeenCalled();
+
+      // Cancelled: nothing is removed.
+      fireEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      expect(api.deleteWeekPlanEntry).not.toHaveBeenCalled();
+      expect(within(card("t-doors")).getByTestId("wp-progress")).toHaveTextContent("3/5 cửa");
+
+      // Confirmed with the destructive button: the day goes.
+      fireEvent.click(removeButton("Thứ 2"));
+      fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Bỏ ngày" }));
+      await waitFor(() => expect(api.deleteWeekPlanEntry).toHaveBeenCalledWith("proj-1", "t-doors", MON));
+      await waitFor(() => expect(within(card("t-doors")).getByTestId("wp-progress")).toHaveTextContent("1/5 cửa"));
+    });
+
+    it("asks too when the day only has a reason, or a quantity of 0", async () => {
+      current = [
+        task({ id: "t-doors", title: "Lắp cửa tầng 1", unit: "cửa", entries: entries([MON, null, "weather"], [TUE, 0], [TODAY]) }),
+      ];
+      renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+      await ready();
+
+      fireEvent.click(removeButton("Thứ 2"));
+      const dialog = await screen.findByRole("alertdialog");
+      expect(within(dialog).getByText("Việc «Lắp cửa tầng 1»: lý do và ghi chú đã ghi ngày này sẽ mất.")).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Hủy" }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+
+      fireEvent.click(removeButton("Thứ 3"));
+      expect(within(await screen.findByRole("alertdialog")).getByText(/\(0 cửa\)/)).toBeInTheDocument();
+      expect(api.deleteWeekPlanEntry).not.toHaveBeenCalled();
+    });
+  });
+
+  it("says how much was recorded when asking to delete a task", async () => {
+    renderTab({ canEdit: true, fullView: true, workers: WORKERS });
+    await ready();
+
+    fireEvent.click(within(card("t-doors")).getByRole("button", { name: "Sửa việc: Lắp cửa tầng 1" }));
+    fireEvent.click(within(await screen.findByTestId("wp-task-form")).getByRole("button", { name: "Xóa việc" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Xóa việc này?")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Lắp cửa tầng 1 · Đã ghi 3 cửa\. Số lượng này sẽ mất\./)).toBeInTheDocument();
+    expect(api.deleteWeekPlanItem).not.toHaveBeenCalled();
+  });
+
   it("is read only for a member: no inputs, no rating buttons, no add", async () => {
     renderTab({ canEdit: false, fullView: false });
     await ready();

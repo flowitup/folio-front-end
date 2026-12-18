@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { formatBonusDays, formatDays } from "@/components/labor/format-days";
@@ -17,7 +17,7 @@ import type {
   Worker,
 } from "@/types/labor";
 import { PaymentNote } from "@/components/labor/payment-note";
-import { fetchLaborPaymentNotes, formatEUR } from "@/lib/api/labor";
+import { formatEUR } from "@/lib/api/labor";
 import { LaborExportDialog } from "@/components/labor/labor-export-dialog";
 import { capitalizeFirst } from "@/lib/utils/capitalize-first";
 import { resolveDefaultRoleI18nKey } from "@/lib/utils/default-role-names";
@@ -27,6 +27,9 @@ import { monthSettlement } from "@/lib/labor/month-settlement";
 import { formatClosureMonth, unsettledPaymentCount } from "@/lib/labor/month-closure";
 import { MonthClosurePanel } from "@/components/labor/month-closure-panel";
 import { useLaborMonthClosures } from "@/components/labor/month-closure-context";
+import { LaborPaymentNoteDialog } from "@/components/labor/labor-payment-note-dialog";
+import { PaymentNoteButton } from "@/components/labor/labor-payment-note-parts";
+import { paymentNoteKey, useProjectLaborPaymentNotes } from "@/components/labor/use-labor-payment-notes";
 
 interface LaborSummaryProps {
   projectId: string;
@@ -50,6 +53,9 @@ interface LaborSummaryProps {
   isLoading: boolean;
   month: string;
   onMonthChange: (value: string) => void;
+  /** Shows the add/edit button on each worker's monthly note (same
+   *  permission as recording a payment). Notes are shown to everyone. */
+  canEditNotes?: boolean;
   /** Whoever may open the site's wages diagram (manage_labor or view_pay,
    *  the page's own guard) gets the link to it (PO W8-4 (3)); no one else. */
   canOpenWagesDiagram?: boolean;
@@ -152,6 +158,7 @@ export function LaborSummary({
   isLoading,
   month,
   onMonthChange,
+  canEditNotes = false,
   canOpenWagesDiagram = false,
 }: LaborSummaryProps) {
   const t = useTranslations("labor");
@@ -160,26 +167,15 @@ export function LaborSummary({
   const locale = useLocale();
   const { closureFor } = useLaborMonthClosures();
   const [exportOpen, setExportOpen] = useState(false);
-  // Payment notes written on the Payments tab (one per worker per month),
-  // keyed "YYYY-MM|workerId" and shown read-only next to each worker row.
-  const [paymentNotes, setPaymentNotes] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        // No month → every note on the project, so one fetch covers both views.
-        const list = await fetchLaborPaymentNotes(projectId, "");
-        if (!cancelled) {
-          setPaymentNotes(Object.fromEntries(list.map((n) => [`${n.month}|${n.worker_id}`, n.note])));
-        }
-      } catch {
-        // Notes are secondary to the totals: a failed load just hides them.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId]);
+  const { notes, saveNote } = useProjectLaborPaymentNotes(projectId);
+  const [noteDialog, setNoteDialog] = useState<{
+    open: boolean;
+    workerId: string;
+    workerName: string;
+    month: string;
+  }>({ open: false, workerId: "", workerName: "", month: "" });
+  const openNoteDialog = (workerId: string, workerName: string, ym: string) =>
+    setNoteDialog({ open: true, workerId, workerName, month: ym });
   // Year filter — null = "All years". Only meaningful when month filter
   // is unset (we're in the all-history monthly-rollup view).
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
@@ -830,6 +826,13 @@ export function LaborSummary({
                                 >
                                   {w.worker_name}
                                 </div>
+                                {canEditNotes && (
+                                  <PaymentNoteButton
+                                    hasNote={!!notes[paymentNoteKey(w.worker_id, ym)]}
+                                    onClick={() => openNoteDialog(w.worker_id, w.worker_name, ym)}
+                                    testId={`summary-note-button-${ym}-${w.worker_id}`}
+                                  />
+                                )}
                               </div>
                             </td>
                             <td
@@ -884,7 +887,7 @@ export function LaborSummary({
                             </td>
                           </tr>,
                         );
-                        const subNote = paymentNotes[`${ym}|${w.worker_id}`];
+                        const subNote = notes[paymentNoteKey(w.worker_id, ym)];
                         if (subNote) {
                           // Own full-width row so the note never lives in the narrow name column.
                           rows.push(
@@ -1007,7 +1010,7 @@ export function LaborSummary({
                   // minus Paid — never recompute the cost side.
                   const rowPaid = paidByWorkerId.get(row.worker_id) ?? 0;
                   const rowBalance = row.total_cost - rowPaid;
-                  const rowNote = paymentNotes[`${month}|${row.worker_id}`];
+                  const rowNote = notes[paymentNoteKey(row.worker_id, month)];
                   return (
                     <Fragment key={row.worker_id}>
                     <tr>
@@ -1015,6 +1018,13 @@ export function LaborSummary({
                         <div className="flex items-center gap-3">
                           <div className="avatar">{initials}</div>
                           <span>{row.worker_name}</span>
+                          {canEditNotes && (
+                            <PaymentNoteButton
+                              hasNote={!!notes[paymentNoteKey(row.worker_id, month)]}
+                              onClick={() => openNoteDialog(row.worker_id, row.worker_name, month)}
+                              testId={`summary-note-button-${month}-${row.worker_id}`}
+                            />
+                          )}
                         </div>
                       </td>
                       <td style={{ color: "var(--muted)" }}>{roleName ?? "—"}</td>
@@ -1117,6 +1127,14 @@ export function LaborSummary({
         projectId={projectId}
         open={exportOpen}
         onOpenChange={setExportOpen}
+      />
+      <LaborPaymentNoteDialog
+        open={noteDialog.open}
+        onOpenChange={(open) => setNoteDialog((prev) => ({ ...prev, open }))}
+        workerName={noteDialog.workerName}
+        periodLabel={noteDialog.month ? formatMonthLabel(noteDialog.month, locale) : ""}
+        initialNote={notes[paymentNoteKey(noteDialog.workerId, noteDialog.month)] ?? ""}
+        onSave={(note) => saveNote(noteDialog.workerId, noteDialog.month, note)}
       />
     </div>
   );

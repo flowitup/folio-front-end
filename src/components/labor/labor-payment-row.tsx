@@ -17,12 +17,13 @@ import { formatBonusDays, formatDays } from "@/components/labor/format-days";
 import { personInitials } from "@/lib/utils/person-color";
 import Link from "next/link";
 import { PaymentNote } from "@/components/labor/payment-note";
-import { ChevronRight, Loader2, MessageSquarePlus, MessageSquareText } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatEUR } from "@/lib/api/labor";
 import { formatDate } from "@/lib/utils/formatters";
 import { fetchInvoicesWithMeta } from "@/lib/api/invoice-api";
 import { localizeMethodLabel } from "@/lib/payment-methods/localize-method-label";
+import { PaymentNoteButton } from "@/components/labor/labor-payment-note-parts";
 import type { Invoice } from "@/types/invoice";
 import type { WorkerPaymentRow } from "@/components/labor/labor-payments-tab-state";
 
@@ -172,21 +173,11 @@ export function LaborPaymentRow({
   );
 
   const noteButton = canManage && onEditNote && (
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
+    <PaymentNoteButton
+      hasNote={!!note}
       onClick={onEditNote}
-      aria-label={t(note ? "editNote" : "addNote")}
-      title={t(note ? "editNote" : "addNote")}
-      data-testid={`labor-payment-note-button-${testIdSuffix}`}
-    >
-      {note ? (
-        <MessageSquareText size={15} aria-hidden="true" style={{ color: "var(--accent-ink)" }} />
-      ) : (
-        <MessageSquarePlus size={15} aria-hidden="true" />
-      )}
-    </Button>
+      testId={`labor-payment-note-button-${testIdSuffix}`}
+    />
   );
 
   if (variant === "desktop") {

@@ -141,6 +141,46 @@ export function parseQty(text: string): number | null | undefined {
   return round3(value);
 }
 
+// ---- The week as a grid: where a task's bar sits ----
+
+export interface BarGeometry {
+  /** Column (1 = the first day shown) of the task's first and last day among the days shown. */
+  start: number;
+  end: number;
+  /** The task has days before the first day shown: the bar is open on the left. */
+  openStart: boolean;
+  /** The task has days after the last day shown (the next week, or a Sunday that is not shown): open on the right. */
+  openEnd: boolean;
+  /** Columns between start and end on which the task has no day (Mon, Tue, then Thu). */
+  gaps: number[];
+}
+
+/**
+ * Where the bar of a task sits in the week's grid: from its first to its last
+ * day among the days shown, cut at the edges of the week. A task that began
+ * before or goes on after keeps an open end on that side. Null when the task
+ * has no day among those shown.
+ */
+export function barGeometry(item: WithEntries, days: string[]): BarGeometry | null {
+  if (days.length === 0) return null;
+  const own = new Set(item.entries.map((entry) => entry.date));
+  const columns = days.flatMap((day, index) => (own.has(day) ? [index + 1] : []));
+  if (columns.length === 0) return null;
+  const start = columns[0];
+  const end = columns[columns.length - 1];
+  const first = days[0];
+  const last = days[days.length - 1];
+  const gaps: number[] = [];
+  for (let column = start + 1; column < end; column += 1) if (!columns.includes(column)) gaps.push(column);
+  return {
+    start,
+    end,
+    openStart: item.entries.some((entry) => entry.date < first),
+    openEnd: item.entries.some((entry) => entry.date > last),
+    gaps,
+  };
+}
+
 // ---- Late against what was foreseen ----
 
 export interface DelayInfo {
@@ -216,7 +256,8 @@ export interface UnitTotal {
   actual: number;
 }
 
-function unitKey(unit: string | null): string {
+/** How a unit is compared: "M²" and " m² " are one unit; "" stands for quantities without a unit. */
+export function unitKey(unit: string | null): string {
   return (unit ?? "").trim().toLocaleLowerCase();
 }
 
@@ -284,6 +325,81 @@ export function weekSummary(items: WeekPlanItem[], days: string[], today: string
     delayed,
     stars,
     owner: { total: owner.length, done: owner.filter((item) => item.status === "achieved").length },
+  };
+}
+
+// ---- Clicking the summary: which tasks the list shows ----
+
+/**
+ * What was clicked in the week's summary. One choice per group: a rating, the
+ * "late" line, a unit; they add up (a task must pass all of them). The day
+ * hides nothing: it points at that day's tasks and dims the others.
+ */
+export interface WeekFilter {
+  rating: WeekPlanStatus | null;
+  late: boolean;
+  /** A unit as unitKey() writes it; "" = the quantities without a unit. */
+  unit: string | null;
+  day: string | null;
+}
+
+export const NO_WEEK_FILTER: WeekFilter = { rating: null, late: false, unit: null, day: null };
+
+export function isWeekFilterActive(filter: WeekFilter): boolean {
+  return filter.rating !== null || filter.late || filter.unit !== null || filter.day !== null;
+}
+
+/** A click in the summary. Clicking what is already chosen takes it off; another one of the same group replaces it. */
+export type WeekFilterClick = { rating: WeekPlanStatus } | { late: true } | { unit: string | null } | { day: string };
+
+export function toggleWeekFilter(filter: WeekFilter, click: WeekFilterClick): WeekFilter {
+  if ("rating" in click) return { ...filter, rating: filter.rating === click.rating ? null : click.rating };
+  if ("late" in click) return { ...filter, late: !filter.late };
+  if ("unit" in click) {
+    const unit = unitKey(click.unit);
+    return { ...filter, unit: filter.unit === unit ? null : unit };
+  }
+  return { ...filter, day: filter.day === click.day ? null : click.day };
+}
+
+/**
+ * The task counts in the summary's row of that unit: same unit, and for the
+ * row without a unit, a quantity planned or logged (a task with neither is in
+ * no row).
+ */
+function usesUnit(item: WeekPlanItem, unit: string): boolean {
+  if (unitKey(item.unit) !== unit) return false;
+  return unit !== "" || item.qty_planned !== null || totalActual(item) !== null;
+}
+
+export interface WeekFilterResult {
+  /** The tasks to list, in the order given: those that pass the rating, late and unit choices. */
+  shown: WeekPlanItem[];
+  /** Ids of listed tasks to dim: those without the chosen day. Empty when no day is chosen. */
+  dimmed: string[];
+  /** How many tasks match everything chosen ("2 việc"). */
+  count: number;
+  /** The first matching task of the chosen day: where the list scrolls to. */
+  firstOnDay: string | null;
+}
+
+/** Applies the summary's choices to the crew's tasks of the week. Changes nothing in the data. */
+export function applyWeekFilter(siteTasks: WeekPlanItem[], filter: WeekFilter, today: string): WeekFilterResult {
+  const shown = siteTasks.filter(
+    (item) =>
+      (filter.rating === null || item.status === filter.rating) &&
+      (!filter.late || delayInfo(item, today) !== null) &&
+      (filter.unit === null || usesUnit(item, filter.unit)),
+  );
+  const day = filter.day;
+  if (day === null) return { shown, dimmed: [], count: shown.length, firstOnDay: null };
+  const onDay = shown.filter((item) => item.entries.some((entry) => entry.date === day));
+  const hit = new Set(onDay.map((item) => item.id));
+  return {
+    shown,
+    dimmed: shown.filter((item) => !hit.has(item.id)).map((item) => item.id),
+    count: onDay.length,
+    firstOnDay: onDay[0]?.id ?? null,
   };
 }
 

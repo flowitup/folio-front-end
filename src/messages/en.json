@@ -1768,7 +1768,15 @@
         "actual": "Actual",
         "unitAria": "{unit}: actual {actual}, planned {planned}",
         "noUnit": "(no unit)",
-        "noQuantities": "No quantity logged this week."
+        "noQuantities": "No quantity logged this week.",
+        "delayedShort": "{count, plural, one {# late task} other {# late tasks}}"
+      },
+      "gantt": {
+        "title": "Week grid: one row per task",
+        "taskCol": "Task · quantity",
+        "range": "from {from} to {to}",
+        "gap": "Not worked on this day",
+        "detailAria": "Task details: {task}"
       },
       "days": {
         "title": "Totals per day",
@@ -1776,6 +1784,17 @@
         "tasks": "{count, plural, one {# task} other {# tasks}}",
         "noTasks": "No task",
         "noQty": "No quantity logged"
+      },
+      "filter": {
+        "title": "Filtered tasks",
+        "hint": "Click an item to filter the task list below.",
+        "clear": "Clear filter",
+        "count": "{count, plural, one {# task} other {# tasks}}",
+        "late": "Late tasks",
+        "unit": "Unit: {unit}",
+        "day": "Day: {day}",
+        "empty": "No task matches this choice.",
+        "emptyHint": "Click “Clear filter” to see all the week's tasks again."
       },
       "status": {
         "group": "Task rating",

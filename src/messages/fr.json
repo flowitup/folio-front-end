@@ -1768,7 +1768,15 @@
         "actual": "Réalisé",
         "unitAria": "{unit} : réalisé {actual}, prévu {planned}",
         "noUnit": "(sans unité)",
-        "noQuantities": "Aucune quantité saisie cette semaine."
+        "noQuantities": "Aucune quantité saisie cette semaine.",
+        "delayedShort": "{count, plural, one {# tâche en retard} other {# tâches en retard}}"
+      },
+      "gantt": {
+        "title": "Grille de la semaine : une ligne par tâche",
+        "taskCol": "Tâche · quantité",
+        "range": "du {from} au {to}",
+        "gap": "Pas de travail ce jour-là",
+        "detailAria": "Détail de la tâche : {task}"
       },
       "days": {
         "title": "Totaux par jour",
@@ -1776,6 +1784,17 @@
         "tasks": "{count, plural, one {# tâche} other {# tâches}}",
         "noTasks": "Aucune tâche",
         "noQty": "Quantité non saisie"
+      },
+      "filter": {
+        "title": "Tâches filtrées",
+        "hint": "Cliquez sur un élément pour filtrer la liste des tâches ci-dessous.",
+        "clear": "Retirer le filtre",
+        "count": "{count, plural, one {# tâche} other {# tâches}}",
+        "late": "Tâches en retard",
+        "unit": "Unité : {unit}",
+        "day": "Jour : {day}",
+        "empty": "Aucune tâche ne correspond à ce choix.",
+        "emptyHint": "Cliquez sur « Retirer le filtre » pour revoir toutes les tâches de la semaine."
       },
       "status": {
         "group": "Évaluation de la tâche",

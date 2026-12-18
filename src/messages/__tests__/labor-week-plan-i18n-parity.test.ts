@@ -110,4 +110,18 @@ describe("labor.weekPlan i18n parity", () => {
     expect(tFr("summary.delayed", { count: 1 })).toBe("1 tâche en retard sur le prévu");
     expect(tFr("summary.delayed", { count: 3 })).toBe("3 tâches en retard sur le prévu");
   });
+
+  it("names the summary's filter: 'Bỏ lọc', and how many tasks are left", () => {
+    const tVi = createTranslator({ locale: "vi", messages: vi, namespace: "labor.weekPlan" });
+    expect(tVi("filter.clear")).toBe("Bỏ lọc");
+    expect(tVi("filter.count", { count: 2 })).toBe("2 việc");
+    expect(tVi("filter.unit", { unit: "m²" })).toBe("Đơn vị: m²");
+    const tEn = createTranslator({ locale: "en", messages: en, namespace: "labor.weekPlan" });
+    expect(tEn("filter.count", { count: 1 })).toBe("1 task");
+    expect(tEn("filter.count", { count: 0 })).toBe("0 tasks");
+    const tFr = createTranslator({ locale: "fr", messages: fr, namespace: "labor.weekPlan" });
+    expect(tFr("filter.count", { count: 1 })).toBe("1 tâche");
+    expect(tFr("filter.count", { count: 2 })).toBe("2 tâches");
+    expect(Object.keys(en.labor.weekPlan.filter).sort()).toEqual(Object.keys(vi.labor.weekPlan.filter).sort());
+  });
 });

@@ -1,33 +1,31 @@
 import { defineConfig, devices } from "@playwright/test";
+import { stateFile, WEB_URL } from "./e2e/helpers/stack";
 
+/**
+ * The suite drives the real stack (web app, API, Postgres, Redis, S3 stand-in) and never skips itself:
+ * start the stack with `scripts/e2e/stack.sh up`, then run `npm run test:e2e`. CI does the same on every
+ * pull request.
+ */
 export default defineConfig({
   testDir: "./e2e",
-  // Seeds the deterministic dataset when E2E_SEED=1; fail-soft no-op otherwise.
   globalSetup: "./e2e/global-setup.ts",
-  fullyParallel: false, // sequential for workflow tests
-  retries: process.env.CI ? 2 : 0,
-  workers: 1,
-  reporter: "html",
+  workers: 1, // the tests share one seeded database
+  retries: process.env.CI ? 1 : 0,
+  forbidOnly: Boolean(process.env.CI),
+  reporter: [[process.env.CI ? "github" : "list"], ["html", { open: "never" }]],
   use: {
-    baseURL: process.env.BASE_URL || "http://localhost:3000",
-    trace: "on-first-retry",
+    baseURL: WEB_URL,
+    channel: "chrome",
+    // Every test starts signed in as the seeded company admin; a spec overrides it for someone else.
+    storageState: stateFile("admin"),
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
     locale: "en-US",
+    timezoneId: "Europe/Paris",
   },
   projects: [
-    { name: "chromium", use: { browserName: "chromium" } },
-    // Mobile browser project — emulates a phone (viewport, touch, mobile UA).
-    // The redesign targets this viewport; the mobile E2E gate runs here.
-    // `hasTouch` keeps Radix/shadcn pointer interactions on the touch path.
-    {
-      name: "mobile-chromium",
-      use: { ...devices["Pixel 7"] },
-    },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
+    // The flows people run on a phone, at a phone's size and with touch.
+    { name: "mobile-chromium", use: { ...devices["Pixel 7"], channel: "chrome" }, grep: /@phone/ },
   ],
-  webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: true, // don't restart if already running
-    timeout: 30000,
-  },
 });

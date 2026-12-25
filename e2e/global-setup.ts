@@ -1,57 +1,17 @@
-import { execSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
-import { ADMIN } from "./helpers/seed-data";
+import { saveSession } from "./helpers/auth-helper";
+import { API_URL, stateFile, WEB_URL } from "./helpers/stack";
 
 /**
- * Playwright global setup — provisions the deterministic dataset by running
- * the backend seed scripts against the running Docker `api` container.
- *
- * FAIL-SOFT BY DESIGN: only runs when `E2E_SEED=1`. If the flag is unset, or
- * the folio root / Docker stack can't be found, it logs and returns without
- * throwing — so `playwright test` still works in a backend-less env (CI, where
- * the env-gated specs skip anyway).
- *
- * Prerequisite when E2E_SEED=1: the Docker stack must already be UP. This hook
- * seeds an existing stack; it does not boot one.
+ * Fails at once, with the command to run, when the stack is not up. The suite used to skip itself in
+ * that case, so it stopped being run and 30 of its tests broke unseen.
  */
 export default async function globalSetup(): Promise<void> {
-  if (process.env.E2E_SEED !== "1") {
-    console.log("[global-setup] E2E_SEED!=1 → skipping seed (specs self-guard).");
-    return;
+  for (const url of [`${API_URL.replace(/\/api\/v1$/, "")}/health`, `${WEB_URL}/en/login`]) {
+    const up = await fetch(url).then((r) => r.ok, () => false);
+    if (!up) throw new Error(`Nothing answers at ${url}. Start the stack: scripts/e2e/stack.sh up`);
   }
-
-  // Resolve the folio workspace root (parent umbrella holding folio-front-end),
-  // allowing an explicit override for worktrees/non-standard checkouts.
-  // Standard layout: <root>/folio-front-end/e2e → <root> is two levels up.
-  const folioRoot =
-    process.env.FOLIO_ROOT || path.resolve(__dirname, "..", "..");
-
-  if (!existsSync(path.join(folioRoot, "docker-compose.yml"))) {
-    console.warn(
-      `[global-setup] No docker-compose.yml under ${folioRoot}. ` +
-        "Set FOLIO_ROOT to the folio workspace root. Skipping seed."
-    );
-    return;
-  }
-
-  try {
-    console.log("[global-setup] Seeding via seed.py --all …");
-    execSync("docker compose exec -T api python scripts/seed.py --all", {
-      cwd: folioRoot,
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        ADMIN_EMAIL: ADMIN.email,
-        ADMIN_PHONE: ADMIN.phone,
-      },
-    });
-    console.log("[global-setup] Seed complete.");
-  } catch (err) {
-    console.warn(
-      `[global-setup] Seed command failed (is the Docker stack up?): ${
-        (err as Error).message
-      }. Continuing — env-gated specs will skip if data is missing.`
-    );
-  }
+  mkdirSync(path.dirname(stateFile("admin")), { recursive: true });
+  for (const persona of ["admin", "ops", "eve"] as const) await saveSession(persona);
 }

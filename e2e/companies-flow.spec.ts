@@ -1,194 +1,41 @@
-/**
- * companies-flow.spec.ts — Companies happy-path E2E scenario.
- *
- * Flow:
- *   1. Log in as admin → Settings → All companies → New company → fill + save → manage
- *   2. Admin: Company code tab → Create code → copy code
- *   3. Log in as user2 → Settings → Add company → type code → success
- *   4. user2: Open /billing/devis/new → picker shows the new company → fill + save → success
- *   5. Verify doc PDF downloads with correct issuer info
- *
- * CI skip:
- *   Set TEST_E2E_COMPANIES=1 to run locally against a seeded Docker stack.
- *   Without this env var the entire suite is skipped — matching the established
- *   pattern in billing-flow.spec.ts and labor-charge-full-workflow.spec.ts.
- *
- * Run locally:
- *   TEST_E2E_COMPANIES=1 npx playwright test e2e/companies-flow.spec.ts
- */
+/** A new company: Folio's support team creates it, someone joins with its code. */
+import { expect, test } from "@playwright/test";
+import { stateFile } from "./helpers/stack";
 
-import { test, expect, type Page } from "@playwright/test";
-import { loginAsAdmin } from "./helpers/login-as-admin-helper";
+test("a company is created, gives a code, and a person joins with it", async ({ page, browser }) => {
+  test.slow();
+  const company = `E2E Company ${Date.now()} SAS`;
 
-// ---------------------------------------------------------------------------
-// CI guard
-// ---------------------------------------------------------------------------
+  const support = await browser.newContext({ storageState: stateFile("ops") });
+  const admin = await support.newPage();
+  await admin.goto("/en/settings#company");
+  await admin.getByRole("button", { name: "New company" }).click();
+  const dialog = admin.getByRole("dialog");
+  await dialog.locator("#cc-legal-name").fill(company);
+  await dialog.locator("#cc-address").fill("42 Rue des Tests, 75001 Paris");
+  await dialog.locator("button[type=submit]").click();
+  await expect(dialog).toBeHidden();
+  await admin.getByRole("row").filter({ hasText: company }).getByRole("button", { name: "Manage" }).click();
+  await admin.getByRole("main").getByRole("button", { name: "Company code" }).click();
+  await admin.getByRole("button", { name: "Create code" }).click();
+  const code = await admin.getByTestId("company-join-code-value").textContent();
+  expect(code?.trim().length).toBeGreaterThan(6);
+  await support.close();
 
-const RUN_COMPANIES_E2E = Boolean(process.env.TEST_E2E_COMPANIES);
-
-// ---------------------------------------------------------------------------
-// Shared state across steps (join code captured from admin session)
-// ---------------------------------------------------------------------------
-
-let capturedCode = "";
-
-// ---------------------------------------------------------------------------
-// Step 1: Admin creates a new company
-// ---------------------------------------------------------------------------
-
-test.describe("Companies happy-path flow", () => {
-  test.skip(!RUN_COMPANIES_E2E, "Skipped in CI: set TEST_E2E_COMPANIES=1 to run locally");
-
-  test("01 — admin creates a new company via Settings > All companies", async ({
-    page,
-  }: {
-    page: Page;
-  }) => {
-    await loginAsAdmin(page);
-    await page.goto("/en/settings");
-
-    // Scroll to / click the admin companies section
-    await page.waitForSelector("#admin-companies", { timeout: 10_000 });
-    await page.click("button:has-text('New company')");
-
-    await page.waitForSelector("[role='dialog']", { timeout: 5_000 });
-    await page.fill("#cc-legal-name", "E2E Test Company SAS");
-    await page.fill("#cc-address", "42 Rue des Tests, 75001 Paris");
-    await page.fill("#cc-siret", "12345678900099");
-
-    await page.click("button[type='submit']");
-
-    // Dialog closes on success; company appears in table
-    await expect(page.locator("text=E2E Test Company SAS")).toBeVisible({
-      timeout: 10_000,
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Step 2: Admin mints the company join code
-  // ---------------------------------------------------------------------------
-
-  test("02 — admin manages company and creates a join code", async ({
-    page,
-  }: {
-    page: Page;
-  }) => {
-    await loginAsAdmin(page);
-    await page.goto("/en/settings");
-
-    // Navigate to manage page via the settings icon
-    await page.waitForSelector("#admin-companies", { timeout: 10_000 });
-    await page.click("[title='Manage']", { timeout: 5_000 });
-
-    // Switch to Company code tab
-    await page.waitForSelector("button:has-text('Company code')", { timeout: 5_000 });
-    await page.click("button:has-text('Company code')");
-
-    // Create the join code
-    await page.click("button:has-text('Create code')");
-
-    // Code renders inline on the card (no dialog) — capture it
-    const codeEl = page.getByTestId("company-join-code-value");
-    await codeEl.waitFor({ timeout: 5_000 });
-    capturedCode = (await codeEl.textContent()) ?? "";
-    expect(capturedCode.length).toBeGreaterThan(6);
-  });
-
-  // ---------------------------------------------------------------------------
-  // Step 3: user2 joins the company with its code
-  // ---------------------------------------------------------------------------
-
-  test("03 — user2 adds company via join code", async ({ page }: { page: Page }) => {
-    // Log in as user2 (adjust credentials for local seeded stack)
-    await page.goto("/en/login");
-    await page.fill("input[type='email']", "user2@example.com");
-    await page.fill("input[type='password']", "password2");
-    await page.click("button[type='submit']");
-    await page.waitForURL(/\/(en|fr|vi)\//, { timeout: 10_000 });
-
-    await page.goto("/en/settings");
-
-    // Open "Add company" dialog (JoinCompanyDialog)
-    await page.waitForSelector("button:has-text('Add company')", { timeout: 10_000 });
-    await page.click("button:has-text('Add company')");
-
-    await page.waitForSelector("[role='dialog']", { timeout: 5_000 });
-    await page.fill("input#company-code", capturedCode);
-    await page.click("button:has-text('Attach')");
-
-    // Success toast + dialog closes
-    await expect(page.locator("text=E2E Test Company SAS")).toBeVisible({
-      timeout: 10_000,
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Step 4: user2 creates a billing document with picker showing the new company
-  // ---------------------------------------------------------------------------
-
-  test("04 — user2 creates devis with the new company as issuer", async ({
-    page,
-  }: {
-    page: Page;
-  }) => {
-    await page.goto("/en/login");
-    await page.fill("input[type='email']", "user2@example.com");
-    await page.fill("input[type='password']", "password2");
-    await page.click("button[type='submit']");
-    await page.waitForURL(/\/(en|fr|vi)\//, { timeout: 10_000 });
-
-    await page.goto("/en/billing/devis/new");
-
-    // Company picker must show "E2E Test Company SAS"
-    await expect(page.locator("text=E2E Test Company SAS")).toBeVisible({
-      timeout: 10_000,
-    });
-
-    // Fill recipient
-    await page.fill("input[placeholder*='client']", "E2E Client Corp");
-
-    // Add a line item
-    await page.click("button:has-text('Add line')");
-    await page.fill("input[placeholder='Item description']", "E2E Service");
-    const spinners = page.locator("input[type='number']");
-    await spinners.nth(0).fill("1"); // qty
-    await spinners.nth(1).fill("500"); // unit_price
-
-    await page.click("button:has-text('Create')");
-
-    // Redirect to the document page
-    await page.waitForURL(/\/billing\/devis\/.+/, { timeout: 15_000 });
-    await expect(page.locator("text=E2E Test Company SAS")).toBeVisible({
-      timeout: 10_000,
-    });
-  });
-
-  // ---------------------------------------------------------------------------
-  // Step 5: Download PDF and verify issuer
-  // ---------------------------------------------------------------------------
-
-  test("05 — document PDF downloads with correct issuer info", async ({
-    page,
-  }: {
-    page: Page;
-  }) => {
-    await page.goto("/en/login");
-    await page.fill("input[type='email']", "user2@example.com");
-    await page.fill("input[type='password']", "password2");
-    await page.click("button[type='submit']");
-    await page.waitForURL(/\/(en|fr|vi)\//, { timeout: 10_000 });
-
-    // Navigate to devis list and open the most recent one
-    await page.goto("/en/billing/devis");
-    await page.waitForSelector("table tbody tr", { timeout: 10_000 });
-    await page.click("table tbody tr:first-child");
-
-    // Download PDF
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      page.click("button:has-text('Download PDF')"),
-    ]);
-
-    expect(download.suggestedFilename()).toMatch(/\.pdf$/);
-  });
+  const member = await browser.newContext({ storageState: stateFile("eve") });
+  const eve = await member.newPage();
+  await eve.goto("/en/settings#company");
+  await eve.getByRole("button", { name: "Add company" }).click();
+  await eve.getByRole("menuitem", { name: "Join with a code" }).click();
+  await eve.locator("input#company-code").fill("WRONG123");
+  await eve.getByRole("button", { name: "Attach" }).click();
+  await expect(eve.locator("input#company-code")).toBeVisible();
+  await eve.locator("input#company-code").fill(code!.trim());
+  await eve.getByRole("button", { name: "Attach" }).click();
+  await expect(eve.locator("input#company-code")).toHaveCount(0);
+  await eve.reload();
+  await eve.getByRole("combobox", { name: "Company" }).click();
+  await expect(eve.getByRole("option", { name: company })).toBeVisible();
+  await member.close();
+  await page.close();
 });

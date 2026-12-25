@@ -7,3 +7,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Working on this repo
+
+- **Merging is releasing.** A merge to `master` tags a version and deploys it to https://folio.flowitup.com. The label
+  `version:none` on the pull request stops that: use it for docs, tests and CI, and add it when you open the request.
+- **No proof, no merge.** Every pull request says what was run and what was seen. The `verify` skill has the steps.
+- **An agent may merge** docs, tests, wording, and changes behind a flag that is off, once every check is green.
+  Everything else waits for the owner, and so does anything that touches money, sign-in, permissions, database
+  migrations, deletions, or a message sent to a person.
+- At most 3 open pull requests. After 7 days, one is merged or closed with the reason.
+- This repo is public: no secret, key or customer data in any file, commit or pull request text.
+- Every text in the app exists in English, French and Vietnamese (`src/messages/`). Most screens are drawn twice, as a
+  table and as phone cards: change both.

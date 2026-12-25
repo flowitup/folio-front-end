@@ -7,8 +7,8 @@
 #                  This keeps the manifest roughly right; it does not decide the release.
 #
 # Every run:
-#   gate    → fails unless lint, type-check, test and build each finished with
-#             success. A skipped job does not fail a run on its own, so without
+#   gate    → fails unless lint, type-check, test, build and the browser tests each finished
+#             with success. A skipped job does not fail a run on its own, so without
 #             this a check that quietly stopped running still showed green.
 #
 # Push to master (a squash-merged PR):
@@ -394,7 +394,70 @@ jobs:
             -f description="build (forwarded from ${EVENT_SHA:0:7})" \
             -f context="build"
 
-  # Job 6: Gate — the single job that says whether the checks actually passed.
+  # Job 6: Browser tests — the built web app against the real API, Postgres, Redis and an S3 stand-in.
+  #
+  # The unit tests mock the API, so they stay green on screens that no longer work. This suite existed for
+  # months but every spec skipped itself unless a flag was set, and by December 2026 30 of its 44 tests
+  # had broken unseen. It now has no flag and no skip: `scripts/e2e/stack.sh` starts the stack, here and
+  # on anyone's machine.
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [lint, type-check]
+    if: >-
+      always()
+      && needs.lint.result == 'success'
+      && needs['type-check'].result == 'success'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install uv (for the API)
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0, as in folio-back-end
+        with:
+          version: "0.9.26"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start the stack
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          # A change that spans both repos uses the same branch name in each: test the two together.
+          if [ -n "$HEAD_REF" ] && git ls-remote --exit-code \
+            https://github.com/flowitup/folio-back-end.git "refs/heads/$HEAD_REF" >/dev/null; then
+            export BACKEND_REF="$HEAD_REF"
+          fi
+          scripts/e2e/stack.sh up
+
+      - name: Run the browser tests
+        run: npm run test:e2e
+
+      - name: Keep the report and the logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests
+          path: |
+            playwright-report/
+            test-results/
+            .e2e/*.log
+          include-hidden-files: true
+          retention-days: 7
+
+  # Job 7: Gate — the single job that says whether the checks actually passed.
   #
   # A skipped job does not fail its run, so when test and build silently
   # vanished from master pushes the run still reported success and a broken
@@ -406,7 +469,7 @@ jobs:
     name: Checks passed
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [lint, type-check, test, build]
+    needs: [lint, type-check, test, build, e2e]
     if: always()
     steps:
       - name: Require every check to have succeeded
@@ -424,6 +487,7 @@ jobs:
           Type Check=${{ needs['type-check'].result }}
           Test=${{ needs.test.result }}
           Build=${{ needs.build.result }}
+          Browser tests=${{ needs.e2e.result }}
           EOF
 
           if [ "$failed" -ne 0 ]; then
@@ -432,7 +496,7 @@ jobs:
           fi
           echo "All checks succeeded."
 
-  # Job 7: Create release (only on push to main)
+  # Job 8: Create release (only on push to main)
   #
   # needs: [gate] is load-bearing. Without it this job ran the moment the push
   # landed, in parallel with the checks, so master tagged, published a release

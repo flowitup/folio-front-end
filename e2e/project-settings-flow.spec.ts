@@ -18,6 +18,7 @@ test("a new number prefix is kept, then cleared again", async ({ page }) => {
 
   await prefix.fill("");
   await save.click();
+  await expect(page.getByText("Settings saved")).toBeVisible();
   await page.reload();
   await expect(prefix).toHaveValue("");
 });

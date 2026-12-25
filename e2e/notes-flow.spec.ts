@@ -9,8 +9,11 @@ test("writes a note, marks it done and deletes it", { tag: "@phone" }, async ({ 
   await page.goto(notes);
   const save = page.getByRole("button", { name: "Save note" });
   await expect(save).toBeDisabled();
-  await page.getByPlaceholder("Take a note…").fill(title);
+  const input = page.getByPlaceholder("Take a note…");
+  await input.fill(title);
   await save.click();
+  // The card shows at once; the field empties when the server has the note.
+  await expect(input).toHaveValue("");
 
   const note = page.getByRole("article").filter({ hasText: title });
   await note.getByRole("button", { name: "Mark as done" }).click();

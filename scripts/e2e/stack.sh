@@ -110,6 +110,9 @@ start_api() {
   stop_pid api
   must_be_free "$API_URL/health"
   say "starting the API on $API_URL"
+  # Production's own setting. It matters: with a short one, the web server's requests sometimes fail.
+  local keep_alive
+  keep_alive=$(sed -n 's/.*"--keep-alive", "\([0-9]*\)".*/\1/p' "$BACKEND_DIR/Dockerfile")
   # One process: the invitation test reads the last e-mail from the API's memory.
   # `exec`, so that the saved pid is gunicorn's own and `down` really stops it.
   (
@@ -117,7 +120,7 @@ start_api() {
     api_env
     export PYTHONPATH="$ROOT/scripts/e2e:$PWD" PYTHONDONTWRITEBYTECODE=1
     exec nohup .venv/bin/gunicorn --bind "127.0.0.1:$API_PORT" --workers 1 --worker-class gthread --threads 16 \
-      serve_api:app
+      ${keep_alive:+--keep-alive "$keep_alive"} serve_api:app
   ) >"$STATE/api.log" 2>&1 &
   echo $! >"$STATE/api.pid"
   wait_for "The API" 60 curl -sf "$API_URL/health"

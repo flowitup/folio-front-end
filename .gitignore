@@ -47,3 +47,7 @@ next-env.d.ts
 playwright-report/
 test-results/
 playwright/.cache/
+
+# Browser tests: stack state (logs, pids) and cached sign-ins
+/.e2e/
+/e2e/.auth/

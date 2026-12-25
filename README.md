@@ -154,11 +154,11 @@ This repo's own `docker compose up -d --build` builds and runs a production cont
 | `npm run build` | Build a production version |
 | `npm run start` | Run the production build |
 | `npm run test` | Run the unit/component test suite (Vitest) |
-| `npm run test:e2e` | Playwright end-to-end suite. Specs are opt-in via `TEST_E2E_*` environment flags and need a running API with seeded data; with no flags they skip. Run `npx playwright install` once first. |
+| `npm run test:e2e` | Playwright browser tests against the real stack. Start it first with `scripts/e2e/stack.sh up` (Docker, uv and Node 22; Chrome installed), stop it with `scripts/e2e/stack.sh down`. |
 | `npm run lint` | Check code style (ESLint) |
 | `npm run type-check` | Check TypeScript types |
 
-CI runs lint, type-check, test and build on every pull request; `test:e2e` isn't part of CI.
+CI runs lint, type-check, test, build and the browser tests on every pull request.
 
 ---
 

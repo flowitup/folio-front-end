@@ -16,6 +16,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **An agent may merge** docs, tests, wording, and changes behind a flag that is off, once every check is green.
   Everything else waits for the owner, and so does anything that touches money, sign-in, permissions, database
   migrations, deletions, or a message sent to a person.
+- **A test must still pass next year.** When the result depends on today, set the clock (`vi.setSystemTime`) instead of
+  counting on the year the test was written in.
 - At most 3 open pull requests. After 7 days, one is merged or closed with the reason.
 - This repo is public: no secret, key or customer data in any file, commit or pull request text.
 - Every text in the app exists in English, French and Vietnamese (`src/messages/`). Most screens are drawn twice, as a

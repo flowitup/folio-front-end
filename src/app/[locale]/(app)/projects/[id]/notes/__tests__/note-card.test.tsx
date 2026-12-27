@@ -313,6 +313,15 @@ describe("NoteCard — edit mode", () => {
 });
 
 describe("NoteCard — added date", () => {
+  // The year is written only when it is not this one, so "this year" has to stay 2026 here.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 14, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("formats an older date in the app locale inside one message", () => {
     render(
       <NoteCard

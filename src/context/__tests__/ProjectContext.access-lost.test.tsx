@@ -100,7 +100,8 @@ describe("ProjectContext access lost", () => {
   it("keeps the same list object when a reload returns the same projects", async () => {
     mockFetchProjects.mockResolvedValue([projectA, projectB]);
     renderProvider();
-    await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("2"));
+    // Wait on the handle, not on the screen: an effect fills it, so the "2" can be shown a moment before.
+    await waitFor(() => expect(handle.current?.projects).toHaveLength(2));
     const before = handle.current!.projects;
     await act(async () => {
       await handle.current!.refetch({ silent: true });

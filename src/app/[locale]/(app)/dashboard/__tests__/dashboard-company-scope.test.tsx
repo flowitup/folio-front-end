@@ -29,7 +29,7 @@ vi.mock("@/lib/api/labor", () => ({
 }));
 // The company page's top asks one route (S3-WEB-17); left pending, this test is about the switch.
 // A caller who is not a company admin never asks it (PO W5-9).
-vi.mock("@/lib/api/company-overview-api", () => ({ getCompanyOverview: vi.fn(() => new Promise(() => {})) }));
+vi.mock("@/lib/api/company-overview-api", () => ({ getCompanyOverview: vi.fn(() => new Promise(() => {})), getCompanyLaborDays: vi.fn(() => new Promise(() => {})) }));
 
 const mockSelectProject = vi.fn();
 const project = (id: string, name: string, budget: number | null, spent: number): Project =>

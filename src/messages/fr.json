@@ -4582,6 +4582,20 @@
     }
   },
   "companyTable": {
+    "laborDays": {
+      "title": "Ouvriers par chantier",
+      "sub": "Sur quel chantier chaque ouvrier a travaillé, et quels jours du mois (jours validés seulement).",
+      "prev": "Mois précédent",
+      "next": "Mois suivant",
+      "month": "{month}",
+      "loading": "Chargement des jours travaillés",
+      "error": "Impossible de charger les jours travaillés. Réessayez plus tard.",
+      "empty": "Aucun jour travaillé en {month}.",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "legend": "½ = demi-journée · + = heures supplémentaires",
+      "showAll": "Voir les {count} ouvriers",
+      "showLess": "Réduire"
+    },
     "hero": {
       "title": "Reste à dépenser",
       "remaining": "Reste à dépenser · {count, plural, one {# chantier} other {# chantiers}}",

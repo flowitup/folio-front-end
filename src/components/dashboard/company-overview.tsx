@@ -25,6 +25,7 @@ import { OverviewScopeToggle, type OverviewScope } from "@/components/dashboard/
 import { CompanyCharts } from "@/components/dashboard/company-charts";
 import { CompanyOverviewA } from "@/components/dashboard/company-overview-a";
 import { CompanyWagesBySite } from "@/components/dashboard/company-wages-by-site";
+import { CompanyLaborDays } from "@/components/dashboard/company-labor-days";
 
 export interface CompanyOverviewProps {
   projects: readonly Project[];
@@ -116,6 +117,8 @@ export function CompanyOverview({ projects, companies, companyId, onCompanyChang
           </div>
         )}
       </div>
+      {/* Who worked on which site, on which days: from the month of the answer's day. */}
+      {companyId && canView && !current?.failed && answer && <CompanyLaborDays key={companyId} companyId={companyId} initialMonth={answer.as_of.slice(0, 7)} />}
     </div>
   );
 }

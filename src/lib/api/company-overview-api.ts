@@ -108,3 +108,41 @@ export interface CompanyOverviewResponse {
 
 export const getCompanyOverview = (companyId: string): Promise<CompanyOverviewResponse> =>
   api.get<CompanyOverviewResponse>(`/companies/${encodeURIComponent(companyId)}/overview`);
+
+/**
+ * `GET /companies/<id>/labor-days?month=YYYY-MM`: who worked on which site, on
+ * which days (validated days). Company administrators only. A person with
+ * rows on several sites is one entry.
+ */
+export interface CompanyLaborDay {
+  /** "YYYY-MM-DD". */
+  date: string;
+  /** "full" | "half" | "overtime" | null (a supplement-only day). */
+  shift: string | null;
+  supplement_hours: number;
+}
+
+export interface CompanyLaborDaysSite {
+  site_id: string;
+  site_name: string;
+  day_count: number;
+  days: CompanyLaborDay[];
+}
+
+export interface CompanyLaborDaysPerson {
+  key: string;
+  name: string;
+  day_count: number;
+  sites: CompanyLaborDaysSite[];
+}
+
+export interface CompanyLaborDaysResponse {
+  company_id: string;
+  month: string;
+  start: string;
+  end: string;
+  people: CompanyLaborDaysPerson[];
+}
+
+export const getCompanyLaborDays = (companyId: string, month: string): Promise<CompanyLaborDaysResponse> =>
+  api.get<CompanyLaborDaysResponse>(`/companies/${encodeURIComponent(companyId)}/labor-days?month=${encodeURIComponent(month)}`);

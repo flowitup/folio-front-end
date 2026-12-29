@@ -4582,6 +4582,20 @@
     }
   },
   "companyTable": {
+    "laborDays": {
+      "title": "Nhân công theo công trường",
+      "sub": "Mỗi thợ làm ở công trường nào, những ngày nào trong tháng (chỉ tính ngày đã xác nhận).",
+      "prev": "Tháng trước",
+      "next": "Tháng sau",
+      "month": "Tháng {month}",
+      "loading": "Đang tải ngày công",
+      "error": "Không tải được ngày công. Thử lại sau.",
+      "empty": "Tháng {month} chưa có ngày công nào.",
+      "days": "{count, plural, one {# ngày} other {# ngày}}",
+      "legend": "½ = nửa ngày · + = tăng ca",
+      "showAll": "Xem cả {count} thợ",
+      "showLess": "Thu gọn"
+    },
     "hero": {
       "title": "Còn lại để chi",
       "remaining": "Còn lại để chi · {count} công trình",
